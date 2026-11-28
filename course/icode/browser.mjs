@@ -89,7 +89,7 @@ try {
     await page.getByRole("tab", { name: "Playground", exact: true }).click();
     await page.waitForTimeout(300);
   }
-  await until(async () => (await editor.inputValue()).includes("Not implemented: "), `editor must show the starter ${firstLab.entry}`);
+  await until(async () => (await editor.evaluate((el) => el.value)).includes("Not implemented: "), `editor must show the starter ${firstLab.entry}`);
   await editor.fill(firstSolution);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await until(async () => (await readFile(join(root, ".workshop/playgrounds", first, firstLab.entry), "utf8").catch(() => "Not implemented")).includes("Not implemented") === false, "save must write the playground file");

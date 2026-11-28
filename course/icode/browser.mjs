@@ -83,10 +83,10 @@ try {
   assert.match((await status.textContent()) ?? "", /^FAIL[\s\S]*Not implemented/, "starter must fail on unimplemented code in the browser");
   evidence.push("Starter fails when tests run from the UI");
 
-  const editor = page.getByRole("textbox", { name: "Playground code editor" });
+  const editor = page.getByRole("textbox", { name: "Your code editor" });
   for (let i = 0; !(await editor.isVisible()); i++) {
-    if (i === 20) throw new Error("playground editor did not open");
-    await page.getByRole("tab", { name: "Playground", exact: true }).click();
+    if (i === 20) throw new Error("the Your code editor did not open");
+    await page.getByRole("tab", { name: "Your code", exact: true }).click();
     await page.waitForTimeout(300);
   }
   await until(async () => (await editor.evaluate((el) => el.value)).includes("Not implemented: "), `editor must show the starter ${firstLab.entry}`);

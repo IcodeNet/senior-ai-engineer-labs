@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Vector queries: k, filters and weights",
+  "description": "Build governed vector queries with k, exhaustive search and weights, then model pre-filtering and post-filtering across shards to see when filtered vector search returns fewer than k results.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

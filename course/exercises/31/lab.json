@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Hybrid search and Reciprocal Rank Fusion",
+  "description": "Implement Reciprocal Rank Fusion with Azure AI Search's k = 60 constant and vector weights, explain hybrid scores, and build a governed hybrid request.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3 and 4 have live Azure tests (steps 17–23, 27 and 28), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–5 have live Azure tests (steps 17–23, 27, 28, 32 and 33), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -40,7 +40,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 10–12 | **2 · Index design** | authored | Index-definition validator (attributes, types, vectors, names); the Northbank schema, document keys and governance review; query-parser choice and OData governance filters with schema checking |
 | 17–23 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify |
 | 25–28 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
-| 30–35 | 5 · Retrieval modes | planned | Vector, hybrid with RRF, semantic ranker, bake-off |
+| 30–33 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
 | 36–41 | 6 · Governance and security | planned | Server-side filters, security trimming, keyless RBAC, prompt injection in retrieved text |
 | 42–46 | 7 · Evaluation | planned | Precision@5, Recall@5, NDCG, groundedness, held-out sets |
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
@@ -61,13 +61,13 @@ The advanced modules use a lesson format built around an interview question. Mov
 - **Cost:** £0. No cloud resources, API keys or network calls; data is synthetic (`corpus.ts`). Nothing to clean up. Step 02 explains the paid steps' costs and shutdown before they are reached.
 - **Limitations:** the tokenizer is a simplified standard tokenizer; BM25 scores will not equal Azure's `@search.score` (Azure computes per-shard statistics); the index validator and OData checker model a documented subset (common EDM types; no complex types, geography, `any`/`all` or functions). The service remains the authority.
 
-## Modules 3–4 — provision and load, chunking and embeddings (live Azure, paid while running)
+## Modules 3–5 — provision and load, chunking and embeddings, retrieval modes (live Azure, paid while running)
 
-**Objective:** run the Northbank index on a real, keyless Azure AI Search service: provision it with Bicep, load it by push and by pull (Blob, `jsonArray`, skillset), query it with governance on every request, then chunk and embed content yourself and with integrated vectorization.
+**Objective:** run the Northbank index on a real, keyless Azure AI Search service: provision it with Bicep, load it by push and by pull (Blob, `jsonArray`, skillset), query it with governance on every request, chunk and embed content yourself and with integrated vectorization, then compare vector, hybrid and semantic retrieval on labelled questions.
 
 - **Extra prerequisites:** an Azure subscription; permission to create resource groups and role assignments in it (Owner, or Contributor plus User Access Administrator, at subscription scope); the [Azure CLI](https://aka.ms/azure-cli), signed in with `az login`. Lesson 17 covers all of it, including region and model configuration.
-- **Run and test:** open steps 17–28, or `npm test`. Every step has **offline tests** (exact REST requests against a fake transport, always run) and, for 17–21, 23, 27 and 28, **live tests** that run only when `.azure/env.json` exists. Steps 22, 25 and 26 are offline only. Course acceptance and CI never call Azure (`ICODE_AZURE_LIVE=0`).
-- **Limitations:** the indexer, enrichment-tree and knowledge-store functions in steps 20–22 are offline models for reasoning, not emulations of the service; the live runs on a real subscription are the evidence for service behaviour.
+- **Run and test:** open steps 17–33, or `npm test`. Every step has **offline tests** (exact REST requests against a fake transport, always run) and, for 17–21, 23, 27, 28, 32 and 33, **live tests** that run only when `.azure/env.json` exists. Steps 22, 25, 26, 30 and 31 are offline only. The semantic-ranker tests (32 and 33) use the service's free semantic plan, whose monthly allowance fails rather than bills when it runs out. Course acceptance and CI never call Azure (`ICODE_AZURE_LIVE=0`).
+- **Limitations:** the indexer, enrichment-tree and knowledge-store functions in steps 20–22, the filter-mode model in step 30, the reranking model in step 32 and the bake-off fixtures in step 33 are offline models for reasoning, not emulations of the service; the live runs on a real subscription are the evidence for service behaviour.
 
 Run every Azure action from the workshop's **Actions** tab (group **Module 3 · Azure**). Set-up and shutdown ask you to type a confirmation in an Icode dialog. Each action is also an npm script you can run from a terminal in `course/`, where the same confirmation is a prompt. Confirmations guard against accidental and automated answers (piped or early input), not against a program on your machine that deliberately imitates Icode; see lesson 17.
 

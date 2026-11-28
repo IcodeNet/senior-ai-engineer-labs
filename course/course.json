@@ -166,6 +166,40 @@
       ]
     },
     {
+      "id": "module-05-retrieval-modes",
+      "title": "Module 5 · Retrieval modes",
+      "exercises": [
+        {
+          "id": "vector-queries",
+          "title": "Vector queries: k, filters and weights",
+          "steps": [
+            "30"
+          ]
+        },
+        {
+          "id": "hybrid-rrf",
+          "title": "Hybrid search and Reciprocal Rank Fusion",
+          "steps": [
+            "31"
+          ]
+        },
+        {
+          "id": "semantic-ranker",
+          "title": "Semantic ranker: reranking, captions and answers",
+          "steps": [
+            "32"
+          ]
+        },
+        {
+          "id": "retrieval-bake-off",
+          "title": "The retrieval bake-off",
+          "steps": [
+            "33"
+          ]
+        }
+      ]
+    },
+    {
       "id": "advanced-a1-agents-mcp",
       "title": "Advanced A1 · Agent engineering and MCP (local)",
       "exercises": [

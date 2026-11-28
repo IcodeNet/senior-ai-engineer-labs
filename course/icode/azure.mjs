@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Course Azure lifecycle (Modules 3 and 4): prices | plan | up | status | down | verify | watch. Uses the Azure CLI (`az login` first).
+// Course Azure lifecycle (Modules 3–5): prices | plan | up | status | down | verify | watch. Uses the Azure CLI (`az login` first).
 // Runs from the Icode Workshop Actions tab (typed confirmations through the engine's per-run token) or a terminal.
 // Nothing is created or deleted without a typed confirmation; shutdown deletes only course-tagged resource groups.
 //

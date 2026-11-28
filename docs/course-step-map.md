@@ -13,7 +13,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 10–16 | Module 2 · Index design | 10–12 authored |
 | 17–24 | Module 3 · Provision and load (live) | 17–23 authored (24 spare) |
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
-| 30–35 | Module 5 · Retrieval modes | planned |
+| 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | planned |
 | 42–46 | Module 7 · Evaluation | planned |
 | 47–52 | Module 8 · Grounded answers (RAG API) | planned |
@@ -28,7 +28,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 
 The foundation reserves 70 IDs for about 33 planned steps; the advanced modules use 24.
 
-## Modules 3 and 4
+## Modules 3, 4 and 5
 
 | Step | Teaches | Live Azure |
 |---|---|---|
@@ -43,7 +43,11 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 26 | Embeddings: dot product, cosine, normalisation, Euclidean; model and dimensions must match | none |
 | 27 | Vector fields, HNSW parameters, profiles, exhaustive KNN and recall@k; embed and load real vectors | embed, merge vectors, vector query |
 | 28 | Integrated vectorization: Text Split, Azure OpenAI Embedding, index projections, vectorizer | chunk, embed and query in the service |
+| 30 | Vector queries: k, exhaustive, weights; `preFilter` versus `postFilter` across shards | none |
+| 31 | Hybrid search: Reciprocal Rank Fusion with k = 60, vector weights, hybrid scores | none |
+| 32 | Semantic ranker: configuration, reranking of the top 50, captions, answers, limits and billing plans | add the configuration, semantic query |
+| 33 | Bake-off: BM25, vector, hybrid and hybrid plus semantic on labelled questions with MRR@5 | embed, load, run all four modes |
 
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, Modules 3 and 4 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–5 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

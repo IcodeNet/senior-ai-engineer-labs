@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "The retrieval bake-off",
+  "description": "Compare BM25, vector, hybrid and hybrid plus semantic on a labelled Northbank question set with MRR@5, offline from fixtures and live on the index.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

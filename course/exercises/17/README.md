@@ -98,7 +98,7 @@ Implement in `index.ts`, offline first:
 
 `azure.ts` provides the keyless HTTP transport, a fake for tests, and `live`, which is set only when `course/.azure/env.json` exists. Then read `azure/main.bicep`: your `reviewSearchService` rules are what it declares.
 
-### Set up Azure (once for Modules 3 and 4)
+### Set up Azure (once for Modules 3–5)
 
 Everything runs from the **Actions** tab of the output panel, group **Module 3 · Azure**. Each action runs a course script (`npm run azure:*` in `course/`) and streams its output there; each also works from a terminal in `course/`.
 
@@ -155,7 +155,7 @@ Edit `region`, `version` or `sku` until **Plan** shows ✔ for both. If you chan
 | Storage account, Standard LRS | per GB-month and per operation | the course stores a few kilobytes; use the [pricing calculator](https://azure.microsoft.com/pricing/calculator/) for your region |
 | Semantic ranker (free plan), key phrase and language skills (first 20 documents per indexer per day) | allowance | 0 within the allowance |
 
-Modules 3 and 4 embed a few dozen short chunks and run a handful of indexers. A session that sets up, works for four hours and shuts down costs about 0.40 USD of search plus a few cents of tokens: **under 1 USD**. A forgotten service costs about 2.42 USD a day.
+Modules 3–5 embed a few dozen short chunks, run a handful of indexers and send a few semantic queries from the free semantic plan. A session that sets up, works for four hours and shuts down costs about 0.40 USD of search plus a few cents of tokens: **under 1 USD**. A forgotten service costs about 2.42 USD a day.
 
 After set-up, the group `rg-saiel-course-<6 hex>` is tagged `course`, `owner` and `expiresAt` (the tag is a reminder; nothing deletes on expiry). Run this step's tests again: the live test reads your service's limits.
 

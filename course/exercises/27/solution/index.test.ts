@@ -82,6 +82,12 @@ describe("approximate versus exact", () => {
     assert.equal(recallAtK(["x", "y"], ["a", "b"], 2), 0);
     assert.throws(() => recallAtK(["a"], [], 3), RangeError);
   });
+
+  test("recall@k divides by the number of relevant items, not by k", () => {
+    // Only two true neighbours exist; finding both is perfect recall even at k = 5.
+    assert.equal(recallAtK(["a", "b", "x", "y", "z"], ["a", "b"], 5), 1);
+    assert.equal(recallAtK(["a", "x", "y", "z", "w"], ["a", "b"], 5), 0.5);
+  });
 });
 
 describe("embedding and loading vectors", () => {

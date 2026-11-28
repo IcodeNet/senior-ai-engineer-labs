@@ -323,6 +323,21 @@ describe.runIf(posix)("actions through the engine against a fake az", () => {
     expect(await banners()).toEqual([expect.stringMatching(/resources exist/)]);
   });
 
+  test("typing the wrong resource group name at shutdown deletes nothing and keeps the banner", async () => {
+    await act("azure-up", ["create"]);
+    const group = groupsIn(SUB)[0];
+    // The Icode dialog never sends a non-matching name, so answer the prompt directly: the script re-checks it too.
+    const run = await direct("down", { answer: `${group}x\n`, env: engineEnv });
+    expect(run.output).toContain(`::icode-confirm:${TOKEN}::{"expected":"${group}"`);
+    expect(run.code).toBe(1);
+    expect(run.output).toMatch(/Cancelled\. Nothing was deleted/);
+    expect(calls("group delete")).toEqual([]);
+    expect(calls("cognitiveservices account purge")).toEqual([]);
+    expect(groupsIn(SUB)).toEqual([group]);
+    expect(marker(COST_MARKERS.env)).toBe(true);
+    expect(await banners()).toEqual([expect.stringMatching(/resources exist/)]);
+  });
+
   test("verify that finds leftovers keeps a “may exist” banner and says what to do", async () => {
     await act("azure-up", ["create"]);
     setState({ leftover: true });

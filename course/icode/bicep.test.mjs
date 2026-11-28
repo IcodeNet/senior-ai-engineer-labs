@@ -19,8 +19,17 @@ const assignments = ofType("Microsoft.Authorization/roleAssignments").map(([symb
   symbol,
   scope: /scope: (\w+)/.exec(r.body)?.[1],
   principal: /principalId: ([\w.]+)/.exec(r.body)?.[1],
-  role: /roles\.(\w+)\)/.exec(r.body)?.[1],
+  // The role actually granted is the GUID in roleDefinitionId, not whatever the assignment's name was built from.
+  roleId: roleIds[/roleDefinitionId: subscriptionResourceId\('Microsoft\.Authorization\/roleDefinitions', roles\.(\w+)\)/.exec(r.body)?.[1]] ?? /roleDefinitionId: [^\n]*'([0-9a-f-]{36})'/.exec(r.body)?.[1],
 }));
+// Built-in role IDs, checked against Microsoft Learn's Azure built-in roles page.
+const ROLE = {
+  searchIndexDataContributor: "8ebe5a00-799e-43f5-93ac-243d3dce84a7",
+  searchServiceContributor: "7ca78c08-252a-4471-8644-bb5ff32d4ba0",
+  cognitiveServicesOpenAIUser: "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
+  storageBlobDataReader: "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1",
+  storageBlobDataContributor: "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+};
 
 describe("azure/main.bicep", () => {
   test("creates exactly the course's billable resources: search, Azure OpenAI and one storage account", () => {
@@ -56,25 +65,29 @@ describe("azure/main.bicep", () => {
     expect(search.body).toMatch(/partitionCount: 1/);
   });
 
-  test("role assignments: the learner can write blobs; the search identity can read blobs and call the embedding model", () => {
-    expect(roleIds).toMatchObject({
-      storageBlobDataReader: "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1",
-      storageBlobDataContributor: "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
-      cognitiveServicesOpenAIUser: "5e0bd9bd-7b93-4f28-af87-19fc36ad61bd",
-    });
-    expect(assignments).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ scope: "storage", principal: "principalId", role: "storageBlobDataContributor" }),
-        expect.objectContaining({ scope: "storage", principal: "search.identity.principalId", role: "storageBlobDataReader" }),
-        expect.objectContaining({ scope: "openai", principal: "search.identity.principalId", role: "cognitiveServicesOpenAIUser" }),
-        expect.objectContaining({ scope: "search", principal: "principalId", role: "searchIndexDataContributor" }),
-        expect.objectContaining({ scope: "search", principal: "principalId", role: "searchServiceContributor" }),
-        expect.objectContaining({ scope: "openai", principal: "principalId", role: "cognitiveServicesOpenAIUser" }),
-      ]),
+  test("role assignments grant exactly the intended roles, by roleDefinitionId", () => {
+    expect(roleIds).toMatchObject(ROLE);
+    const granted = assignments.map((a) => `${a.principal} ${a.scope} ${a.roleId}`).sort();
+    expect(granted).toEqual(
+      [
+        `principalId openai ${ROLE.cognitiveServicesOpenAIUser}`,
+        `principalId search ${ROLE.searchIndexDataContributor}`,
+        `principalId search ${ROLE.searchServiceContributor}`,
+        `principalId storage ${ROLE.storageBlobDataContributor}`,
+        `search.identity.principalId openai ${ROLE.cognitiveServicesOpenAIUser}`,
+        `search.identity.principalId storage ${ROLE.storageBlobDataReader}`,
+      ].sort(),
     );
-    // The search identity gets read-only storage access, never write.
-    expect(assignments.filter((a) => a.principal === "search.identity.principalId" && a.scope === "storage").map((a) => a.role)).toEqual(["storageBlobDataReader"]);
-    // Every assignment is scoped to a resource inside the course group, so deleting the group removes it.
+  });
+
+  test("the search identity holds only Storage Blob Data Reader and Cognitive Services OpenAI User; nothing broader is granted", () => {
+    const allowed = new Set(Object.values(ROLE));
+    for (const a of assignments) expect(allowed.has(a.roleId), `${a.symbol} grants ${a.roleId}`).toBe(true);
+    const search = assignments.filter((a) => a.principal === "search.identity.principalId").map((a) => a.roleId).sort();
+    expect(search).toEqual([ROLE.storageBlobDataReader, ROLE.cognitiveServicesOpenAIUser].sort());
+    // Owner, Contributor, User Access Administrator and the storage write roles never appear for the service identity.
+    for (const broad of ["8e3af657-a8ff-443c-a75c-2fe8c4bcb635", "b24988ac-6180-42a0-ab88-20f7382dd24c", "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9", ROLE.storageBlobDataContributor, "b7e6dc6d-f1e8-4753-8033-0f276bb0955b"])
+      expect(search).not.toContain(broad);
     for (const a of assignments) expect(["search", "openai", "storage"], a.symbol).toContain(a.scope);
   });
 

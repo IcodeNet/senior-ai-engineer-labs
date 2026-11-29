@@ -10,14 +10,14 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 |---|---|---|
 | 01–04 | Module 0 · Welcome | 01–02 authored, 04 is the module recap |
 | 05–09 | Module 1 · Search foundations | 05–07 authored, 09 is the module recap |
-| 10–16 | Module 2 · Index design | 10–12 authored |
+| 10–16 | Module 2 · Index design | 10–12 authored, 16 is the module recap |
 | 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored, 29 is the module recap |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored, 35 is the module recap |
 | 36–41 | Module 6 · Governance and security | 36–39 authored, 41 is the module recap |
 | 42–46 | Module 7 · Evaluation | 42–45 authored, 46 is the module recap |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored, 52 is the module recap |
-| 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
+| 53–56 | Module 9 · React FAQ app | 53–55 authored, 56 is the module recap |
 | 57–62 | Module 10 · Agent | 57–60 authored (61–62 spare) |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored, 66 is the module recap |
 | 67–70 | spare (foundation growth) | – |
@@ -88,6 +88,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 53 | Streaming the checked answer as NDJSON; parsing across chunks; the UI state machine; friendly errors | none |
 | 54 | Safe rendering: text not HTML, accessible citation links, allow-listed source URLs (component tests) | none |
 | 55 | The FAQ screen: loading, streaming, answered, I don't know and error states, live regions and focus; offline preview | none |
+| 56 | Recap: what each step solved, how, and what changes in production; the module's Further reading (no hands-on) | none |
 
 ## Module 10
 

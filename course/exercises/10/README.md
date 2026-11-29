@@ -89,12 +89,3 @@ The model covers the common EDM types; `Edm.GeographyPoint` and complex types ar
 ## Recap and next
 
 You can explain each attribute, the type rules, the 32 KB limit on filterable strings, why defaults differ between REST and the SDKs, and why `retrievable: false` is not security. **Next:** step 2.2 (The Northbank schema) designs the Northbank index with governance fields built in.
-
-## Further reading
-
-- [Search indexes in Azure AI Search (field attributes)](https://learn.microsoft.com/en-us/azure/search/search-what-is-an-index)
-- [Create an index (attributes by data type)](https://learn.microsoft.com/en-us/azure/search/search-how-to-create-search-index)
-- [Create a vector index](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index)
-- [Update or rebuild an index (changes that need no rebuild)](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
-- [Naming rules](https://learn.microsoft.com/en-us/rest/api/searchservice/naming-rules)
-- [Supported data types](https://learn.microsoft.com/en-us/rest/api/searchservice/supported-data-types)

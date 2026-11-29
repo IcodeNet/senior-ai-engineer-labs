@@ -84,8 +84,3 @@ The tests show schema-valid answers that cite a source the prompt never had, lea
 ## Recap and next
 
 You can validate a model's JSON with zod, use structured outputs, and explain exactly what that does and doesn't establish, with checks against the evidence for the rest. **Next:** step 8.4 (The grounded answer API) assembles the whole answer API, offline with a fake model and live on Azure.
-
-## Further reading
-
-- [Structured outputs in Azure OpenAI (json_schema, strict)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
-- [Foundry RAG evaluators: groundedness and relevance](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)

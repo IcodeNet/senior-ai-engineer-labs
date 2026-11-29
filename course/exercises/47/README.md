@@ -82,8 +82,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can separate retrieval failures from generation failures, select evidence within a budget, and write an evidence prompt whose citations can be resolved and checked. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.
-
-## Further reading
-
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- [Safety system messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)

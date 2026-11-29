@@ -19,6 +19,13 @@
           "steps": [
             "02"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "04"
+          ]
         }
       ]
     },
@@ -45,6 +52,13 @@
           "title": "BM25 ranking",
           "steps": [
             "07"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "09"
           ]
         }
       ]
@@ -332,6 +346,13 @@
           "title": "The grounded answer API",
           "steps": [
             "50"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "52"
           ]
         }
       ]

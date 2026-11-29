@@ -83,4 +83,4 @@ Implement in `index.ts` (types provided):
 
 ## Recap and next
 
-You can score agent trajectories (recall, precision, order, forbidden tools, budget, facts), quarantine tool output as data, and use injection cases as regression gates. That completes Advanced A1. **Next:** Advanced A2 takes these systems into production: tenancy, PII, resilience and release safety.
+You can score agent trajectories (recall, precision, order, forbidden tools, budget, facts), quarantine tool output as data, and use injection cases as regression gates. That completes Advanced A1. **Next:** step A1.9 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Advanced A2 takes these systems into production: tenancy, PII, resilience and release safety.

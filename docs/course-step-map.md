@@ -1,6 +1,6 @@
 # Course step-number map
 
-Icode Workshop step IDs are two-digit folder names (`course/exercises/NN`), unique across the whole course, so a course has at most 100 IDs (`00`–`99`). Steps run in ascending ID order; gaps are allowed. Until the engine supports per-track step IDs (planned before the .NET track), every track shares these IDs.
+Icode Workshop step IDs are two-digit folder names (`course/exercises/NN`), unique across the whole course, so a course has at most 100 IDs (`00`–`99`). Steps run in the order `course/course.json` lists them, which is ascending ID order with gaps allowed, with one exception: the advanced module recaps (below). The workshop shows module-relative step numbers (A1.9), never folder IDs, so folder order is invisible to learners. Until the engine supports per-track step IDs (planned before the .NET track), every track shares these IDs.
 
 Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/0005-azure-ai-search-course-redesign.md)), so modules can be authored in parallel pull requests independently, and the advanced modules come after the foundation's whole range.
 
@@ -21,12 +21,15 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 57–62 | Module 10 · Agent | 57–60 authored (61–62 spare) |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
-| 71–78 | Advanced A1 · Agent engineering and MCP | authored |
+| 71–78 | Advanced A1 · Agent engineering and MCP | authored (its recap, A1.9, is 95) |
 | 79–86 | Advanced A2 · Production AI | authored |
 | 87–94 | Advanced A3 · Architecture and interview drills | authored |
-| 95–99 | spare | – |
+| 95–97 | Advanced module recaps: 95 is A1.9, 96 is A2.9, 97 is A3.9 | 95 authored (96–97 planned) |
+| 98–99 | spare | – |
 
 The foundation reserves 70 IDs for about 33 planned steps; the advanced modules use 24.
+
+**The advanced recap exception.** The advanced blocks 71–78, 79–86 and 87–94 have no spare IDs, so each advanced module's recap lives in 95–97 and `course.json` lists it as the last step of its module. Renumbering the authored advanced steps to make room would change every folder reference in them, so the exception is cheaper. The review factory's ascending-order check skips recap steps (`"isRecap": true`), and course acceptance still requires each recap to be the single last step of its module.
 
 ## Modules 3, 4 and 5
 

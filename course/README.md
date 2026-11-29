@@ -47,7 +47,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 9.1–9.4 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview; a module recap with production notes |
 | 10.1–10.4 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live); per-user conversation memory with a budgeted window, summaries and follow-up rewriting |
 | 11.1–11.3 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
-| A1.1–A1.8 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
+| A1.1–A1.9 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation; a module recap with production notes |
 | A2.1–A2.8 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
 | A3.1–A3.8 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
 
@@ -148,7 +148,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** offline, £0. Step 11.1's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 11.3 (Shut down, verify and capstone) runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
 - **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
-## Advanced A1 — agent engineering and MCP (local, free; steps A1.1–A1.8)
+## Advanced A1 — agent engineering and MCP (local, free; steps A1.1–A1.9)
 
 **Objective:** build a tool-using expenses assistant the way you would ship one — validated tool calls, a bounded loop, safe retries, explicit control flow, human approval for high-impact actions, MCP on both sides, and an evaluation suite that includes prompt injection through tool outputs.
 
@@ -185,7 +185,7 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9 have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 and A1 have one; recaps for the other modules are planned.
 
 ````markdown
 ```question

@@ -1,6 +1,4 @@
-# 83 · Rate limits and token budgets per user
-
-*Advanced A2 · Production AI · step 5 of 8 · Track: TypeScript*
+# Rate limits and token budgets per user
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 One script hitting the assistant in a loop can exhaust the deployment's tokens-per-minute quota for every analyst in the bank, and one user pasting 200-page prospectuses all day can double the monthly bill. Providers limit you per deployment; **you** must limit per user (or per tenant, per API key) so cost and capacity are shared fairly and abuse is contained.
 
-Why a senior engineer cares: step 63 sizes the search service from measured load. Model capacity needs the same treatment per user or tenant, or one script spends everyone's quota.
+Why a senior engineer cares: step 11.1 (Capacity and cost) sizes the search service from measured load. Model capacity needs the same treatment per user or tenant, or one script spends everyone's quota.
 
 ## Theory
 
@@ -63,4 +61,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can rate-limit per user with token buckets, enforce daily token budgets with reserve-and-settle on UTC days, and explain how the same algorithms run on a shared store or gateway. **Next:** step 84 caches answers without leaking them.
+You can rate-limit per user with token buckets, enforce daily token budgets with reserve-and-settle on UTC days, and explain how the same algorithms run on a shared store or gateway. **Next:** step A2.6 (Semantic caching with invalidation and safety) caches answers without leaking them.

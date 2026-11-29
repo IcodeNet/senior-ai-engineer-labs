@@ -1,6 +1,4 @@
-# 65 · Shut down, verify and capstone
-
-*Module 11 · Operate and finish · step 3 of 3 · Track: TypeScript*
+# Shut down, verify and capstone
 
 > **Cost notice.** The hands-on is offline and costs nothing. The shutdown deletes the course's Azure resources, which stops their charges; Verify only reads. If you never ran **Set up Azure**, nothing of the course bills; Verify can still confirm it.
 
@@ -36,7 +34,7 @@ Why a senior engineer cares: "I deleted it" is a claim; a verify that sweeps by 
 1. In the **Actions** tab, run **Shut down Azure**. It lists what it will delete and asks you to type the resource group name. Typing anything else, or cancelling, deletes nothing, and charges continue.
 2. Watch the banner: during the deletion it reads "Paid course Azure resources may exist".
 3. Shutdown ends by running **Verify cost is zero**. Run Verify again yourself from the Actions tab, or with `npm run azure:verify` in `course/`. Only when it prints `✔ Verified: no course resources remain … This course incurs no further charges there.` does the banner clear.
-4. If Verify lists leftovers, the banner stays. Run Shut down again, then follow lesson 23's steps for leftovers. If it reports "Cost status unknown", sign in to the subscription you used (`az login`, `az account set --subscription <id>`) and verify again.
+4. If Verify lists leftovers, the banner stays. Run Shut down again, then follow step 3.7's steps for leftovers. If it reports "Cost status unknown", sign in to the subscription you used (`az login`, `az account set --subscription <id>`) and verify again.
 
 If you never set up Azure, there is nothing to shut down. Verify needs `az login`; without a set-up record it sweeps the signed-in subscription for course-tagged resources and reports what it finds.
 
@@ -183,7 +181,7 @@ The checker runs on a snapshot you pass in. It reads no files and calls no servi
 
 ## Recap and next
 
-You have shut the course down, proved cost is zero with a verify the banner trusts, reviewed every module in interview form, and built a checker that treats completion as evidence. With Module 11 the foundation is complete: a governed, measured, monitored Northbank Support that costs nothing once it is torn down. **Next:** the advanced modules, starting with A1 at step 71, take agents, production AI and architecture drills further.
+You have shut the course down, proved cost is zero with a verify the banner trusts, reviewed every module in interview form, and built a checker that treats completion as evidence. With Module 11 the foundation is complete: a governed, measured, monitored Northbank Support that costs nothing once it is torn down. **Next:** the advanced modules, starting with A1 at step A1.1 (Tool schemas and argument validation), take agents, production AI and architecture drills further.
 
 ## Further reading
 

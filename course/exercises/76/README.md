@@ -1,12 +1,10 @@
-# 76 · Building an MCP server: tools, resources and prompts
-
-*Advanced A1 · Agent engineering and MCP · step 6 of 8 · Track: TypeScript*
+# Building an MCP server: tools, resources and prompts
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
 ## Concept
 
-In steps 71–75 the tools live inside the agent. The **Model Context Protocol (MCP)** moves them behind a standard interface, so one server can serve many hosts (Claude, VS Code, Copilot Studio, your own agent) and one host can use many servers. It is JSON-RPC 2.0 over a transport (stdio for local processes, Streamable HTTP for remote ones), with three server primitives:
+In steps A1.1–A1.5 the tools live inside the agent. The **Model Context Protocol (MCP)** moves them behind a standard interface, so one server can serve many hosts (Claude, VS Code, Copilot Studio, your own agent) and one host can use many servers. It is JSON-RPC 2.0 over a transport (stdio for local processes, Streamable HTTP for remote ones), with three server primitives:
 
 | Primitive | Controlled by | Use it for |
 |---|---|---|
@@ -14,11 +12,11 @@ In steps 71–75 the tools live inside the agent. The **Model Context Protocol (
 | **Resources** | the application | addressable read-only context the host chooses to load (`policy://meals-01`) |
 | **Prompts** | the user | reusable templates the user picks (`answer_with_citations`) |
 
-Why a senior engineer cares: step 58 builds Northbank's search as an MCP server, and every Foundry IQ knowledge base is one (step 59). This step covers the full primitive set: tools, resources and prompts.
+Why a senior engineer cares: step 10.2 (Azure AI Search as an MCP tool) builds Northbank's search as an MCP server, and every Foundry IQ knowledge base is one (step 10.3, Foundry IQ knowledge bases and agentic retrieval). This step covers the full primitive set: tools, resources and prompts.
 
 ## Theory
 
-Design rules carry over from steps 71–75 and get sharper because the server does not know who the client is:
+Design rules carry over from steps A1.1–A1.5 and get sharper because the server does not know who the client is:
 
 - **Schemas and descriptions are the contract.** The SDK turns Zod shapes into JSON Schema for `tools/list` and validates arguments before your handler runs; invalid input comes back as a tool error.
 - **Tool failures are results, not protocol errors.** Return `isError: true` with a message the model can read; reserve JSON-RPC errors for protocol problems (unknown method, bad request). Resource reads, which the application drives, are requests rather than tool calls, so a missing resource is a JSON-RPC error (`-32002`).
@@ -28,7 +26,7 @@ Design rules carry over from steps 71–75 and get sharper because the server do
 
 Tests connect a real SDK `Client` to your server through `InMemoryTransport` — the same protocol messages as stdio or HTTP, with no process or port. The step uses the official `@modelcontextprotocol/sdk` (and the Zod it depends on); nothing leaves your machine.
 
-**In production.** Run it over stdio (`StdioServerTransport`) and connect it from a real host or the MCP Inspector; add Streamable HTTP with authentication; add pagination to `resources/list`; and send `notifications/tools/list_changed` when tools change. Step 77 writes the client side by hand.
+**In production.** Run it over stdio (`StdioServerTransport`) and connect it from a real host or the MCP Inspector; add Streamable HTTP with authentication; add pagination to `resources/list`; and send `notifications/tools/list_changed` when tools change. Step A1.7 (An MCP client: handshake and capability negotiation) writes the client side by hand.
 
 ## Check questions
 
@@ -71,7 +69,7 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can build an MCP server with tools, resources and prompts, keep access control in the server, return errors in the right form, and test it with a real client over an in-memory transport. **Next:** step 77 writes the client side by hand.
+You can build an MCP server with tools, resources and prompts, keep access control in the server, return errors in the right form, and test it with a real client over an in-memory transport. **Next:** step A1.7 (An MCP client: handshake and capability negotiation) writes the client side by hand.
 
 ## Further reading
 

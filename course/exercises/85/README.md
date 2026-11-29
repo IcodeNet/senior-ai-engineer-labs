@@ -1,6 +1,4 @@
-# 85 · Observability: traces, token attributes and safe logs
-
-*Advanced A2 · Production AI · step 7 of 8 · Track: TypeScript*
+# Observability: traces, token attributes and safe logs
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 "The assistant is slow" and "the bill doubled" are only answerable if every request leaves a **trace**: a tree of **spans**, one per stage — retrieve, rerank, each model call, validation — with timings and attributes. With traces you can see that P95 is dominated by a second model call, or that one tenant sends 8,000-token prompts.
 
-Why a senior engineer cares: step 64 reads the search service's own logs. An AI service also needs traces across retrieval and model calls, and those traces must not become the leak that redaction (step 80) prevents.
+Why a senior engineer cares: step 11.2 (Monitoring and operations) reads the search service's own logs. An AI service also needs traces across retrieval and model calls, and those traces must not become the leak that redaction (step A2.2, PII detection and redaction) prevents.
 
 ## Theory
 
@@ -20,7 +18,7 @@ Telemetry is also the most common place sensitive data leaks: prompts, completio
 
 The tracer here is a tiny stand-in for the OpenTelemetry API with an injected clock and ID generator, so the tests are deterministic.
 
-**In production.** Replace the stand-in with `@opentelemetry/api` and export to Application Insights, add tail-based sampling that keeps every error and slow trace, and emit per-tenant cost metrics from the token attributes (Module 11). Rotate the HMAC key and document how that breaks correlation across the rotation. Use step 80's full detector instead of `maskFreeText` for free text.
+**In production.** Replace the stand-in with `@opentelemetry/api` and export to Application Insights, add tail-based sampling that keeps every error and slow trace, and emit per-tenant cost metrics from the token attributes (Module 11). Rotate the HMAC key and document how that breaks correlation across the rotation. Use step A2.2's full detector instead of `maskFreeText` for free text.
 
 ## Check questions
 
@@ -62,4 +60,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can trace requests with OpenTelemetry GenAI attributes, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step 86 releases changes safely.
+You can trace requests with OpenTelemetry GenAI attributes, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step A2.8 (Release safety: canary, shadow and rollback) releases changes safely.

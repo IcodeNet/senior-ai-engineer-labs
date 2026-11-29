@@ -1,6 +1,4 @@
-# 58 · Azure AI Search as an MCP tool
-
-*Module 10 · Agent · step 2 of 3 · Track: TypeScript*
+# Azure AI Search as an MCP tool
 
 > **Cost notice.** This step is offline: the MCP client and server talk over an in-memory transport, and search is a fake. It costs nothing.
 
@@ -11,7 +9,7 @@ The **Model Context Protocol (MCP)** is an open protocol through which an agent 
 ```text
  agent (MCP client) ──tools/call search_faq { query, top }──► Northbank MCP server
                                                              │ session: identity + roles from the validated token
-                                                             │ trimmedQuery(args, session.identity, server date)  ← step 37
+                                                             │ trimmedQuery(args, session.identity, server date)  ← step 6.2 (Per-user security trimming)
                                                              ▼
                                                        Azure AI Search (governed, trimmed)
  agent ──tools/call flag_answer_for_review { sourceUri, reason, approvalId }──► role? approval bound to user + source? unused?
@@ -74,7 +72,7 @@ explanation: >-
 
 ## Hands-on
 
-`trimming.ts` is Module 6's governed and trimmed query builder (step 37), and `northbank.ts` holds the Northbank schema. Implement in `index.ts`:
+`trimming.ts` is Module 6's governed and trimmed query builder (step 6.2, Per-user security trimming), and `northbank.ts` holds the Northbank schema. Implement in `index.ts`:
 
 - `searchFaq(args, deps)`: a governed, trimmed request from the session's identity and the server's date, sent to the injected backend and audited.
 - `flagAnswer(args, deps)`: reviewer role, a matching unused approval from this user for this source, then mark it used. Audit every outcome.
@@ -84,7 +82,7 @@ The tests connect a real MCP client over `InMemoryTransport`. They check the fil
 
 ## Recap and next
 
-You can build an MCP server whose tools are governed and trimmed from the caller's identity, expose an action that needs authorization the model can't forge, audit every call, and keep retrieved text in the data channel. **Next:** step 59 uses Microsoft's managed version of this idea: a Foundry IQ knowledge base, its retrieve action and its `knowledge_base_retrieve` MCP tool.
+You can build an MCP server whose tools are governed and trimmed from the caller's identity, expose an action that needs authorization the model can't forge, audit every call, and keep retrieved text in the data channel. **Next:** step 10.3 (Foundry IQ knowledge bases and agentic retrieval) uses Microsoft's managed version of this idea: a Foundry IQ knowledge base, its retrieve action and its `knowledge_base_retrieve` MCP tool.
 
 ## Further reading
 

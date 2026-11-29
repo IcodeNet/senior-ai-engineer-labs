@@ -1,12 +1,10 @@
-# 36 · Approved-only and in-date, enforced on the server
+# Approved-only and in-date, enforced on the server
 
-*Module 6 · Governance and security · step 1 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test loads the corpus into the Northbank index and sends one query to the billable search service that **Set up Azure** creates (lesson 17). Without Azure, the live test is skipped and the offline tests still check your code.
+> **Cost notice.** The live test loads the corpus into the Northbank index and sends one query to the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without Azure, the live test is skipped and the offline tests still check your code.
 
 ## Concept
 
-Northbank's rule is simple: only approved, in-date answers may reach a model or a customer. Step 12 wrote that rule as an OData filter. This step makes it impossible to skip. The server builds every query, the governance filter is always its first top-level conjunct, and nothing the caller sends can widen it:
+Northbank's rule is simple: only approved, in-date answers may reach a model or a customer. Step 2.3 (Query syntax and OData filters) wrote that rule as an OData filter. This step makes it impossible to skip. The server builds every query, the governance filter is always its first top-level conjunct, and nothing the caller sends can widen it:
 
 ```text
  caller ──► { search, filter: [clauses], top } ──► server query builder ──► gate ──► Azure AI Search ──► hit check
@@ -58,7 +56,7 @@ explanation: >-
 prompt: Why must `approved eq true` and `status eq 'approved'` not be treated as interchangeable?
 answer: They belong to two different schema designs (a Boolean field or a lifecycle string). A filter must match the real field type; on Northbank's Edm.String status field, `approved eq true` names a field that does not exist and the request fails.
 explanation: >-
-  Choose one design, make the field filterable, and write the expression that matches it. Step 12's validator checks
+  Choose one design, make the field filterable, and write the expression that matches it. Step 2.3's validator checks
   this against the schema.
 source: handoff
 ```
@@ -92,7 +90,7 @@ The tests attempt filter injection, OData injection through values, empty and mi
 
 ## Recap and next
 
-You can explain why enforcement belongs on the server, why string concatenation of filters is an injection risk, and how structured clauses, a server clock, a send gate and a hit check make the approved-only rule verifiable. **Next:** step 37 adds the second filter every query needs: what this particular user is allowed to see.
+You can explain why enforcement belongs on the server, why string concatenation of filters is an injection risk, and how structured clauses, a server clock, a send gate and a hit check make the approved-only rule verifiable. **Next:** step 6.2 (Per-user security trimming) adds the second filter every query needs: what this particular user is allowed to see.
 
 ## Further reading
 

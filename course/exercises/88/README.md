@@ -1,6 +1,4 @@
-# 88 · Latency budgets and P95 composition
-
-*Advanced A3 · Architecture and interview drills · step 2 of 8 · Track: TypeScript*
+# Latency budgets and P95 composition
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -11,7 +9,7 @@ A product owner says "answers within 2 seconds at P95". You have to turn that in
 - **Percentiles do not add.** The sum of stage P95s is neither an upper nor a lower bound on end-to-end P95. It is **exact** only when slowness is perfectly correlated (the slowest requests are slow in every stage). With independent stages and moderate tails it is usually an **overestimate**, because outliers in different stages rarely hit the same request. It can also be an **underestimate**: if two independent stages each spike on 4% of requests, each stage's P95 is the fast value, yet about 8% of requests contain a spike, so the end-to-end P95 includes it. Compute P95 on **end-to-end** latency from per-request traces.
 - **Parallel stages cost their slowest member.** Lexical and vector retrieval run side by side, so a request waits for the slower one; serial groups add up.
 
-Why a senior engineer cares: step 64 computes p95 from the search service's own logs. An answer's latency is the composition of retrieval, reranking and generation, and percentiles don't add.
+Why a senior engineer cares: step 11.2 (Monitoring and operations) computes p95 from the search service's own logs. An answer's latency is the composition of retrieval, reranking and generation, and percentiles don't add.
 
 ## Theory
 
@@ -70,4 +68,4 @@ Implement in `index.ts` (`percentileNearestRank` is provided):
 
 ## Recap and next
 
-You can explain why percentiles don't add, allocate and enforce per-stage budgets, and design fallbacks that keep the end-to-end target. **Next:** step 89 compares the cost of RAG, fine-tuning and long context.
+You can explain why percentiles don't add, allocate and enforce per-stage budgets, and design fallbacks that keep the end-to-end target. **Next:** step A3.3 (Cost models: RAG vs fine-tuning vs long context) compares the cost of RAG, fine-tuning and long context.

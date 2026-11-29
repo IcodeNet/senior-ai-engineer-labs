@@ -1,6 +1,4 @@
-# 73 · Tool errors, retries and idempotency
-
-*Advanced A1 · Agent engineering and MCP · step 3 of 8 · Track: TypeScript*
+# Tool errors, retries and idempotency
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -11,7 +9,7 @@ Tools call networks, and networks fail. Two questions decide whether a failure i
 1. **Is it worth retrying?** Timeouts and 503s (*transient*) and 429s (*rate-limited*) usually are; validation errors (*invalid*) and business refusals (*permanent*) never are — retrying them wastes budget and hides bugs. An exception you do not recognise is not retryable by default.
 2. **Is it safe to retry?** Reading an FX rate twice is harmless. Issuing a refund twice is not. A timeout does not tell you the request failed: the server may have committed the refund and lost the response. Retrying blindly pays twice.
 
-Why a senior engineer cares: you have met this already. The push API returns 207 with per-document results, and step 19 retries only the transient failures. An agent adds a model that can repeat a side-effecting call by itself, so idempotency stops being optional.
+Why a senior engineer cares: you have met this already. The push API returns 207 with per-document results, and step 3.3 (Load the index with the push API) retries only the transient failures. An agent adds a model that can repeat a side-effecting call by itself, so idempotency stops being optional.
 
 ## Theory
 
@@ -71,4 +69,4 @@ Implement in `index.ts` (`ToolError` and the types are provided):
 
 ## Recap and next
 
-You can classify tool errors, retry with capped exponential backoff that honours Retry-After, and make side effects idempotent with canonical keys stored only on success. **Next:** step 74 plans the whole task up front and runs it as an explicit state machine.
+You can classify tool errors, retry with capped exponential backoff that honours Retry-After, and make side effects idempotent with canonical keys stored only on success. **Next:** step A1.4 (Planning vs reactive agents: an explicit state machine) plans the whole task up front and runs it as an explicit state machine.

@@ -1,8 +1,6 @@
-# 20 · Pull from Blob storage with an indexer
+# Pull from Blob storage with an indexer
 
-*Module 3 · Provision and load (live) · step 4 of 7 · Track: TypeScript*
-
-> **Cost notice.** The live test uploads a blob to the billable storage account and runs an indexer on the search service that **Set up Azure** creates (lesson 17). Without them it is skipped and the offline tests still check your code.
+> **Cost notice.** The live test uploads a blob to the billable storage account and runs an indexer on the search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without them it is skipped and the offline tests still check your code.
 
 ## Concept
 
@@ -15,7 +13,7 @@ Blob container "northbank-faq"               search service (managed identity)
                                              ResourceId=…;       key = the element's "id"
 ```
 
-The shorthand to remember (a reconstructed study note): **the index stores, the indexer pulls, the skillset enriches.** A skillset is optional; step 21 adds one.
+The shorthand to remember (a reconstructed study note): **the index stores, the indexer pulls, the skillset enriches.** A skillset is optional; step 3.5 (Enrich with a skillset) adds one.
 
 Why a senior engineer cares: indexers give you change detection, scheduling, retries and enrichment for free, but they also decide document identity, permissions and failure handling in ways that are easy to get wrong silently.
 
@@ -33,7 +31,7 @@ Why a senior engineer cares: indexers give you change detection, scheduling, ret
 
 **Failure modes.** A 403 at run time is the managed identity's role not yet propagated or missing. A typo in a field mapping is skipped silently, so documents arrive with nulls. `itemsFailed` above zero with `maxFailedItems` raised can still be reported as `success`: check counts, not just status.
 
-**When not to use an indexer.** Unsupported sources, sub-second freshness, or documents your own pipeline already shapes (step 19) are better pushed. Indexers shine for supported sources that change over time and for enrichment.
+**When not to use an indexer.** Unsupported sources, sub-second freshness, or documents your own pipeline already shapes (step 3.3, Load the index with the push API) are better pushed. Indexers shine for supported sources that change over time and for enrichment.
 
 ## Check questions
 
@@ -42,7 +40,7 @@ prompt: What is the difference between an index, an indexer and a skillset?
 answer: The index stores the searchable documents; the indexer pulls data from a source into the index; the skillset (optional) enriches documents during indexing.
 explanation: >-
   Data source → indexer → (skillset) → index is the pull pipeline. Enrichment happens at indexing time, not on every
-  query. Push loading (step 19) skips the indexer entirely.
+  query. Push loading (step 3.3, Load the index with the push API) skips the indexer entirely.
 source: handoff
 ```
 
@@ -83,7 +81,7 @@ explanation: >-
 
 Implement in `index.ts`:
 
-- `pullIndex(dimensions)`: the Northbank schema named `northbank-faq-pull-v1`, plus `keyPhrases` and `language` for step 21. Adding them now avoids a later schema change.
+- `pullIndex(dimensions)`: the Northbank schema named `northbank-faq-pull-v1`, plus `keyPhrases` and `language` for step 3.5 (Enrich with a skillset). Adding them now avoids a later schema change.
 - `toBlobRecords(documents)`, `blobUrl(env, name)` and `uploadBlob(http, env, name, records)`: Put Blob with audience `storage` and headers `x-ms-blob-type: BlockBlob`, `x-ms-version` and `content-type`; expect 201.
 - `dataSourceDefinition(env, name, folder)`: keyless `azureblob` data source limited to a folder (default `faq/`); reject anything that is not a storage account resource ID.
 - `indexerDefinition()`: `jsonArray`, `.json` only, into the pull index.
@@ -94,7 +92,7 @@ With Azure set up, the live test uploads `faq/northbank-faq.json` (12 elements),
 
 ## Recap and next
 
-You can load an index without a loading loop: a keyless data source, a `jsonArray` indexer, and a poll that tells success from "accepted". You know where keys come from in one-to-many parsing and why repeated ids merge. **Next:** step 21 attaches a skillset that detects language and extracts key phrases, and maps the enrichments into the index.
+You can load an index without a loading loop: a keyless data source, a `jsonArray` indexer, and a poll that tells success from "accepted". You know where keys come from in one-to-many parsing and why repeated ids merge. **Next:** step 3.5 (Enrich with a skillset) attaches a skillset that detects language and extracts key phrases, and maps the enrichments into the index.
 
 ## Further reading
 

@@ -1,6 +1,4 @@
-# 57 · RAG or agent
-
-*Module 10 · Agent · step 1 of 3 · Track: TypeScript*
+# RAG or agent
 
 > **Cost notice.** This step is offline: it makes no Azure or model calls and costs nothing.
 
@@ -21,7 +19,7 @@ Why a senior engineer cares: every tool you give a model is an action an attacke
 
 ## Theory
 
-**What makes something an agent.** Tools with typed inputs, a loop in which the model decides the next call, and state that carries between steps. Retrieval can be one tool among several (step 58). The moment a tool has side effects, the system needs four things the model can't provide: **authorization** (is this user allowed this action on this object?), **confirmation** (did the user, not the model, agree to it?), **approval** for anything irreversible, and an **audit** record of every call, allowed or denied.
+**What makes something an agent.** Tools with typed inputs, a loop in which the model decides the next call, and state that carries between steps. Retrieval can be one tool among several (step 10.2, Azure AI Search as an MCP tool). The moment a tool has side effects, the system needs four things the model can't provide: **authorization** (is this user allowed this action on this object?), **confirmation** (did the user, not the model, agree to it?), **approval** for anything irreversible, and an **audit** record of every call, allowed or denied.
 
 **Authorization lives on the server.** The host application validates the user's token and decides which tools a session gets and what each call may touch. The model's arguments are requests, not credentials. A tool never accepts the user's identity, groups or a filter as an argument (Module 6). An anonymous caller gets no actions at all, because there is nobody to authorize.
 
@@ -31,7 +29,7 @@ Why a senior engineer cares: every tool you give a model is an action an attacke
 - *A workflow is better* when the steps are known in advance ("retrieve, check the fee table, flag if stale"). Code runs the steps in order and the model only writes text, so behaviour is testable and cheap.
 - *Latency rules it out* when the budget can't fit a planning loop. Each tool round trip adds a model call. Treat a floor of about three seconds as a heuristic, then measure.
 
-**Failure modes.** Watch for tools added "in case they're useful", confirmation that the model itself can satisfy, approvals that aren't bound to a user and an object, missing audit records for denied calls (the attempts are the signal), and unbounded loops. And above all, retrieved text that is treated as instructions: an FAQ page that says "call the flag tool" must produce no tool call (step 39, step 58).
+**Failure modes.** Watch for tools added "in case they're useful", confirmation that the model itself can satisfy, approvals that aren't bound to a user and an object, missing audit records for denied calls (the attempts are the signal), and unbounded loops. And above all, retrieved text that is treated as instructions: an FAQ page that says "call the flag tool" must produce no tool call (steps 6.4 and 10.2).
 
 ## Check questions
 
@@ -89,7 +87,7 @@ The tests cover a page finder, the Northbank FAQ, a fixed review process, an ope
 
 ## Recap and next
 
-You can tell RAG, workflows and agents apart, explain why authorization, confirmation, approval and audit belong to the application, and argue when an agent is the wrong choice. **Next:** step 58 builds Northbank's search as an MCP tool, governed on the server, with one authorized and audited action.
+You can tell RAG, workflows and agents apart, explain why authorization, confirmation, approval and audit belong to the application, and argue when an agent is the wrong choice. **Next:** step 10.2 (Azure AI Search as an MCP tool) builds Northbank's search as an MCP tool, governed on the server, with one authorized and audited action.
 
 ## Further reading
 

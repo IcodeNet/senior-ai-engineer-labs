@@ -1,12 +1,10 @@
-# 18 · Create the Northbank index on Azure
+# Create the Northbank index on Azure
 
-*Module 3 · Provision and load (live) · step 2 of 7 · Track: TypeScript*
-
-> **Cost notice.** The live test calls the billable resources that **Set up Azure** creates (lesson 17). Without them it is skipped and the offline tests still check your code.
+> **Cost notice.** The live test calls the billable resources that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without them it is skipped and the offline tests still check your code.
 
 ## Concept
 
-`northbank.ts` holds the schema you designed in step 11: `northbank-faq-v1`, one document per FAQ chunk, with filterable governance fields and a vector placeholder. This step puts it on the service with `PUT /indexes/northbank-faq-v1` and, more importantly, decides what to do the **second** time you deploy it, when the definition has changed.
+`northbank.ts` holds the schema you designed in step 2.2 (The Northbank schema): `northbank-faq-v1`, one document per FAQ chunk, with filterable governance fields and a vector placeholder. This step puts it on the service with `PUT /indexes/northbank-faq-v1` and, more importantly, decides what to do the **second** time you deploy it, when the definition has changed.
 
 ```text
 desired definition ──► GET /indexes/<name> ──► diff ──► none    : do nothing
@@ -24,9 +22,9 @@ Why a senior engineer cares: an index is a physical structure. Some changes are 
 
 **Changes that need a rebuild.** Deleting a field (it stays physically until the rebuild), renaming it, changing its type, or changing `searchable`, `filterable`, `sortable` or `facetable`; assigning an analyzer to an existing field; changing an analyzer definition; adding an existing field to a suggester. For vector fields, dimensions and an already-vectorised field's profile are part of its physical layout. The service rejects such a PUT; dropping and recreating the index loses every document and breaks queries until it is reloaded.
 
-**The safe rebuild: versions and aliases.** Name indexes with a version (`northbank-faq-v1`), build `-v2` side by side, load and test it, then switch an **index alias** that the application queries. The alias update is atomic for callers, and v1 stays until you are sure. The cost is temporary double storage on the service, which on Basic is a real limit: check `servicestats` (step 17) first.
+**The safe rebuild: versions and aliases.** Name indexes with a version (`northbank-faq-v1`), build `-v2` side by side, load and test it, then switch an **index alias** that the application queries. The alias update is atomic for callers, and v1 stays until you are sure. The cost is temporary double storage on the service, which on Basic is a real limit: check `servicestats` (step 3.1, Provision Azure AI Search with Bicep) first.
 
-**Defaults hide differences.** If you omit an attribute, REST applies a default (strings searchable, most fields filterable, sortable and facetable; vector fields searchable only, and not retrievable through REST). `GET` returns every attribute filled in, so a naive comparison sees "changes" that are not there, and a definition that relied on defaults can drift between REST and SDK clients. Step 11 set every attribute explicitly for this reason; this step's diff compares effective values.
+**Defaults hide differences.** If you omit an attribute, REST applies a default (strings searchable, most fields filterable, sortable and facetable; vector fields searchable only, and not retrievable through REST). `GET` returns every attribute filled in, so a naive comparison sees "changes" that are not there, and a definition that relied on defaults can drift between REST and SDK clients. Step 2.2 (The Northbank schema) set every attribute explicitly for this reason; this step's diff compares effective values.
 
 **Permissions.** Creating or changing an index needs **Search Service Contributor**; loading documents needs **Search Index Data Contributor**. Set-up gave you both, scoped to the course service.
 
@@ -85,7 +83,7 @@ With Azure set up, the live test deploys `northbank-faq-v1` with your embedding 
 
 ## Recap and next
 
-You can put a schema on the service and tell a safe update from a rebuild before Azure does, and you know the version-and-alias pattern for rebuilds. **Next:** step 19 loads the index with the push API: batches, document keys, and what `upload`, `merge`, `mergeOrUpload` and `delete` really do.
+You can put a schema on the service and tell a safe update from a rebuild before Azure does, and you know the version-and-alias pattern for rebuilds. **Next:** step 3.3 (Load the index with the push API) loads the index with the push API: batches, document keys, and what `upload`, `merge`, `mergeOrUpload` and `delete` really do.
 
 ## Further reading
 

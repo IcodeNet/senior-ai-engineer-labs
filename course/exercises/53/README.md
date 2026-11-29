@@ -1,12 +1,10 @@
-# 53 · Streaming a checked answer
-
-*Module 9 · React FAQ app · step 1 of 3 · Track: TypeScript*
+# Streaming a checked answer
 
 > **Cost notice.** This step is offline: the stream comes from a fake `fetch`, and nothing calls a network.
 
 ## Concept
 
-Users wait more happily when something happens. Streaming shows progress at once and the answer as it arrives. In a grounded FAQ there is a catch: the answer API (step 50) must check the *whole* reply (schema, citations, numbers, every claim) before anyone sees it. So the course streams **progress and the checked answer**, never the model's raw tokens:
+Users wait more happily when something happens. Streaming shows progress at once and the answer as it arrives. In a grounded FAQ there is a catch: the answer API (step 8.4, The grounded answer API) must check the *whole* reply (schema, citations, numbers, every claim) before anyone sees it. So the course streams **progress and the checked answer**, never the model's raw tokens:
 
 ```text
  server ─► {"type":"status","stage":"retrieving"} ─► {"type":"status","stage":"checking"}      (while search and checks run)
@@ -60,7 +58,7 @@ explanation: >-
 prompt: Why does the client refuse an event type it does not know, such as {"type":"html","html":"..."}?
 answer: An unknown event means the client and server disagree about the contract, or something is injecting content. Rendering it by guessing could put unchecked or unsafe content on screen, so the stream ends with an error.
 explanation: >-
-  Strict parsing on the client mirrors zod's strictness on the server (step 49).
+  Strict parsing on the client mirrors zod's strictness on the server (step 8.3, Zod validates structure, not truth).
 ```
 
 ```question
@@ -81,7 +79,7 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can stream a grounded answer without showing unchecked text, parse NDJSON robustly, and drive a UI from a small state machine. **Next:** step 54 renders the answer and its sources safely.
+You can stream a grounded answer without showing unchecked text, parse NDJSON robustly, and drive a UI from a small state machine. **Next:** step 9.2 (Rendering answers and citations safely) renders the answer and its sources safely.
 
 ## Further reading
 

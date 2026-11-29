@@ -1,8 +1,6 @@
-# 23 · Query the live index, then shut down
+# Query the live index, then shut down
 
-*Module 3 · Provision and load (live) · step 7 of 7 · Track: TypeScript*
-
-> **Cost notice.** The live test queries the billable search service that **Set up Azure** creates (lesson 17). This lesson ends with **Shut down Azure** and **Verify cost is zero**. Without Azure the live test is skipped and the offline tests still check your code.
+> **Cost notice.** The live test queries the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). This lesson ends with **Shut down Azure** and **Verify cost is zero**. Without Azure the live test is skipped and the offline tests still check your code.
 
 ## Concept
 
@@ -36,7 +34,7 @@ Why a senior engineer cares: this request is the boundary between the corpus and
 | `highlight` | `@search.highlights`: up to five matched fragments per searchable field, terms wrapped in `<em>` by default | `chunk`, for the UI |
 | `facets` | `@search.facets`: counts per value of a facetable field, over the filtered results | `status`, to prove only approved content is in scope |
 
-Each result carries `@search.score`: BM25 relevance for full-text queries (step 07), comparable only within one query.
+Each result carries `@search.score`: BM25 relevance for full-text queries (step 1.3, BM25 ranking), comparable only within one query.
 
 **Governance is server-side, and checked again.** The filter runs inside the service, before ranking and before anything reaches the application. The client and the prompt never decide what is approved. Because `status`, `effectiveDate` and `expiryDate` are selected, the application can also re-check every hit and treat a failure as a breach to alert on, not a result to show. That check proves the control ran; it does not replace it.
 
@@ -128,7 +126,7 @@ Budget alerts only notify. Stopping Icode, closing the laptop or the `expiresAt`
 
 ## Recap and next
 
-Module 3 is complete: a keyless Basic service from Bicep, the Northbank index deployed with a safe change plan, documents pushed in correct batches and pulled from Blob with `jsonArray`, enriched with language and key phrases, the knowledge store understood, and governed queries checked hit by hit. Then shutdown and a verified zero. **Next:** Module 4, step 25, starts on chunking: why the unit of retrieval decides answer quality.
+Module 3 is complete: a keyless Basic service from Bicep, the Northbank index deployed with a safe change plan, documents pushed in correct batches and pulled from Blob with `jsonArray`, enriched with language and key phrases, the knowledge store understood, and governed queries checked hit by hit. Then shutdown and a verified zero. **Next:** Module 4, step 4.1 (Why chunk: three chunkers compared), starts on chunking: why the unit of retrieval decides answer quality.
 
 ## Further reading
 

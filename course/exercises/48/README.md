@@ -1,6 +1,4 @@
-# 48 · Empty results and "I don't know"
-
-*Module 8 · Grounded answers (RAG API) · step 2 of 4 · Track: TypeScript*
+# Empty results and "I don't know"
 
 > **Cost notice.** This step is offline: the model is a fake that counts its calls, and nothing is billed.
 
@@ -12,7 +10,7 @@ The most expensive answer a bank's FAQ can give is a confident one with no evide
  hits ──► none? ─────────────────────► abstain "no-results"        (no model call)
       └─► top reranker score < 2? ───► abstain "low-relevance"     (no model call)
       └─► prompt the model ──► reply is the I-don't-know sentence? ─► abstain "model-abstained"
-                           └─► otherwise ─────────────────────────────► answer (checked in steps 49–50)
+                           └─► otherwise ─────────────────────────────► answer (checked in steps 8.3–8.4)
 ```
 
 Why a senior engineer cares: abstention is a product feature with its own metrics. Too little and the system invents answers. Too much and it refuses questions it could answer, and users stop trusting it.
@@ -21,11 +19,11 @@ Why a senior engineer cares: abstention is a product feature with its own metric
 
 **Decide before the model when you can.** No results is the clear case, and with governance filters it is common: the 2027 draft rate and the retired paper-statement fee are invisible by design. Calling a model with an empty source list invites it to answer from training data, so don't call it. The decision is also free and instant.
 
-**Relevance thresholds.** A search almost always returns *something*, so "any hits" is not evidence. The semantic ranker's `@search.rerankerScore` (0–4, step 32) is a calibrated relevance judgement. Microsoft describes 2 as "somewhat relevant", which makes it a reasonable starting threshold on the top hit. BM25 and RRF scores aren't calibrated across queries, so don't threshold them for abstention. If the query didn't use the semantic ranker, the policy has no basis for a decision, so it refuses to guess. Tune the threshold on the development set (step 43) by measuring both kinds of error.
+**Relevance thresholds.** A search almost always returns *something*, so "any hits" is not evidence. The semantic ranker's `@search.rerankerScore` (0–4, step 5.3 (Semantic ranker: reranking, captions and answers)) is a calibrated relevance judgement. Microsoft describes 2 as "somewhat relevant", which makes it a reasonable starting threshold on the top hit. BM25 and RRF scores aren't calibrated across queries, so don't threshold them for abstention. If the query didn't use the semantic ranker, the policy has no basis for a decision, so it refuses to guess. Tune the threshold on the development set (step 7.2, Building a labelled evaluation set) by measuring both kinds of error.
 
-**The model's own abstention.** Even with relevant-looking sources, the answer may not be there: the sources talk about overdraft fees, but the question asks about interest-free periods. The prompt (step 47) asks for one exact sentence in that case, and the API recognises it and returns a structured abstention, not a hedge. "I don't know the exact rate, but it's probably about 40%" is an answer, and an ungrounded one.
+**The model's own abstention.** Even with relevant-looking sources, the answer may not be there: the sources talk about overdraft fees, but the question asks about interest-free periods. The prompt (step 8.1, Retrieval vs generation, and an evidence prompt with citations) asks for one exact sentence in that case, and the API recognises it and returns a structured abstention, not a hedge. "I don't know the exact rate, but it's probably about 40%" is an answer, and an ungrounded one.
 
-**Measuring it.** Label unanswerable questions (step 43). **Abstention recall** is the share of unanswerable questions declined, and its failure is invention. **Abstention precision** is the share of abstentions that were right. **Over-refusal** is the share of answerable questions declined. A system that always abstains has perfect recall and is useless, which is why you report all three.
+**Measuring it.** Label unanswerable questions (step 7.2, Building a labelled evaluation set). **Abstention recall** is the share of unanswerable questions declined, and its failure is invention. **Abstention precision** is the share of abstentions that were right. **Over-refusal** is the share of answerable questions declined. A system that always abstains has perfect recall and is useless, which is why you report all three.
 
 **The user experience.** "I don't know" should still help. The React app (Module 9, planned) can offer a search link or a route to a human, but the API's job is to say clearly that it has no approved answer.
 
@@ -70,7 +68,7 @@ explanation: >-
 prompt: A colleague proposes lowering the abstention threshold so the FAQ "answers more". What do you ask for before agreeing?
 answer: Measurements on the labelled set at both thresholds. Lowering it should reduce over-refusal; check how much it reduces abstention recall (more invented answers) and whether groundedness drops.
 explanation: >-
-  The CI gate from step 45 can hold abstention recall as a critical metric while the threshold is tuned.
+  The CI gate from step 7.4 (Evaluation as a CI quality gate) can hold abstention recall as a critical metric while the threshold is tuned.
 ```
 
 ## Hands-on
@@ -84,7 +82,7 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can make "I don't know" a first-class result, decide it before the model where possible, recognise the model's own abstention, and measure abstention from both sides. **Next:** step 49 validates what the model returns, and shows what validation can't tell you.
+You can make "I don't know" a first-class result, decide it before the model where possible, recognise the model's own abstention, and measure abstention from both sides. **Next:** step 8.3 (Zod validates structure, not truth) validates what the model returns, and shows what validation can't tell you.
 
 ## Further reading
 

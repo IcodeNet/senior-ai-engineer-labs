@@ -1,6 +1,4 @@
-# 12 · Query syntax: simple, full Lucene and OData filters
-
-*Module 2 · Index design · step 3 of 3 · Track: TypeScript*
+# Query syntax: simple, full Lucene and OData filters
 
 ## Concept
 
@@ -91,7 +89,7 @@ explanation: >-
 
 ## Hands-on
 
-`schema.ts` is your step 10 model and `odata.ts` tokenizes a subset of OData. Implement in `index.ts`:
+`schema.ts` is your step 2.1 (Field attributes) model and `odata.ts` tokenizes a subset of OData. Implement in `index.ts`:
 
 - `escapeODataString(value)`: quote and double embedded quotes.
 - `governanceFilter(design, asOf)`: for `"status"` or `"approved"`, the approval clause, then `effectiveDate le <asOf>T00:00:00Z and (expiryDate eq null or expiryDate ge <asOf>T00:00:00Z)`. Reject a malformed date.
@@ -102,7 +100,7 @@ explanation: >-
 
 ## Recap and next
 
-You can pick the parser a query needs, explain why `chem*` does not need full syntax, write typed OData filters, and build a governance filter that callers cannot widen or inject into. That completes Module 2. **Next:** Module 3 creates the real index on Azure (paid; lessons 17–21 cover it today), loads Northbank content by push and by indexer, and queries it.
+You can pick the parser a query needs, explain why `chem*` does not need full syntax, write typed OData filters, and build a governance filter that callers cannot widen or inject into. That completes Module 2. **Next:** Module 3 creates the real index on Azure (paid; steps 3.1–3.5 cover it today), loads Northbank content by push and by indexer, and queries it.
 
 ## Further reading
 

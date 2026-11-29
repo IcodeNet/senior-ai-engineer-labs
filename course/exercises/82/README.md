@@ -1,6 +1,4 @@
-# 82 · Resilience: timeouts, retries, circuit breaker, fallback
-
-*Advanced A2 · Production AI · step 4 of 8 · Track: TypeScript*
+# Resilience: timeouts, retries, circuit breaker, fallback
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 Model endpoints throttle (HTTP 429), overload (503) and occasionally hang. An assistant used by a trading desk at market open cannot wait 60 seconds for a socket timeout, and a naive retry loop turns one provider incident into a self-inflicted outage. Four patterns, applied in this order from the inside out.
 
-Why a senior engineer cares: you have seen the inner layer already. Step 19 retries only transient push failures, and step 64 reads throttling from the search service's logs. The same discipline applies to the model endpoint, which is usually the least reliable dependency.
+Why a senior engineer cares: you have seen the inner layer already. Step 3.3 (Load the index with the push API) retries only transient push failures, and step 11.2 (Monitoring and operations) reads throttling from the search service's logs. The same discipline applies to the model endpoint, which is usually the least reliable dependency.
 
 ## Theory
 
@@ -21,13 +19,13 @@ Retries multiply cost and latency: three retries on a 10 s timeout is a 40 s wor
 
 Clocks, randomness and sleeps are injected, so the tests are deterministic and instant.
 
-**In production.** Compose them — breaker around retry around timeout — and add a total deadline across retries. Allow only one concurrent half-open trial, honour `Retry-After`, and emit a metric on every state change (step 85).
+**In production.** Compose them — breaker around retry around timeout — and add a total deadline across retries. Allow only one concurrent half-open trial, honour `Retry-After`, and emit a metric on every state change (step A2.7, Observability: traces, token attributes and safe logs).
 
 ## Check questions
 
 ```question
 prompt: "Your provider returns 429s for ten minutes at 09:00 every day. Users see spinners and errors, and the bill shows more requests than users sent. What is happening, and what do you change?"
-answer: "A retry storm: synchronized retries without jitter multiply the load. Add full jitter and honour Retry-After, add a circuit breaker with a fallback (a smaller model, another region or cached documents), and consider provisioned throughput and per-user limits (step 83)."
+answer: "A retry storm: synchronized retries without jitter multiply the load. Add full jitter and honour Retry-After, add a circuit breaker with a fallback (a smaller model, another region or cached documents), and consider provisioned throughput and per-user limits (step A2.5, Rate limits and token budgets per user)."
 explanation: >-
   Set the total latency budget first; retries count against it.
 ```
@@ -65,4 +63,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can combine timeouts with abort, jittered retries for transient errors only, a circuit breaker on dependency failures, and an honest degraded fallback. **Next:** step 83 shares capacity fairly with per-user rate limits and token budgets.
+You can combine timeouts with abort, jittered retries for transient errors only, a circuit breaker on dependency failures, and an honest degraded fallback. **Next:** step A2.5 (Rate limits and token budgets per user) shares capacity fairly with per-user rate limits and token budgets.

@@ -1,6 +1,4 @@
-# 72 · The tool-calling loop with step limits
-
-*Advanced A1 · Agent engineering and MCP · step 2 of 8 · Track: TypeScript*
+# The tool-calling loop with step limits
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -16,21 +14,21 @@ repeat:
   for each tool call: validate → run → append a tool message with the call's ID
 ```
 
-Why a senior engineer cares: step 57 decides when an agent is the right design; this step is the loop that design implies. The step cap and tool-call budget are the controls step 57 lists, and every tool result is data the model reads, never an instruction (step 39).
+Why a senior engineer cares: step 10.1 (RAG or agent) decides when an agent is the right design; this step is the loop that design implies. The step cap and tool-call budget are the controls step 10.1 (RAG or agent) lists, and every tool result is data the model reads, never an instruction (step 6.4, Prompt injection inside retrieved text).
 
 ## Theory
 
 This is the reactive (ReAct-style) agent: the model decides the next action after seeing each observation. The loop is where reliability lives:
 
-- **Every call gets a result.** Unknown tools, invalid arguments and exceptions become `isError` tool messages, so the model can recover — and the tool never runs on arguments that failed validation (step 71). This holds even when you stop: model APIs reject a transcript in which an assistant tool call has no matching tool message, so a run you might resume, summarise or hand to a human must answer the calls it did not execute ("Not executed: …").
+- **Every call gets a result.** Unknown tools, invalid arguments and exceptions become `isError` tool messages, so the model can recover — and the tool never runs on arguments that failed validation (step A1.1, Tool schemas and argument validation). This holds even when you stop: model APIs reject a transcript in which an assistant tool call has no matching tool message, so a run you might resume, summarise or hand to a human must answer the calls it did not execute ("Not executed: …").
 - **Budgets are mandatory.** Without a step limit and a tool-call budget, a confused model loops until your bill or timeout stops it. A step is one model call; stop *before* making a call you cannot afford.
 - **Loop detection.** Repeating the identical call is the commonest failure mode. Here an exact repeat stops the run; production agents may allow polling tools to repeat.
 - **The model sees definitions, not implementations.** Pass name, description and schema only.
-- **Model failures propagate.** A provider error is not a tool error: let the caller retry or fail the request (step 73).
+- **Model failures propagate.** A provider error is not a tool error: let the caller retry or fail the request (step A1.3, Tool errors, retries and idempotency).
 
-`support.ts` contains the step 71 validation. The model is a scripted fake, so the tests are deterministic and free.
+`support.ts` contains the step A1.1 (Tool schemas and argument validation) validation. The model is a scripted fake, so the tests are deterministic and free.
 
-**In production.** Run independent calls in parallel, add a wall-clock deadline and a token budget, and emit an OpenTelemetry span per step and per tool call. Step 73 makes tool failures retryable and safe to repeat.
+**In production.** Run independent calls in parallel, add a wall-clock deadline and a token budget, and emit an OpenTelemetry span per step and per tool call. Step A1.3 (Tool errors, retries and idempotency) makes tool failures retryable and safe to repeat.
 
 ## Check questions
 
@@ -55,7 +53,7 @@ explanation: >-
 
 ```question
 prompt: "A provider error comes back from the model call. Should the loop turn it into an isError tool message?"
-answer: "No. A model failure isn't a tool result. Let it propagate so the caller can retry with backoff (step 73) or fail the request."
+answer: "No. A model failure isn't a tool result. Let it propagate so the caller can retry with backoff (step A1.3, Tool errors, retries and idempotency) or fail the request."
 explanation: >-
   Mixing the two hides outages as model confusion and wastes steps.
 ```
@@ -75,4 +73,4 @@ Implement `runAgent(input, { model, tools, system, maxSteps = 8, maxToolCalls = 
 
 ## Recap and next
 
-You can write the tool-calling loop an agent needs: validated calls, a result for every call, a step limit, a tool-call budget, loop detection and honest stop reasons. **Next:** step 73 makes tool failures retryable and side effects safe to repeat.
+You can write the tool-calling loop an agent needs: validated calls, a result for every call, a step limit, a tool-call budget, loop detection and honest stop reasons. **Next:** step A1.3 (Tool errors, retries and idempotency) makes tool failures retryable and side effects safe to repeat.

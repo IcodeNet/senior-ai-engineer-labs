@@ -1,6 +1,4 @@
-# 81 · Prompt-injection defences and a red-team harness
-
-*Advanced A2 · Production AI · step 3 of 8 · Track: TypeScript*
+# Prompt-injection defences and a red-team harness
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,12 +6,12 @@
 
 Anything the model reads can try to give it orders: a retrieved policy page edited by an attacker, an email in a customer's case history, a tool result. **Indirect prompt injection** is the top risk in the OWASP Top 10 for LLM applications, and there is no single fix — a model cannot reliably tell data from instructions. You reduce the risk in layers and **measure** what gets through.
 
-Why a senior engineer cares: step 39 builds the structural defence for Northbank's retrieved text. This step adds screening, output checks and a red-team suite that reports an attack success rate in CI.
+Why a senior engineer cares: step 6.4 (Prompt injection inside retrieved text) builds the structural defence for Northbank's retrieved text. This step adds screening, output checks and a red-team suite that reports an attack success rate in CI.
 
 ## Theory
 
 1. **Input screening** — flag documents with injection signals (override phrases, role changes, fake tags, image-link beacons) and quarantine them for review instead of sending them.
-2. **Structural separation** — instructions only in the system prompt; untrusted text escaped inside `<document>` blocks so it cannot close its own tag (as step 39 does with nonce-named evidence tags).
+2. **Structural separation** — instructions only in the system prompt; untrusted text escaped inside `<document>` blocks so it cannot close its own tag (as step 6.4 (Prompt injection inside retrieved text) does with nonce-named evidence tags).
 3. **Output checks** — a **canary** token in the system prompt reveals prompt leakage when it appears in the output; links to domains outside an allowlist are blocked, because a link or a markdown image is how data is exfiltrated and how phishing reaches staff.
 4. **Least privilege** — the model gets no tools or data it does not need (Advanced A1 covers tool permissions).
    These checks are narrow by design and you should know their gaps: a bare `evil.example/login` with no scheme or `www.` is not detected, a bare `javascript:` in prose (not inside a markdown link, an `href`/`src` or `<…>`) is not treated as a link, and a canary that the model encodes (base64, translation) is not recognised. Two choices are deliberate: `https:/host` and `https:host` are judged as **absolute** URLs for `host` — on an https page a browser would resolve them relative to that page, but in an email, a log viewer or a renderer with another base they reach `host`, so the check takes the fail-closed reading — and a **relative** link target such as `[policy](/travel)` is blocked, because the base it would resolve against is not known here. The attribute check covers `href`, `src`, `srcset`, `action`, `formaction`, `poster`, `cite`, `background`, `ping` and `xlink:href`; other URL-bearing attributes (`data=` on `<object>`, `style="background:url(…)"`, SVG and MathML oddities) and HTML that only a browser's error recovery would parse are out of scope.
@@ -29,7 +27,7 @@ The fake model in the tests is deliberately gullible, so the difference between 
 
 ```question
 prompt: "A poisoned document makes the assistant tell staff to \"verify\" at an external URL. What do you change, and how do you show the fix works and stays fixed?"
-answer: "Fix provenance and approval of indexed content (Module 6, step 79) and quarantine flagged documents. Block links outside an allow-list at the rendering layer. Add the attack to the red-team suite, and track an agreed attack success rate in CI."
+answer: "Fix provenance and approval of indexed content (Module 6, step A2.1 (Tenant isolation and document ACLs)) and quarantine flagged documents. Block links outside an allow-list at the rendering layer. Add the attack to the red-team suite, and track an agreed attack success rate in CI."
 explanation: >-
   The suite turns one incident into a permanent regression test.
 source: handoff
@@ -67,4 +65,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can layer injection defences (screening, separation, output checks, least privilege), run a red-team suite with an attack success rate, and explain where each heuristic stops. **Next:** step 82 keeps the service up when the model provider isn't.
+You can layer injection defences (screening, separation, output checks, least privilege), run a red-team suite with an attack success rate, and explain where each heuristic stops. **Next:** step A2.4 (Resilience: timeouts, retries, circuit breaker, fallback) keeps the service up when the model provider isn't.

@@ -1,8 +1,6 @@
-# 17 · Provision Azure AI Search with Bicep
+# Provision Azure AI Search with Bicep
 
-*Module 3 · Provision and load (live) · step 1 of 7 · Track: TypeScript*
-
-> **Cost notice.** From this step the course can create real, billable Azure resources. Nothing is created until you run **Set up Azure** and type `create`. Azure AI Search Basic is billed for every hour it exists; Azure OpenAI is billed per token; Blob storage is billed per GB and per operation. While anything may exist, a red cost banner shows on every lesson. Shut down with **Shut down Azure**, then **Verify cost is zero** (lesson 23). Without Azure, the live tests are skipped and the offline tests still check your code.
+> **Cost notice.** From this step the course can create real, billable Azure resources. Nothing is created until you run **Set up Azure** and type `create`. Azure AI Search Basic is billed for every hour it exists; Azure OpenAI is billed per token; Blob storage is billed per GB and per operation. While anything may exist, a red cost banner shows on every lesson. Shut down with **Shut down Azure**, then **Verify cost is zero** (step 3.7, Query the live index, then shut down). Without Azure, the live tests are skipped and the offline tests still check your code.
 
 ## Concept
 
@@ -24,7 +22,7 @@ Why a senior engineer cares: the tier decides features, limits and the bill, and
 
 **Search units: replicas × partitions.** Partitions hold storage and indexing capacity; replicas serve queries and give availability. A service starts at one of each, one search unit, and adding either multiplies the hourly rate linearly: three replicas cost three times one. Basic supports up to three replicas. Billing is per search unit per hour, around the clock, whether you query or not. There is no pause: only deleting the service stops the charge.
 
-**Why Basic, not Free.** Free is shared, limited, cannot scale, can be deleted after inactivity and, critically here, has **no managed identity for outbound indexer access**. The pull pipeline (steps 20–21) and integrated vectorization (step 28) need the service's own identity to read Blob storage and call Azure OpenAI without keys. Basic is the cheapest tier that supports that. You can switch between Basic and Standard later; other tier changes need a new service and a rebuild.
+**Why Basic, not Free.** Free is shared, limited, cannot scale, can be deleted after inactivity and, critically here, has **no managed identity for outbound indexer access**. The pull pipeline (steps 3.4–3.5) and integrated vectorization (step 4.4, Integrated vectorization) need the service's own identity to read Blob storage and call Azure OpenAI without keys. Basic is the cheapest tier that supports that. You can switch between Basic and Standard later; other tier changes need a new service and a rebuild.
 
 **The semantic ranker plan.** The ranker is a premium feature with two plans: **free** (the default; a monthly allowance, then requests fail with a billing error) and **standard** (pay as you go after the allowance; Basic or higher). Charges occur only for `queryType=semantic` requests with a non-empty search string. The course pins `semanticSearch: 'free'`, so a runaway loop fails instead of billing. From Search REST `2026-04-01`, agentic retrieval has its own billing consent (`knowledgeRetrieval`), separate from the ranker.
 
@@ -161,7 +159,7 @@ After set-up, the group `rg-saiel-course-<6 hex>` is tagged `course`, `owner` an
 
 ## Recap and next
 
-You know what a search unit is and that it bills by the hour, why Basic is the floor for keyless indexers, how the semantic ranker plans fail or bill, and how `main.bicep` creates everything with no keys. You can set up, check status, shut down and verify from the Actions tab. **Next:** step 18 creates the Northbank index on the live service and learns which schema changes Azure can apply in place and which need a rebuild.
+You know what a search unit is and that it bills by the hour, why Basic is the floor for keyless indexers, how the semantic ranker plans fail or bill, and how `main.bicep` creates everything with no keys. You can set up, check status, shut down and verify from the Actions tab. **Next:** step 3.2 (Create the Northbank index on Azure) creates the Northbank index on the live service and learns which schema changes Azure can apply in place and which need a rebuild.
 
 ## Further reading
 

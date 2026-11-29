@@ -1,8 +1,6 @@
-# 32 · Semantic ranker: reranking, captions and answers
+# Semantic ranker: reranking, captions and answers
 
-*Module 5 · Retrieval modes · step 3 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test sends one semantic query to the billable search service that **Set up Azure** creates (lesson 17). The service uses the semantic ranker's **free plan** (`semanticSearch: 'free'` in `azure/main.bicep`), which gives a monthly allowance at no charge. Once the allowance is used up, semantic requests fail with a billing error instead of being billed. Without Azure, the live test is skipped and the offline tests still check your code.
+> **Cost notice.** The live test sends one semantic query to the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). The service uses the semantic ranker's **free plan** (`semanticSearch: 'free'` in `azure/main.bicep`), which gives a monthly allowance at no charge. Once the allowance is used up, semantic requests fail with a billing error instead of being billed. Without Azure, the live test is skipped and the offline tests still check your code.
 
 ## Concept
 
@@ -27,7 +25,7 @@ Why a senior engineer cares: it is often the cheapest large relevance gain for p
 
 **Limits and billing.** The semantic ranker queues requests. Each search unit has a limit on concurrent requests (2 on Basic, 3 on S1, 4 on S2 and above) and on queue size. When the queue is full, requests are rejected and must be retried. Two billing plans exist. **Free** (the default on every tier) gives a monthly allowance, after which requests fail. **Standard** (Basic tier or higher) bills per request after the allowance. It is a service-level setting, `semanticSearch`, and is not available in every region.
 
-**When it helps.** It helps with natural-language questions over information-rich prose: knowledge bases, documentation, FAQs. It helps less with keyword or code lookups, short structured fields, or when the first stage misses the right document entirely. Measure it (step 33) before paying for it, and keep the governance filter: reranking happens after filtering, so it never brings back a draft.
+**When it helps.** It helps with natural-language questions over information-rich prose: knowledge bases, documentation, FAQs. It helps less with keyword or code lookups, short structured fields, or when the first stage misses the right document entirely. Measure it (step 5.4, The retrieval bake-off) before paying for it, and keep the governance filter: reranking happens after filtering, so it never brings back a draft.
 
 ## Check questions
 
@@ -91,7 +89,7 @@ With Azure set up, the live test adds the configuration to the Northbank index, 
 
 ## Recap and next
 
-You can explain semantic ranking as a reranking stage, distinct from vector and hybrid retrieval. You can configure it in place, query it with captions and answers, and say when it helps and what it costs. **Next:** step 33 puts BM25, vector, hybrid and hybrid plus semantic side by side on labelled Northbank questions and measures them.
+You can explain semantic ranking as a reranking stage, distinct from vector and hybrid retrieval. You can configure it in place, query it with captions and answers, and say when it helps and what it costs. **Next:** step 5.4 (The retrieval bake-off) puts BM25, vector, hybrid and hybrid plus semantic side by side on labelled Northbank questions and measures them.
 
 ## Further reading
 

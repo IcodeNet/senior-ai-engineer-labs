@@ -1,6 +1,4 @@
-# 10 · Field attributes and index definitions
-
-*Module 2 · Index design · step 1 of 3 · Track: TypeScript*
+# Field attributes and index definitions
 
 ## Concept
 
@@ -8,7 +6,7 @@ An Azure AI Search **index** is a schema of fields, saved on the service, plus t
 
 | Attribute | Lets you… | Notes |
 |---|---|---|
-| `searchable` | full-text (or vector) search the field | text is analyzed into terms (step 06) |
+| `searchable` | full-text (or vector) search the field | text is analyzed into terms (step 1.2, Analyzers and the inverted index) |
 | `filterable` | use it in `$filter` | strings are compared **exactly**, not word-broken |
 | `sortable` | use it in `$orderby` | not on collections |
 | `facetable` | count hits by value | not on `Edm.GeographyPoint` |
@@ -90,7 +88,7 @@ The model covers the common EDM types; `Edm.GeographyPoint` and complex types ar
 
 ## Recap and next
 
-You can explain each attribute, the type rules, the 32 KB limit on filterable strings, why defaults differ between REST and the SDKs, and why `retrievable: false` is not security. **Next:** step 11 designs the Northbank index with governance fields built in.
+You can explain each attribute, the type rules, the 32 KB limit on filterable strings, why defaults differ between REST and the SDKs, and why `retrievable: false` is not security. **Next:** step 2.2 (The Northbank schema) designs the Northbank index with governance fields built in.
 
 ## Further reading
 

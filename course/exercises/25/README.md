@@ -1,6 +1,4 @@
-# 25 · Why chunk: fixed, sentence-aware and structure-aware chunkers
-
-*Module 4 · Chunking and embeddings · step 1 of 4 · Track: TypeScript*
+# Why chunk: fixed, sentence-aware and structure-aware chunkers
 
 ## Concept
 
@@ -86,7 +84,7 @@ Implement in `index.ts` (offline). Every chunk keeps `start` and `end` offsets i
 
 ## Recap and next
 
-You can chunk by size, by sentence and by structure, and you can measure what each costs and keeps. **Next:** step 26 turns chunks into embeddings and compares them with cosine similarity and dot product.
+You can chunk by size, by sentence and by structure, and you can measure what each costs and keeps. **Next:** step 4.2 (Embeddings and similarity) turns chunks into embeddings and compares them with cosine similarity and dot product.
 
 ## Further reading
 

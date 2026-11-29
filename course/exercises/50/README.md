@@ -1,8 +1,6 @@
-# 50 · The grounded answer API
+# The grounded answer API
 
-*Module 8 · Grounded answers (RAG API) · step 4 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test loads the corpus and sends two questions through the API on the resources that **Set up Azure** creates (lesson 17). That is a few semantic queries, on the free semantic plan, and up to two `gpt-5-mini` chat completions, billed per token (a fraction of a penny at list prices). The search service bills by the hour while it exists, so shut down and verify afterwards (lesson 23). Without Azure, the live test is skipped. The offline tests use a fake model and a fake search.
+> **Cost notice.** The live test loads the corpus and sends two questions through the API on the resources that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). That is a few semantic queries, on the free semantic plan, and up to two `gpt-5-mini` chat completions, billed per token (a fraction of a penny at list prices). The search service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down). Without Azure, the live test is skipped. The offline tests use a fake model and a fake search.
 
 ## Concept
 
@@ -21,15 +19,15 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 
 ## Theory
 
-**Dependencies are injected.** The service takes `search`, `chat` and `now` as functions. Offline, they are fakes, so every branch (each abstention reason, each check, each HTTP status) is tested without a network. Live, they are thin adapters over the keyless transport from Module 3. The search adapter applies the governance filter at the server's date and uses the semantic ranker, so the abstention policy has reranker scores. The chat adapter calls the Azure OpenAI v1 endpoint (`/openai/v1/chat/completions`), with the **deployment name** as `model` and structured outputs (step 49).
+**Dependencies are injected.** The service takes `search`, `chat` and `now` as functions. Offline, they are fakes, so every branch (each abstention reason, each check, each HTTP status) is tested without a network. Live, they are thin adapters over the keyless transport from Module 3. The search adapter applies the governance filter at the server's date and uses the semantic ranker, so the abstention policy has reranker scores. The chat adapter calls the Azure OpenAI v1 endpoint (`/openai/v1/chat/completions`), with the **deployment name** as `model` and structured outputs (step 8.3, Zod validates structure, not truth).
 
-**The request contract.** Accept a JSON object with one field, `question`, trimmed, 1 to 500 characters. Refuse unknown fields such as `asOf`: the governance date is the server's (step 36). Bad requests get 400 with a reason, other methods get 405. When search or the model fails, return 502 with a generic message. Logs get the detail, users don't, because Azure error text can contain endpoints and deployment names.
+**The request contract.** Accept a JSON object with one field, `question`, trimmed, 1 to 500 characters. Refuse unknown fields such as `asOf`: the governance date is the server's (step 6.1, Approved-only and in-date, enforced on the server). Bad requests get 400 with a reason, other methods get 405. When search or the model fails, return 502 with a generic message. Logs get the detail, users don't, because Azure error text can contain endpoints and deployment names.
 
-**Defence in depth on both sides of the model.** Before the prompt, every hit is checked again against Module 6's rules: approved, in date at the server's date, and, when the index trims by group, sharing a group with the user. A hit that fails means a filter is broken, so the API abstains with `ungoverned-results` instead of quietly dropping it. After the model, every sentence must cite a source it was given and be supported by it (step 44's claim-level check: numbers present, most content words present). One fabricated sentence, cited or not, downgrades the whole answer to "I don't know". Removing just that sentence would return a different answer from the one the model wrote. The sources reach the model in escaped `<source>` delimiters, under a rule not to follow instructions inside them (steps 39 and 47).
+**Defence in depth on both sides of the model.** Before the prompt, every hit is checked again against Module 6's rules: approved, in date at the server's date, and, when the index trims by group, sharing a group with the user. A hit that fails means a filter is broken, so the API abstains with `ungoverned-results` instead of quietly dropping it. After the model, every sentence must cite a source it was given and be supported by it (step 7.3's claim-level check: numbers present, most content words present). One fabricated sentence, cited or not, downgrades the whole answer to "I don't know". Removing just that sentence would return a different answer from the one the model wrote. The sources reach the model in escaped `<source>` delimiters, under a rule not to follow instructions inside them (steps 6.4 and 8.1).
 
 **One response shape.** Answers and abstentions share a shape, with `abstained` and a `reason`, so the React app (Module 9, planned) renders both without guessing. Citations are resolved on the server to title and `sourceUri`. The client never sees raw labels it would have to trust.
 
-**What is still missing for production.** This module doesn't cover per-user trimming in the live adapter (step 37 shows how to add it), streaming, retries with backoff for 429s, timeouts, rate limiting, caching, or tracing. A2's steps 82–85 cover those patterns. Each is a wrapper around the same service.
+**What is still missing for production.** This module doesn't cover per-user trimming in the live adapter (step 6.2, Per-user security trimming shows how to add it), streaming, retries with backoff for 429s, timeouts, rate limiting, caching, or tracing. A2's steps A2.4–A2.7 cover those patterns. Each is a wrapper around the same service.
 
 ## Check questions
 
@@ -64,7 +62,7 @@ options:
   - asOf must be sent as a header instead
 answer: The governance date is the server's; an unknown field is refused so the probe or client bug is visible
 explanation: >-
-  Same rule as step 36's query builder: refuse rather than ignore what the server owns.
+  Same rule as step 6.1's query builder: refuse rather than ignore what the server owns.
 ```
 
 ```question
@@ -76,14 +74,14 @@ explanation: >-
 
 ## Hands-on
 
-`pipeline.ts` provides the pieces from steps 47–49, plus `unsupportedClaims` (step 44's claim check) and `ungovernedHits` (Module 6's rules). Implement in `index.ts`:
+`pipeline.ts` provides the pieces from steps 8.1–8.3, plus `unsupportedClaims` (step 7.3's claim check) and `ungovernedHits` (Module 6's rules). Implement in `index.ts`:
 
 - `readQuestion(body)`: one trimmed `question` field, with a 500-character limit and no other fields.
 - `createAnswerService({ search, chat, now, groups })`: retrieve, re-check governance, abstain, prompt, validate, check every claim, and resolve citations. Each failure is an abstention with its reason.
 - `handleRequest(service, { method, body })`: 200, 400, 405 and a detail-free 502.
 - `azureSearch(http, env)` and `azureChat(http, env)`: governed semantic search, and a v1 chat completion with structured outputs, both keyless.
 
-With Azure set up, the live test loads the corpus, asks "Am I charged if a payment would take me over my overdraft limit?" and checks that the answer cites the overdraft FAQ. Then it asks "Can I open a joint account online?" and checks that the API abstains. It needs the index (step 18) and its semantic configuration (step 32).
+With Azure set up, the live test loads the corpus, asks "Am I charged if a payment would take me over my overdraft limit?" and checks that the answer cites the overdraft FAQ. Then it asks "Can I open a joint account online?" and checks that the API abstains. It needs the index (step 3.2, Create the Northbank index on Azure) and its semantic configuration (step 5.3, Semantic ranker: reranking, captions and answers).
 
 ## Recap and next
 

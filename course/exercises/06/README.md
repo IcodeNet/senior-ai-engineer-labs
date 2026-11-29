@@ -1,6 +1,4 @@
-# 06 · Tokenizers, analyzers and the inverted index
-
-*Module 1 · Search foundations · step 2 of 3 · Track: TypeScript*
+# Tokenizers, analyzers and the inverted index
 
 ## Concept
 
@@ -29,7 +27,7 @@ Why a senior engineer cares: "search didn't find it" is almost always an analysi
 
 **`searchMode` maps to set operations.** With the default `searchMode=any`, a query for two terms matches documents containing either: a union of postings. With `searchMode=all`, every term must match: an intersection. `any` favours recall; `all` favours precision.
 
-**Partial terms bypass analysis.** Prefix, wildcard, regex and fuzzy terms in a query skip the analyzer and are matched against the literal tokens in the index. Most analyzers lower-case indexed text, so Microsoft's guidance is to lower-case these terms in your application: `Contoso*` can fail to match the token `contoso`. A stemmed index can also miss a wildcard you expected to match (`terminat*` against the stem `termi`). Step 12 returns to this.
+**Partial terms bypass analysis.** Prefix, wildcard, regex and fuzzy terms in a query skip the analyzer and are matched against the literal tokens in the index. Most analyzers lower-case indexed text, so Microsoft's guidance is to lower-case these terms in your application: `Contoso*` can fail to match the token `contoso`. A stemmed index can also miss a wildcard you expected to match (`terminat*` against the stem `termi`). Step 2.3 (Query syntax and OData filters) returns to this.
 
 **Filterable is not searchable.** A filterable string field is stored verbatim, not word-broken. `$filter=title eq 'card'` does not match "Lost card". Filters are exact; search is analyzed.
 
@@ -77,7 +75,7 @@ prompt: Why does a filter on a string field need an exact value when full-text s
 answer: Filterable strings are stored verbatim and compared exactly; only searchable fields go through the analyzer.
 explanation: >-
   Microsoft's example: given "sunny day", the filter f eq 'sunny' finds nothing and f eq 'sunny day' matches.
-  Governance values such as status therefore need consistent, exact values, which step 11 enforces when documents are built.
+  Governance values such as status therefore need consistent, exact values, which step 2.2 (The Northbank schema) enforces when documents are built.
 ```
 
 ## Hands-on
@@ -93,7 +91,7 @@ The last test shows that `refunds` does not find `refund`: no stemming here, on 
 
 ## Recap and next
 
-Search quality starts with analysis: tokenizer, filters, and the same analyzer on both sides. The inverted index stores terms, frequencies and positions; `any` and `all` are union and intersection. **Next:** step 07 ranks those matches with BM25.
+Search quality starts with analysis: tokenizer, filters, and the same analyzer on both sides. The inverted index stores terms, frequencies and positions; `any` and `all` are union and intersection. **Next:** step 1.3 (BM25 ranking) ranks those matches with BM25.
 
 ## Further reading
 

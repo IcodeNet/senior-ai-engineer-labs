@@ -1,6 +1,4 @@
-# 92 · Failure-mode and effects analysis for an AI pipeline
-
-*Advanced A3 · Architecture and interview drills · step 6 of 8 · Track: TypeScript*
+# Failure-mode and effects analysis for an AI pipeline
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -12,7 +10,7 @@ Design reviews in regulated firms ask "what can go wrong, how bad is it, and how
 - **Occurrence** (1–10): how likely it is;
 - **Detection** (1–10): how likely it escapes your controls — 10 means you would never notice.
 
-Why a senior engineer cares: every control in the course answers a failure mode: governance filters (Module 6), injection defences (step 39), PII redaction (step 80) and cost verification (step 65). An FMEA is how you show that the list is complete and prioritised.
+Why a senior engineer cares: every control in the course answers a failure mode: governance filters (Module 6), injection defences (step 6.4, Prompt injection inside retrieved text), PII redaction (step A2.2, PII detection and redaction) and cost verification (step 11.3, Shut down, verify and capstone). An FMEA is how you show that the list is complete and prioritised.
 
 ## Theory
 
@@ -73,4 +71,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can run an FMEA for an AI pipeline, rate and prioritise failure modes honestly, plan occurrence and detection controls, and keep the analysis alive. **Next:** step 93 makes build-or-buy and model choices defensible.
+You can run an FMEA for an AI pipeline, rate and prioritise failure modes honestly, plan occurrence and detection controls, and keep the analysis alive. **Next:** step A3.7 (Model and vendor selection) makes build-or-buy and model choices defensible.

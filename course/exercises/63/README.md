@@ -1,6 +1,4 @@
-# 63 · Capacity and cost
-
-*Module 11 · Operate and finish · step 1 of 3 · Track: TypeScript*
+# Capacity and cost
 
 > **Cost notice.** This step is offline: it makes no Azure calls and costs nothing. Its prices are fixtures, not quotes.
 
@@ -39,7 +37,7 @@ Older services and a few regions have lower limits, and older Basic services all
 
 **Replicas are for queries and availability.** Each replica holds a full copy of the index and serves queries, so QPS capacity grows roughly linearly with replicas. The only reliable per-replica QPS number is one you measure with a load test on your own queries. Semantic ranking, vector and hybrid queries, filters and large `top` values all cost more per query. The SLA needs **two replicas for read** (queries) and **three for read-write** (queries and indexing). One replica has no SLA, and a single node being patched means a brief outage.
 
-**What drives latency.** Query complexity (hybrid plus semantic adds work), index size per partition, concurrent indexing on the same nodes, and throttling once requests exceed capacity. Adding replicas helps when the load is concurrency. It doesn't help when one query is slow on its own: fix the query, the schema or the `top`, and measure again (step 64).
+**What drives latency.** Query complexity (hybrid plus semantic adds work), index size per partition, concurrent indexing on the same nodes, and throttling once requests exceed capacity. Adding replicas helps when the load is concurrency. It doesn't help when one query is slow on its own: fix the query, the schema or the `top`, and measure again (step 11.2, Monitoring and operations).
 
 **Cost is linear and continuous.** Monthly cost is search units × hourly rate × 730 hours. The semantic ranker, Azure OpenAI tokens, Blob storage and Log Analytics ingestion are billed separately. Scaling isn't instant (it can take from minutes to hours), so plan headroom for growth and peaks instead of hoping to react. The Serverless pricing model bills compute and storage by consumption and has no replicas or partitions; it can't be migrated to or from the dedicated tiers, so you choose between them up front.
 
@@ -81,7 +79,7 @@ explanation: >-
 prompt: Your text index is 3 GB, but indexing fails on Basic with a quota error. What is the likely cause?
 answer: The vector index outgrew the Basic vector quota (5 GB per partition). Vector quotas are hard limits separate from storage. Add partitions, reduce dimensions or use compression, or move to a tier with a bigger vector quota.
 explanation: >-
-  Plan vectors and storage separately and take the larger partition count; step 27 shows how dimensions and HNSW
+  Plan vectors and storage separately and take the larger partition count; step 4.3 (Vector fields, HNSW and profiles) shows how dimensions and HNSW
   parameters drive vector size.
 ```
 
@@ -89,7 +87,7 @@ explanation: >-
 prompt: A colleague proposes stopping the search service overnight to save money. What do you tell them?
 answer: A dedicated search service can't be paused. It bills every search unit every hour while it exists; only scaling down or deleting it stops the charge.
 explanation: >-
-  That is why the course has a shutdown and verify procedure (step 65) instead of a stop button.
+  That is why the course has a shutdown and verify procedure (step 11.3, Shut down, verify and capstone) instead of a stop button.
 source: handoff
 ```
 
@@ -106,7 +104,7 @@ The tests size Northbank today, then add an SLA, more indexes, more load and a v
 
 ## Recap and next
 
-You can explain what tiers, replicas, partitions and search units control, why the SLA needs two or three replicas, why vectors can drive partitions, and how to turn a measured workload into a costed recommendation with reasons. **Next:** step 64 watches the service in operation: metrics, logs, alerts, indexer health and zero-downtime rebuilds.
+You can explain what tiers, replicas, partitions and search units control, why the SLA needs two or three replicas, why vectors can drive partitions, and how to turn a measured workload into a costed recommendation with reasons. **Next:** step 11.2 (Monitoring and operations) watches the service in operation: metrics, logs, alerts, indexer health and zero-downtime rebuilds.
 
 ## Further reading
 

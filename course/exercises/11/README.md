@@ -1,6 +1,4 @@
-# 11 · The Northbank Support schema
-
-*Module 2 · Index design · step 2 of 3 · Track: TypeScript*
+# The Northbank Support schema
 
 ## Concept
 
@@ -23,7 +21,7 @@ Why a senior engineer cares: governance is a **schema property**. If `status` is
 
 **Design governance fields before the pipeline.** The filter that keeps drafts out (`status eq 'approved'` plus the date window) runs on every query. That needs the fields to exist, be filterable, have the right types and contain clean values. Dates are `Edm.DateTimeOffset`, not strings, so range comparisons work. Status is not searchable: you never want full-text search for the word "approved" to stand in for an approval check.
 
-**`status` string or `approved` Boolean?** Both are valid designs, and they are not interchangeable. A Boolean `approved` is simple but cannot express a lifecycle. A `status` string models `draft → approved → retired` and leaves room for states such as `under-review`. Northbank chooses `status`. The filter must match the design you chose (step 12): `approved eq true` against this index is an error, not an empty result.
+**`status` string or `approved` Boolean?** Both are valid designs, and they are not interchangeable. A Boolean `approved` is simple but cannot express a lifecycle. A `status` string models `draft → approved → retired` and leaves room for states such as `under-review`. Northbank chooses `status`. The filter must match the design you chose (step 2.3, Query syntax and OData filters): `approved eq true` against this index is an error, not an empty result.
 
 **Keys are per chunk and stable.** Document keys may use letters, digits, `-`, `_` and `=`, up to 1,024 characters, and are case-sensitive. A URL contains `/`, `:` and `#`, so encode it: URL-safe Base64 of `<sourceUri>#<chunkIndex>` is reversible, stable across reloads (so `mergeOrUpload` replaces rather than duplicates) and unique per chunk.
 
@@ -74,16 +72,16 @@ explanation: >-
 
 ## Hands-on
 
-`schema.ts` contains your working step 10. Implement in `index.ts`:
+`schema.ts` contains your working step 2.1 (Field attributes). Implement in `index.ts`:
 
-- `northbankIndex(dimensions)`: the table above, with **every attribute set explicitly** on non-vector fields, and a `vectorSearch` section with one `hnsw` algorithm and one profile. It must pass step 10's `validateIndex`.
+- `northbankIndex(dimensions)`: the table above, with **every attribute set explicitly** on non-vector fields, and a `vectorSearch` section with one `hnsw` algorithm and one profile. It must pass step 2.1's `validateIndex`.
 - `documentKey(sourceUri, chunkIndex)`: base64url of `<sourceUri>#<chunkIndex>`; reject empty URIs, bad indexes and keys over 1,024 characters.
 - `toSearchDocuments(source)`: one `mergeOrUpload` document per chunk, dates as `YYYY-MM-DDT00:00:00Z`, `expiryDate: null` when absent. Reject unknown statuses, impossible dates and an expiry before the effective date.
-- `reviewGovernance(definition)`: step 10's problems (rule `schema`), then the Northbank-specific checks: missing fields, governance types and filterability, chunk attributes, a retrievable `sourceUri`, and explicit attributes.
+- `reviewGovernance(definition)`: step 2.1's problems (rule `schema`), then the Northbank-specific checks: missing fields, governance types and filterability, chunk attributes, a retrievable `sourceUri`, and explicit attributes.
 
 ## Recap and next
 
-The Northbank index has searchable text, filterable and typed governance fields, citations, stable keys and a vector placeholder, and a review that catches the classic mistakes. **Next:** step 12 writes the queries: simple or full Lucene syntax, and OData filters that enforce governance safely.
+The Northbank index has searchable text, filterable and typed governance fields, citations, stable keys and a vector placeholder, and a review that catches the classic mistakes. **Next:** step 2.3 (Query syntax and OData filters) writes the queries: simple or full Lucene syntax, and OData filters that enforce governance safely.
 
 ## Further reading
 

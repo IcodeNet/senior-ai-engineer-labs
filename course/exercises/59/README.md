@@ -1,12 +1,10 @@
-# 59 · Foundry IQ knowledge bases and agentic retrieval
+# Foundry IQ knowledge bases and agentic retrieval
 
-*Module 10 · Agent · step 3 of 3 · Track: TypeScript*
-
-> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 65).
+> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 11.3, Shut down, verify and capstone).
 
 ## Concept
 
-Step 58 built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search) offers a managed version. A **knowledge source** points at searchable content, such as the Northbank index. A **knowledge base** combines one or more sources and runs **agentic retrieval**: optional query planning, parallel subqueries, semantic ranking and either extractive grounding data or a synthesized answer. Each knowledge base is also an MCP server with one tool, `knowledge_base_retrieve`.
+Step 10.2 (Azure AI Search as an MCP tool) built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search) offers a managed version. A **knowledge source** points at searchable content, such as the Northbank index. A **knowledge base** combines one or more sources and runs **agentic retrieval**: optional query planning, parallel subqueries, semantic ranking and either extractive grounding data or a synthesized answer. Each knowledge base is also an MCP server with one tool, `knowledge_base_retrieve`.
 
 ```text
  knowledge source "northbank-ks" ──► index northbank-faq-v1 (semantic config, readable citation fields)
@@ -37,7 +35,7 @@ Checked on Microsoft Learn on 2026-11-29. Features marked *(preview)* are under 
 
 **Per-user permissions.** The service call is authorized with the application's identity (Search Index Data Reader). The end user's delegated token for `https://search.azure.com/.default` travels separately in `x-ms-query-source-authorization`, so permission-enabled sources return only what that user may see. Permission filtering is generally available in `2026-10-01` for SharePoint ACLs, ADLS Gen2 ACLs and RBAC, Blob container RBAC and push ACL ingestion; Microsoft Purview sensitivity labels are *(preview)*. Microsoft Learn's pages describe what happens to a permission-enabled source without the header in different ways, so don't depend on the default. The application refuses to retrieve from a protected source without the user's token.
 
-**The MCP endpoint.** Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. On the stable `2026-04-01` API it always runs minimal, extractive retrieval and returns grounding data. *(preview)* `2026-11-01-preview` can return synthesized answers and expose named retrieval tools. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 39's rules apply to it.
+**The MCP endpoint.** Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. On the stable `2026-04-01` API it always runs minimal, extractive retrieval and returns grounding data. *(preview)* `2026-11-01-preview` can return synthesized answers and expose named retrieval tools. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 6.4's rules apply to it.
 
 **Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
 
@@ -96,11 +94,11 @@ explanation: >-
 - `mcpTool(endpoint, kb)`: the MCP tool entry, with only `knowledge_base_retrieve` allowed and the user's token as a per-request placeholder, on the stable API.
 - `parseRetrieve(status, body)`: extractive chunks and references as data; `206` as partial with the activity's warnings; failures and malformed output as errors.
 
-The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 18, 32 and 36 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 65).
+The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 3.2, 5.3 and 6.1 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 11.3, Shut down, verify and capstone).
 
 ## Recap and next
 
-You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. That completes Module 10. **Next:** Module 11 sizes, monitors and shuts down the service, starting with capacity and cost in step 63.
+You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. That completes Module 10. **Next:** Module 11 sizes, monitors and shuts down the service, starting with capacity and cost in step 11.1 (Capacity and cost).
 
 ## Further reading
 

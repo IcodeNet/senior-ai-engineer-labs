@@ -85,8 +85,3 @@ explanation: >-
 ## Recap and next
 
 You can build an evaluation set from real and authored questions, judge it on a written scale, measure judge agreement, respect governance in the labels, and split it without leakage. **Next:** step 7.3 (Groundedness, relevance and citation fidelity) moves from retrieval to answers: are they grounded in the evidence, are they relevant to the question, and how sure can you be?
-
-## Further reading
-
-- [Foundry RAG evaluators: inputs, ground truth and the holes metric](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
-- [Run an evaluation in a GitHub Action (preview)](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)

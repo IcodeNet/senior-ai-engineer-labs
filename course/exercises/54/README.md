@@ -83,8 +83,3 @@ The component tests use testing-library in jsdom. Hostile HTML in an answer must
 ## Recap and next
 
 You can render model and index output in React without XSS, turn citations into accessible links, and allow-list source URLs properly. **Next:** step 9.3 (The FAQ screen: states and accessibility) builds the whole FAQ screen: asking, streaming, "I don't know", loading and errors.
-
-## Further reading
-
-- [Prompt Shields: document attacks hidden in content](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)

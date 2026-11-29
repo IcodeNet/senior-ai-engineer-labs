@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Semantic ranking in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/semantic-search-overview",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Explains how the semantic ranker rescores the top 50 results and extracts captions and answers."
+    },
+    {
+      "title": "Quickstart: Semantic ranking",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-semantic",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Adds a semantic configuration to an existing index without a rebuild."
+    }
   ]
 }

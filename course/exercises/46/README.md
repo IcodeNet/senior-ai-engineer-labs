@@ -62,4 +62,8 @@ explanation: >-
 - [Risk and safety evaluators: severity scale, threshold, output fields](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/risk-safety-evaluators)
 - [Risk and safety evaluations: Transparency Note (defect rate, human review)](https://learn.microsoft.com/en-us/azure/foundry/concepts/safety-evaluations-transparency-note)
 
+**Microsoft Learn: training, credentials and guides**
+- [Large language model end-to-end evaluation](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-llm-evaluation-phase) (Azure Architecture Center: metrics, aggregation and reporting)
+- [Set up continuous and scheduled evaluation](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation) (Foundry: evaluating production traffic after release)
+
 **Next:** Module 8 builds the grounded answer API that this gate measures.

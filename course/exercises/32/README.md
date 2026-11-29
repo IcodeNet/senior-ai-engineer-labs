@@ -27,6 +27,14 @@ Why a senior engineer cares: it is often the cheapest large relevance gain for p
 
 **When it helps.** It helps with natural-language questions over information-rich prose: knowledge bases, documentation, FAQs. It helps less with keyword or code lookups, short structured fields, or when the first stage misses the right document entirely. Measure it (step 5.4, The retrieval bake-off) before paying for it, and keep the governance filter: reranking happens after filtering, so it never brings back a draft.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Semantic ranking in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview) · doc · about 20 min · alongside this step. Explains how the semantic ranker rescores the top 50 results and extracts captions and answers.
+> - [Quickstart: Semantic ranking](https://learn.microsoft.com/en-us/azure/search/search-get-started-semantic) · quickstart · about 20 min · to go deeper. Adds a semantic configuration to an existing index without a rebuild.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

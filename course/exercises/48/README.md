@@ -27,7 +27,7 @@ Why a senior engineer cares: abstention is a product feature with its own metric
 
 **Measuring it.** Label unanswerable questions (step 43). **Abstention recall** is the share of unanswerable questions declined, and its failure is invention. **Abstention precision** is the share of abstentions that were right. **Over-refusal** is the share of answerable questions declined. A system that always abstains has perfect recall and is useless, which is why you report all three.
 
-**The user experience.** "I don't know" should still help. The React app (Module 9, planned) can offer a search link or a route to a human, but the API's job is to say clearly that it has no approved answer.
+**The user experience.** "I don't know" should still help. The React app (Module 9) can offer a search link or a route to a human, but the API's job is to say clearly that it has no approved answer.
 
 ## Check questions
 

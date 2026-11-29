@@ -86,7 +86,7 @@ explanation: >-
 
 ## Capstone review
 
-Interview-style questions across the course. Answer each one aloud first, as you would in an interview, then reveal the answer. A question tagged "planned" covers a module the course plans; it tests the concept, which the earlier modules introduce.
+Interview-style questions across the course. Answer each one aloud first, as you would in an interview, then reveal the answer.
 
 ```question
 prompt: (Module 1) Why does BM25 give less credit to the tenth occurrence of "overdraft" in a chunk than to the first?
@@ -150,7 +150,7 @@ source: handoff
 ```
 
 ```question
-prompt: (Module 9, planned) Why render retrieved text and model output as text rather than HTML in the FAQ app?
+prompt: (Module 9) Why render retrieved text and model output as text rather than HTML in the FAQ app?
 answer: Retrieved or generated content can carry markup, scripts or tracking images. Rendering it as HTML turns content injection into cross-site scripting or data exfiltration in the user's browser.
 explanation: >-
   Allow-list link hosts and escape everything else.

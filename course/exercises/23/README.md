@@ -93,9 +93,9 @@ Implement in `index.ts`:
 
 With Azure set up, the live test loads the corpus, queries "overdraft fee" and "Easy Saver rate", and proves the draft and the future rate never appear.
 
-### Shut down Azure (required when you finish)
+### Shut down Azure (whenever you stop)
 
-Search Basic bills every hour until it is deleted. If you continue straight to Module 4, keep the resources; otherwise shut down now and set up again later (set-up recreates everything; the live steps recreate their own objects).
+Search Basic bills every hour until it is deleted. Modules 4–6, 8 and 10 reuse these resources for their live tests, so this is not the last time you shut down: do it at the end of every working session, and set up again when you come back (set-up recreates everything; the live steps recreate their own objects). If you continue straight to Module 4 now, keep the resources.
 
 1. **Shut down Azure (delete everything)** (Actions tab, group **Module 3 · Azure**; terminal `npm run azure:down`). It lists every resource in the course group, then asks you to type the group name, `rg-saiel-course-<6 hex>`. It refuses a group not tagged `course=senior-ai-engineer-labs`, deletes the group (search service with its indexes, indexers, data sources and skillsets; the Azure OpenAI account and its deployments; the storage account with the Northbank blob; and every role assignment scoped to them), purges the soft-deleted Azure OpenAI account so nothing of it remains, removes `course/.azure/env.json` and runs Verify.
 2. **Verify cost is zero** (terminal `npm run azure:verify`). It works in the subscription and resource group recorded at set-up, never a name recomputed from whoever is signed in now, and sweeps the recorded group, every group and resource tagged `course=senior-ai-engineer-labs` (the storage account included), and soft-deleted Azure OpenAI accounts from any `rg-saiel-course-…` group. Only when all are empty does it print `✔ Verified: no course resources remain … This course incurs no further charges there.` and clear the banner and the record kept outside the course folder.

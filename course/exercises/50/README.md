@@ -27,7 +27,7 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 
 **Defence in depth on both sides of the model.** Before the prompt, every hit is checked again against Module 6's rules: approved, in date at the server's date, and, when the index trims by group, sharing a group with the user. A hit that fails means a filter is broken, so the API abstains with `ungoverned-results` instead of quietly dropping it. After the model, every sentence must cite a source it was given and be supported by it (step 44's claim-level check: numbers present, most content words present). One fabricated sentence, cited or not, downgrades the whole answer to "I don't know". Removing just that sentence would return a different answer from the one the model wrote. The sources reach the model in escaped `<source>` delimiters, under a rule not to follow instructions inside them (steps 39 and 47).
 
-**One response shape.** Answers and abstentions share a shape, with `abstained` and a `reason`, so the React app (Module 9, planned) renders both without guessing. Citations are resolved on the server to title and `sourceUri`. The client never sees raw labels it would have to trust.
+**One response shape.** Answers and abstentions share a shape, with `abstained` and a `reason`, so the React app (Module 9) renders both without guessing. Citations are resolved on the server to title and `sourceUri`. The client never sees raw labels it would have to trust.
 
 **What is still missing for production.** This module doesn't cover per-user trimming in the live adapter (step 37 shows how to add it), streaming, retries with backoff for 429s, timeouts, rate limiting, caching, or tracing. A2's steps 82–85 cover those patterns. Each is a wrapper around the same service.
 
@@ -87,7 +87,9 @@ With Azure set up, the live test loads the corpus, asks "Am I charged if a payme
 
 ## Recap and next
 
-You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. **Next:** Module 9 (planned) builds the React FAQ app on this API, with citations and safe rendering.
+> **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
+
+You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. **Next:** Module 9 builds the React FAQ app on this API, with citations and safe rendering.
 
 ## Further reading
 

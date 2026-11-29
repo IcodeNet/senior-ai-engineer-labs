@@ -11,11 +11,12 @@ You build one system from first principles to production: **Northbank Support**,
 ```text
 Module 1–2   search foundations and index design        (offline: you build the mechanisms)
 Module 3     provision and load a real index            (paid: Azure, with set-up and shutdown)
-Module 4–7   chunking, embeddings, hybrid, governance, evaluation
-Module 8     a grounded-answer API with citations
-Module 9     a React FAQ app on that API
-Module 10    an agent that uses Search as a tool
-Module 11    operate, shut down, capstone
+Module 4–6   chunking and embeddings, retrieval modes, governance and security   (paid: optional live tests)
+Module 7     evaluation                                  (offline)
+Module 8     a grounded-answer API with citations        (paid: optional live test)
+Module 9     a React FAQ app on that API                 (offline)
+Module 10    an agent that uses Search as a tool         (paid: optional live test)
+Module 11    operate, shut down, capstone                (offline)
 Advanced     agents and MCP, production AI, architecture drills
 ```
 
@@ -27,11 +28,11 @@ Why a senior engineer cares: most "RAG" failures are retrieval and governance fa
 
 The tests are practice feedback, not grading. You can read them, and you should: they are the specification. They are not tamper-proof and do not need to be.
 
-**Actions and the cost banner.** The **Actions** tab runs course scripts, such as planning, set-up, status, shutdown and verification for the paid steps. Destructive actions are marked and ask you to type a confirmation. A red **cost banner** appears on every lesson while paid Azure resources exist, may exist, or cannot be ruled out. Step 02 explains exactly when it appears and what clears it. Nothing in Modules 0–2 creates anything in Azure.
+**Actions and the cost banner.** The **Actions** tab runs course scripts, such as planning, set-up, status, shutdown and verification for the paid steps. Destructive actions are marked and ask you to type a confirmation. A red **cost banner** appears on every lesson while paid Azure resources exist, may exist, or cannot be ruled out. Step 02 explains exactly when it appears and what clears it. Nothing in Modules 0–2 creates anything in Azure. Live Azure is used in Modules 3–6, 8 and 10.
 
 **Tracks.** Concepts, theory and check questions are shared. The hands-on code is per track. TypeScript with Vitest is available now; .NET and FastAPI tracks are planned and will use their own languages and test runners.
 
-**Check questions.** Every foundation step has 3–5 interview-style questions (the advanced modules have one interview question each). Each has an answer and an explanation of *why*. Until the workshop renders them as interactive quizzes, they appear as YAML blocks: cover the `answer` and `explanation` lines, commit to an answer, then read on.
+**Check questions.** Every foundation step has 3–5 interview-style questions (the advanced modules have one interview question each). Each one is interactive in the workshop: you answer first, then see the answer and an explanation of *why*.
 
 **Failure modes this course is designed against:** treating "the model said so" as evidence; filtering in the prompt instead of the server; believing a green schema check means a true answer; and leaving a billable service running over a weekend.
 
@@ -82,8 +83,11 @@ Implement in `index.ts`:
 
 - `parseVersion(text)` reads `major.minor[.patch]` from strings such as `v22.13.0` or `git version 2.47.1`, and throws `Not a version` otherwise.
 - `atLeast(version, minimum)` compares numerically (22.9 is older than 22.13).
-- `readiness(facts)` returns one check per id, in order: `node` (fail below 22.13.0), `npm` and `git` (fail if missing), `engine` (fail if not installed, warn if it differs from the pin), `azure-cli` (warn if missing: only Module 3 onwards needs it) and `cost` (warn when any cost marker is present). `ready` is false only when something failed; `billable` is true when a cost marker exists.
-- `summary(report)` prints `✔`, `!` or `✖`, the id and the message on one line per check, then a verdict.
+- `readiness(facts)` returns one check per id, in order: `node` (fail below 22.13.0), `npm` and `git` (fail if missing), `engine` (fail if not installed, warn if it differs from the pin), `azure-cli` (warn if missing: only Module 3 onwards needs it) and `cost` (warn when any cost marker is present). `ready` is false only when something failed; `billable` is true when a cost marker exists. Messages the tests check:
+  - a passing `node` check: `Node.js 22.13.0` (the version found);
+  - a missing engine: `Engine not installed: run \`npm run setup\``;
+  - a cost marker: `Paid Azure resources may exist (<markers>): run "Shut down Azure", then "Verify cost is zero"`.
+- `summary(report)` prints `✔`, `!` or `✖`, the id and the message on one line per check (for example `✔ node: Node.js 22.13.0`), then a verdict: `Ready for the offline modules.` or `Not ready: fix the ✖ items first.`
 
 Then compare with the real thing: in a terminal in `course/`, run `npm run doctor`. It checks Node.js and npm for the workshop engine.
 

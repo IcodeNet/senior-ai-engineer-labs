@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /** A seeded generator (mulberry32), so a gate gives the same verdict for the same scores. Provided. */
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -72,4 +74,141 @@ export function gate(baseline: RunScores, candidate: RunScores, policy: Policy):
 export function regressions(baseline: RunScores, candidate: RunScores, metric: string): { id: string; drop: number }[] {
   // TODO: ids where the candidate scores lower, as { id, drop }, largest drop first, then by id.
   throw new Error("Not implemented: regressions");
+}
+
+/* ── The gate in CI: this step's gate, and Foundry's evaluation GitHub Action (preview) beside it ── */
+
+/** Foundry's evaluation GitHub Action. It is in **preview**: no SLA, and not recommended for production workloads. */
+export const FOUNDRY_EVAL_ACTION = "microsoft/ai-agent-evals";
+
+/** One query in a Foundry evaluation dataset; ground_truth and context are mapped to the evaluators that use them. */
+export interface DatasetRow {
+  query: string;
+  ground_truth?: string;
+  context?: string;
+}
+/** The data file the Action reads: a name, the evaluators to run, and the queries. */
+export interface FoundryDataset {
+  name: string;
+  evaluators: string[];
+  data: DatasetRow[];
+}
+
+/** Every action a workflow uses, each pinned to a reviewed full commit SHA. */
+export interface ActionPins {
+  checkout: string;
+  setupNode: string;
+  azureLogin: string;
+  evals: string;
+}
+export interface WorkflowOptions {
+  pins: ActionPins;
+  /** The dataset file, relative to the repository root. */
+  dataPath: string;
+  /** sha256 of that file, so the gate runs on exactly the reviewed dataset. */
+  datasetSha256: string;
+  /** Foundry agents as name:version. */
+  candidateAgent: string;
+  baselineAgent: string;
+  /** The model deployment the Action uses for its judge evaluators. */
+  deployment: string;
+}
+export interface Step {
+  name?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, string>;
+  "continue-on-error"?: boolean;
+}
+export interface Job {
+  name: string;
+  "runs-on": string;
+  if?: string;
+  needs?: string;
+  environment?: string;
+  "continue-on-error"?: boolean;
+  steps: Step[];
+}
+export interface Workflow {
+  name: string;
+  on: Record<string, unknown>;
+  permissions: Record<string, string>;
+  jobs: Record<string, Job>;
+}
+
+/** A small YAML writer for workflow objects: maps, lists, booleans and strings, with multi-line strings as blocks. Provided. */
+export function toYaml(value: unknown, indent = 0): string {
+  const pad = " ".repeat(indent);
+  const scalar = (v: unknown): string => {
+    if (typeof v === "boolean" || typeof v === "number") return String(v);
+    const s = String(v);
+    return /^[A-Za-z_./@-][A-Za-z0-9_ ./@-]*$/.test(s) && !/ $/.test(s) && !/^(true|false|null|yes|no|on|off)$/i.test(s) ? s : JSON.stringify(s);
+  };
+  const entry = (key: string, v: unknown): string => {
+    if (typeof v === "string" && v.includes("\n")) return `${pad}${key}: |\n${v.replace(/\n$/, "").split("\n").map((l) => `${pad}  ${l}`).join("\n")}\n`;
+    if (Array.isArray(v)) return v.length ? `${pad}${key}:\n${toYaml(v, indent + 2)}` : `${pad}${key}: []\n`;
+    if (v && typeof v === "object") return Object.keys(v).length ? `${pad}${key}:\n${toYaml(v, indent + 2)}` : `${pad}${key}: {}\n`;
+    return `${pad}${key}: ${scalar(v)}\n`;
+  };
+  if (Array.isArray(value))
+    return value
+      .map((item) => {
+        if (item && typeof item === "object" && !Array.isArray(item)) {
+          const body = toYaml(item, indent + 2);
+          return `${pad}- ${body.slice(indent + 2)}`;
+        }
+        return `${pad}- ${scalar(item)}\n`;
+      })
+      .join("");
+  return Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .map(([k, v]) => entry(scalar(k), v))
+    .join("");
+}
+
+const SHA = /^[0-9a-f]{40}$/;
+const SHA256 = /^[0-9a-f]{64}$/;
+const AGENT = /^[A-Za-z0-9][A-Za-z0-9_-]*:\d+$/;
+
+/** Build the Action's data file from the held-out questions. Evaluators come from the project's evaluator catalog. */
+export function foundryDataset(name: string, evaluators: string[], rows: DatasetRow[]): FoundryDataset {
+  // TODO: a name, at least one evaluator and no duplicate evaluators, at least one row, every row with a query, no
+  // TODO: duplicate queries; return copies.
+  throw new Error("Not implemented: foundryDataset");
+}
+
+/** The file's bytes as committed (two-space JSON and a final newline), and their sha256: what the workflow verifies. */
+export function datasetFile(dataset: FoundryDataset): { text: string; sha256: string } {
+  // TODO: text = two-space JSON plus "\n"; sha256 = its hex sha256 (createHash).
+  throw new Error("Not implemented: datasetFile");
+}
+
+/**
+ * The CI workflow. The course gate runs on every pull request and fails the job on a regression. The Foundry Action
+ * (preview) runs beside it only when the repository opts in, only for same-repository pull requests or a dispatch from
+ * the default branch, and compares the candidate agent with the baseline on the same pinned dataset.
+ */
+export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
+  // TODO: on pull_request (paths api/**, eval/**, prompts/**) and workflow_dispatch; permissions contents read, id-token write.
+  // TODO: course-gate: checkout, setup-node (node 22), verify step `echo "<sha256>  <dataPath>" | sha256sum -c -`, then
+  // TODO: "npm ci" and "npm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json".
+  // TODO: foundry-eval: needs course-gate, the opt-in and same-repository guard, environment live-evaluation; checkout, verify,
+  // TODO: azure/login with secrets, then FOUNDRY_EVAL_ACTION with endpoint secret, deployment-name, agent-ids "baseline,candidate",
+  // TODO: baseline-agent-id and data-path "${{ github.workspace }}/<dataPath>". Pin every action with o.pins.
+  throw new Error("Not implemented: qualityGateWorkflow");
+}
+
+/** Everything wrong with a quality-gate workflow, for review before it reaches main. */
+export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): string[] {
+  // TODO: no pull_request_target, pull_request present, contents read and nothing else write but id-token, every uses pinned
+  // TODO: to a 40-hex SHA. course-gate: a sha256sum -c step, an eval:gate step, no if, no continue-on-error. foundry-eval: the
+  // TODO: Action, data-path = the verified file, endpoint from a secret, deployment-name, name:version agent ids, a baseline
+  // TODO: among at least two agents, the fork guard, a vars opt-in and an environment. The verified sha256 must be the dataset's.
+  throw new Error("Not implemented: workflowProblems");
+}
+
+/** The process exit code for a gate result: 1 fails the CI job on a regression; a warning passes with its report. */
+export function gateExitCode(result: { verdict: Verdict }): 0 | 1 {
+  // TODO: 1 for fail, 0 otherwise.
+  throw new Error("Not implemented: gateExitCode");
 }

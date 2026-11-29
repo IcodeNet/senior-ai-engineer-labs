@@ -1,6 +1,6 @@
 # Evaluation as a CI quality gate
 
-> **Cost notice.** This step is offline: it compares stored per-question scores and costs nothing. A gate that runs a live evaluation in CI pays for every query and judge call it makes. Count that cost per pull request before you turn it on.
+> **Cost notice.** This step is offline: it compares stored per-question scores and costs nothing. A gate that runs a live evaluation in CI pays for every query and judge call it makes. Count that cost per pull request before you turn it on. The workflow you build here keeps the Foundry evaluation GitHub Action (preview) off until a repository variable turns it on, because each run calls your agents and the judge model.
 
 ## Concept
 
@@ -15,6 +15,16 @@ An evaluation that someone runs by hand, now and then, doesn't stop regressions.
                                                                            otherwise                   → pass
 ```
 
+In CI the gate is one job of a workflow. Beside it, Foundry's evaluation GitHub Action (**preview**) can evaluate the agents themselves on the same pinned dataset:
+
+```text
+pull_request ─► course-gate (every PR, offline)              foundry-eval (preview, opt-in, same-repo PRs only)
+                ├─ verify dataset sha256                      ├─ verify dataset sha256
+                └─ eval:gate on stored scores                 ├─ azure/login (OpenID Connect, no secret)
+                   └─ verdict fail → exit 1 → PR blocked      └─ ai-agent-evals: agent-ids baseline,candidate
+                                                                 baseline-agent-id, data-path = that dataset
+```
+
 Why a senior engineer cares: a tweak that raises answer fluency but quietly drops Recall@5 is a release that answers from the wrong evidence. The gate must catch that, and it must not block every pull request on noise, or people learn to ignore it.
 
 ## Theory
@@ -25,7 +35,17 @@ Why a senior engineer cares: a tweak that raises answer fluency but quietly drop
 
 **Making it work in practice.** Gate on the **held-out set** (step 7.2, Building a labelled evaluation set) and tune on the development set. Pin everything that isn't under test: corpus snapshot, index definition, judge model and version, and temperature 0 for any model call. Otherwise the gate measures drift. Store per-question scores as a CI artifact next to the verdict, and print the largest regressions, because a reviewer needs "e03 lost its answer" more than "recall −0.08". Re-baseline only by merging to `main`, never by editing thresholds in the pull request that fails them. Watch the cost too: a live gate on 50 questions with three judge metrics is 150 judge calls per run.
 
-**Foundry.** Microsoft Foundry's evaluation GitHub Action (**preview**) runs agent evaluations in a workflow, compares several agent versions against a baseline, and reports confidence intervals and significance tests. Foundry also describes automated quality gates in CI/CD as part of observability. Knowing how the comparison works lets you read those reports critically, and gate on your own metrics where the built-in evaluators don't fit.
+**Foundry's evaluation GitHub Action (preview).** `microsoft/ai-agent-evals` invokes Foundry agents with the queries in a data file, runs the evaluators it lists, and writes a summary with confidence intervals. With several `agent-ids` (`name:version`, comma-separated) it adds a pairwise statistical comparison against `baseline-agent-id`, or against the first agent when that's not set. Its inputs are `azure-ai-project-endpoint`, `deployment-name` (the judge model), `data-path` and `agent-ids`. The data file is JSON with a `name`, an `evaluators` list from the project's evaluator catalog (such as `builtin.groundedness`) and `data` rows with a `query` and optional `ground_truth` or `context`. It's in preview: no SLA, and not recommended for production workloads, so it reports beside the course gate rather than in place of it.
+
+**A workflow you can trust.** The reviewable parts of the workflow are the ones that decide the verdict:
+
+- **Pinned dataset.** Commit the data file and check its sha256 in the workflow (`sha256sum -c`), so a pull request can't change the questions and the verdict in the same commit. Re-pin it in a reviewed commit.
+- **Pinned actions.** Pin every action to a reviewed full commit SHA, not a tag such as `@v3-beta`, which can move.
+- **A fixed baseline.** Set `baseline-agent-id` to the version on `main`, and list it with the candidate in `agent-ids`.
+- **Failing on regression.** The course gate job has no condition and no `continue-on-error`, and exits 1 when the verdict is fail; branch protection makes that block the merge. A warning exits 0 and leaves its report.
+- **Credentials.** Sign in with OpenID Connect (`azure/login`, `id-token: write`), keep the endpoint and IDs in a protected environment's secrets, skip fork pull requests, and never use `pull_request_target`, which runs fork code with secrets.
+
+Foundry also offers an `azd` evaluation extension that fails a pull request when a registered evaluation's pass rate is below a threshold. Knowing how the comparison works lets you read those reports critically, and gate on your own metrics where the built-in evaluators don't fit.
 
 ## Check questions
 
@@ -59,10 +79,13 @@ explanation: >-
 ```
 
 ```question
-prompt: Why does the gate need an absolute minimum as well as a comparison with the baseline?
-answer: Comparisons only catch drops relative to the last run. A series of small, tolerated drops, or a baseline that is already poor, would pass every comparison; the minimum holds the product bar regardless.
+prompt: "A teammate adds Foundry's evaluation Action as `microsoft/ai-agent-evals@v3-beta`, with data-path pointing at a file any pull request can edit, agent-ids set to the candidate only, and continue-on-error on the course gate job. What do you change?"
+answer: >-
+  Pin the action to a full commit SHA, verify the dataset's sha256 in the workflow, list the baseline from main in
+  agent-ids and set baseline-agent-id, and remove continue-on-error so a failing gate blocks the merge.
 explanation: >-
-  Thresholds encode what the product needs; comparisons encode "do not make it worse". Use both.
+  Each change closes a way for the verdict to drift: a moving tag, questions edited in the same pull request, a
+  comparison with no fixed baseline, and a failure that doesn't fail the job.
 ```
 
 ```question
@@ -81,8 +104,15 @@ source: handoff
 - `gate(baseline, candidate, policy)`: minimums, critical metrics, tolerated drops, noise warnings and one overall verdict. Runs on different questions are refused.
 - `regressions(baseline, candidate, metric)`: the per-question detail a reviewer reads, largest drop first.
 
-The tests feed 20-question runs through the gate. They check that a recall drop across several questions fails, that a one-question wobble warns, that a consistent small drop within tolerance warns while a large one fails, that the minimum applies even with no change, and that an improvement is reported as significant.
+For the workflow:
+
+- `foundryDataset(name, evaluators, rows)` and `datasetFile(dataset)`: the Action's data file, its committed bytes and their sha256.
+- `qualityGateWorkflow(options)`: the course gate job and the opt-in Foundry job, with every action pinned. `toYaml` (provided) writes it as YAML.
+- `workflowProblems(workflow, dataset)`: unpinned actions, an unverified or re-pointed dataset, a missing baseline, a gate that can't fail, and unsafe triggers or credentials.
+- `gateExitCode(result)`: 1 on fail, 0 otherwise.
+
+The tests feed 20-question runs through the gate. They check that a recall drop across several questions fails, that a one-question wobble warns, that a consistent small drop within tolerance warns while a large one fails, that the minimum applies even with no change, and that an improvement is reported as significant. `workflow.test.ts` checks the YAML: the pinned dataset and its evaluators, the baseline, pinned actions, and a gate that exits 1 on a regression.
 
 ## Recap and next
 
-You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** step 7.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 8 builds the grounded answer API that these evaluations measure.
+You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. You can also wire it into a workflow beside Foundry's evaluation GitHub Action (preview), with a pinned dataset, pinned actions and a fixed baseline. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** step 7.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 8 builds the grounded answer API that these evaluations measure.

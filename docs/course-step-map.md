@@ -8,7 +8,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 
 | IDs | Module | Status |
 |---|---|---|
-| 01–04 | Module 0 · Welcome | 01–02 authored |
+| 01–04 | Module 0 · Welcome | 01–02 authored, 04 is the module recap |
 | 05–09 | Module 1 · Search foundations | 05–07 authored |
 | 10–16 | Module 2 · Index design | 10–12 authored |
 | 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |

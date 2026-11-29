@@ -1,7 +1,16 @@
 # 84 · Semantic caching with invalidation and safety
 
-## Why it matters
+*Advanced A2 · Production AI · step 6 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 Hundreds of staff ask the same policy questions in slightly different words. A **semantic cache** embeds the question and returns a stored answer when a new question is close enough, saving a full retrieve-and-generate round trip — often the biggest single cut in cost and P95 latency (Module 11).
+
+Why a senior engineer cares: a cache sits after governance and trimming, so it can undo them. Every hit must still respect step 79's access rules and Module 6's governance, and invalidation must follow document versions.
+
+## Theory
 
 It is also an easy way to build a data leak or serve wrong answers. A safe cache has:
 
@@ -12,12 +21,38 @@ It is also an easy way to build a data leak or serve wrong answers. A safe cache
 
 The embedding in the tests is a toy concept counter so the arithmetic is visible; in production you would reuse the query embedding you already compute for vector search.
 
-## Interview question
-> After launching a semantic cache, the hit rate is 35% and costs fell, but a compliance review finds a user received an answer citing a document their group cannot access. What went wrong and how do you redesign the cache?
+**In production.** Tune the threshold on labelled question pairs and report the wrong-hit rate, cap entries per scope with LRU eviction, subscribe to index updates to invalidate automatically, and cache retrieval results separately from generated answers.
 
-Think about: what is in the cache key, permission-group fingerprints vs. per-user caches, invalidation on ACL changes, re-checking authorization on a hit, and measuring wrong-hit rate as well as hit rate.
+## Check questions
 
-## Your task
+```question
+prompt: "After launching a semantic cache, a compliance review finds a user received an answer citing a document their group can't access. What went wrong, and how do you redesign the cache?"
+answer: "The key or the hit check didn't capture permissions. Scope the key by tenant, groups, clearance, model and prompt version, and re-authorize every cited source for the requesting user on each hit. Invalidate on ACL and version changes, and measure the wrong-hit rate as well as the hit rate."
+explanation: >-
+  Identical groups don't mean identical access when documents are granted to individual users.
+```
+
+```question
+prompt: "Which answer must never be cached?"
+options:
+  - "A cited policy answer"
+  - "An abstention or an answer that depends on the user's own accounts"
+  - "An answer from yesterday"
+  - "A short answer"
+answer: "An abstention or an answer that depends on the user's own accounts"
+explanation: >-
+  Also never store questions or answers containing PII, raw or as placeholders.
+```
+
+```question
+prompt: "Why is the cache store sensitive data even though it keeps only a hash of the question?"
+answer: "It keeps embeddings for similarity, and embeddings can be partly inverted. It also holds answers grounded in governed content. Give it its own access control and retention."
+explanation: >-
+  Every copy of derived data is a new place to govern.
+```
+
+## Hands-on
+
 Implement in `index.ts`:
 
 - `normalizeQuestion(q)` — lower-case, collapse whitespace, trim, strip trailing `?`, `!` and `.` characters (then trim again).
@@ -27,5 +62,6 @@ Implement in `index.ts`:
 - `SemanticCache.get(scope, question, canRead)` — among entries in the **same scope**, pick the best similarity (an entry with the same question hash scores 1, otherwise cosine of embeddings). Below `threshold` → `{ hit: false, reason: "miss" }`. If `now() − storedAt ≥ ttlMs` remove it and return `"expired"`; if any cited source's `currentVersion(id)` differs from the stored version (including `undefined`) remove it and return `"stale"`; if `canRead(id)` is false for any cited source return `"forbidden"` **without** removing the entry (log the reason internally, but return a plain miss at the API boundary: telling a user "forbidden" reveals that a colleague asked this question); otherwise `{ hit: true, answer, similarity }`.
 - `SemanticCache.invalidateDocument(docId)` — remove every entry, in every scope, that cites `docId`; return the number removed.
 
-## Going further
-Tune the threshold on labelled question pairs and report the wrong-hit rate, cap entries per scope with LRU eviction, subscribe to index updates to invalidate automatically, and cache retrieval results separately from generated answers.
+## Recap and next
+
+You can build a semantic cache with a security-scoped key, re-authorization on hits, a tuned threshold, version-based invalidation and a list of things never stored. **Next:** step 85 makes every request traceable without leaking what it contained.

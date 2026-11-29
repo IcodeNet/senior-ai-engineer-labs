@@ -51,7 +51,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
 | 87–94 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
 
-Advanced A1 uses the step template (concept, theory, check questions, hands-on, recap). A2 and A3 use a lesson format built around an interview question; moving them to the step template is planned.
+Advanced A1 and A2 use the step template (concept, theory, check questions, hands-on, recap). A3 uses a lesson format built around an interview question; moving it to the step template is planned.
 
 ## Modules 0–2 — welcome, search foundations and index design (local, free)
 

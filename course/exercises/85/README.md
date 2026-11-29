@@ -1,7 +1,16 @@
 # 85 · Observability: traces, token attributes and safe logs
 
-## Why it matters
+*Advanced A2 · Production AI · step 7 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 "The assistant is slow" and "the bill doubled" are only answerable if every request leaves a **trace**: a tree of **spans**, one per stage — retrieve, rerank, each model call, validation — with timings and attributes. With traces you can see that P95 is dominated by a second model call, or that one tenant sends 8,000-token prompts.
+
+Why a senior engineer cares: step 64 reads the search service's own logs. An AI service also needs traces across retrieval and model calls, and those traces must not become the leak that redaction (step 80) prevents.
+
+## Theory
 
 - A **trace** is one request; each **span** has a `traceId`, its own `spanId`, the `parentSpanId` of the stage that called it, start/end times and a status.
 - Model calls carry token counts and the model name. Use the **OpenTelemetry GenAI semantic conventions** (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`) so any backend — Azure Monitor / Application Insights, Jaeger, Grafana — understands them.
@@ -11,12 +20,38 @@ Telemetry is also the most common place sensitive data leaks: prompts, completio
 
 The tracer here is a tiny stand-in for the OpenTelemetry API with an injected clock and ID generator, so the tests are deterministic.
 
-## Interview question
-> An auditor asks you to prove which documents and model version produced a specific answer six months ago, and your privacy officer says prompts must not be retained. How do you design telemetry that satisfies both?
+**In production.** Replace the stand-in with `@opentelemetry/api` and export to Application Insights, add tail-based sampling that keeps every error and slow trace, and emit per-tenant cost metrics from the token attributes (Module 11). Rotate the HMAC key and document how that breaks correlation across the rotation. Use step 80's full detector instead of `maskFreeText` for free text.
 
-Think about: logging document IDs and versions rather than text, prompt and model versions as attributes, pseudonymous user IDs with a managed HMAC key, separate retention for audit events and debug traces, and sampling.
+## Check questions
 
-## Your task
+```question
+prompt: "An auditor asks which documents and model version produced a specific answer six months ago, and your privacy officer says prompts must not be retained. How do you satisfy both?"
+answer: "Log document ids and versions, prompt and model versions as attributes, and pseudonymous user ids (HMAC with a managed key), not text. Keep audit events and debug traces on separate retention, with sampling for debug."
+explanation: >-
+  Provenance needs identifiers, not content.
+```
+
+```question
+prompt: "Why record errors on a span by type rather than by message?"
+options:
+  - "Types are shorter"
+  - "Messages often echo inputs, so they leak data; types still group failures"
+  - "Backends reject messages"
+  - "Messages are always empty"
+answer: "Messages often echo inputs, so they leak data; types still group failures"
+explanation: >-
+  Allow-list what telemetry writes; everything else is dropped or masked.
+```
+
+```question
+prompt: "Why pseudonymise user ids with HMAC-SHA-256 and a secret key rather than a plain hash?"
+answer: "User ids come from a small, guessable space, so an unkeyed hash can be reversed by hashing candidates. With a secret key you can still count and correlate per user without exposing who the user is."
+explanation: >-
+  Keep the key in a key vault, never in code or logs.
+```
+
+## Hands-on
+
 Implement in `index.ts`:
 
 - `createTracer({ now, newId })` → `{ startSpan, finished }`. `startSpan(name, { parent, attributes })` takes the parent's `traceId` or a new ID (generated before the span ID), a new `spanId`, and `startMs = now()`. A span's `setAttribute` is ignored after it ends; `recordError(error)` sets status `"error"` and `error` to the error's `name`; `end()` records `{ traceId, spanId, parentSpanId?, name, startMs, endMs, durationMs, status, error?, attributes }` once (omit `parentSpanId` and `error` when absent). `finished()` returns records in the order spans ended.
@@ -25,5 +60,6 @@ Implement in `index.ts`:
 - `pseudonymise(value, key)` — the first 16 hex characters of HMAC-SHA-256 of `value` keyed with `key` (`createHmac` from `node:crypto`); throw if the key is empty.
 - `safeLogRecord(event, fields, { allow, pseudonymise, key, maxLength = 200 })` — start with `{ event }`; pseudonymise string fields listed in `pseudonymise`; copy allow-listed numbers and booleans; copy allow-listed strings through `maskFreeText` (given: `[EMAIL]`, `[IBAN]`, `[NUMBER]`), then truncated to `maxLength`; drop everything else (including allow-listed objects) and, if anything was dropped, add `droppedFields` with the sorted names joined by commas.
 
-## Going further
-Replace the stand-in with `@opentelemetry/api` and export to Application Insights, add tail-based sampling that keeps every error and slow trace, and emit per-tenant cost metrics from the token attributes (Module 11). Rotate the HMAC key and document how that breaks correlation across the rotation. Use step 80's full detector instead of `maskFreeText` for free text.
+## Recap and next
+
+You can trace requests with OpenTelemetry GenAI attributes, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step 86 releases changes safely.

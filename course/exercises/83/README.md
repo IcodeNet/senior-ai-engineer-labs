@@ -1,7 +1,16 @@
 # 83 · Rate limits and token budgets per user
 
-## Why it matters
+*Advanced A2 · Production AI · step 5 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 One script hitting the assistant in a loop can exhaust the deployment's tokens-per-minute quota for every analyst in the bank, and one user pasting 200-page prospectuses all day can double the monthly bill. Providers limit you per deployment; **you** must limit per user (or per tenant, per API key) so cost and capacity are shared fairly and abuse is contained.
+
+Why a senior engineer cares: step 63 sizes the search service from measured load. Model capacity needs the same treatment per user or tenant, or one script spends everyone's quota.
+
+## Theory
 
 Two complementary controls:
 
@@ -12,12 +21,38 @@ Two complementary controls:
 
 These classes keep state in memory for a single process. Across many instances the same algorithms run against a shared store such as Redis with atomic operations, or at an API gateway (Azure API Management has token-limit policies for Azure OpenAI).
 
-## Interview question
-> Finance wants a hard monthly cap on model spend per business unit, and the head of trading wants their desk never to be throttled. How do you design limits that satisfy both?
+**In production.** Expire reservations that are never settled (a crashed request), add per-tenant budgets above per-user ones, and alert at 80% of a budget. Compare token bucket with sliding-window limits for fairness and memory.
 
-Think about: per-tenant and per-user budgets, priority tiers, reserved capacity (provisioned throughput), what happens when a budget runs out mid-day (smaller model, cached answers, a clear message), and alerting before the cap.
+## Check questions
 
-## Your task
+```question
+prompt: "Finance wants a hard monthly cap on model spend per business unit, and the head of trading wants their desk never throttled. How do you satisfy both?"
+answer: "Use per-tenant and per-user budgets, priority tiers and reserved capacity (provisioned throughput) for the desk. Define what happens when a budget runs out: a smaller model, cached answers or a clear message. Alert before the cap is reached."
+explanation: >-
+  Hard caps and guaranteed service are both possible, but not from the same shared pool.
+```
+
+```question
+prompt: "A token bucket has capacity 10 and refills at 1 per second. A user sends 10 requests at once, then one more. What happens to the eleventh?"
+options:
+  - "Allowed"
+  - "Denied with retryAfterMs about 1000, which maps to 429 with Retry-After"
+  - "Queued forever"
+  - "Allowed at half cost"
+answer: "Denied with retryAfterMs about 1000, which maps to 429 with Retry-After"
+explanation: >-
+  Buckets allow bursts up to capacity and cap sustained load at the refill rate.
+```
+
+```question
+prompt: "Why reserve tokens before the model call and settle with the provider's usage afterwards?"
+answer: "Reservation stops concurrent requests from overspending, and passing the granted amount as the maximum output tokens bounds the output. Settling records real usage, even above the reservation, and refunds what wasn't used."
+explanation: >-
+  Alert on settled-above-reserved; estimates are planning, not truth.
+```
+
+## Hands-on
+
 Implement in `index.ts`:
 
 - `estimateTokens(text)` — `ceil(length / 4)`.
@@ -26,5 +61,6 @@ Implement in `index.ts`:
 - `TokenBudget.reserve(userId, inputTokens, requestedOutputTokens)` — grant `maxOutputTokens = min(requested, remaining − inputTokens)`; if that is below 1 return `{ ok: false, reason: "budget-exceeded", remaining }`; otherwise hold `inputTokens + maxOutputTokens` and return `{ ok: true, id: "<userId>#<n>", maxOutputTokens }`, where `n` counts reservations from 1.
 - `TokenBudget.settle(id, actualTokens)` — close the reservation and add the actual usage to the day it was reserved on; throw an `Error` mentioning "unknown or already settled" otherwise.
 
-## Going further
-Expire reservations that are never settled (a crashed request), add per-tenant budgets above per-user ones, and alert at 80% of a budget. Compare token bucket with sliding-window limits for fairness and memory.
+## Recap and next
+
+You can rate-limit per user with token buckets, enforce daily token budgets with reserve-and-settle on UTC days, and explain how the same algorithms run on a shared store or gateway. **Next:** step 84 caches answers without leaking them.

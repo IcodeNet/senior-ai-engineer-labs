@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "RAG chunking phase (Azure Architecture Center)",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase",
+      "type": "guide",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "Compares chunking approaches and their costs by document structure, beside the three chunkers here."
+    }
   ]
 }

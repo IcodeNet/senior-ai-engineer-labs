@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Detect prompt attacks with Prompt Shields",
+      "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Tries user-prompt and document attack detection on sample text."
+    },
+    {
+      "title": "Implement generative AI guardrails in Azure AI Foundry",
+      "url": "https://learn.microsoft.com/en-us/training/modules/moderate-content-detect-harm-azure-ai-content-safety-studio/",
+      "type": "module",
+      "minutes": 70,
+      "relation": "deeper",
+      "why": "Configures content filters, thresholds, Prompt Shields and groundedness detection in exercises."
+    }
   ]
 }

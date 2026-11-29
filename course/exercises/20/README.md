@@ -33,6 +33,13 @@ Why a senior engineer cares: indexers give you change detection, scheduling, ret
 
 **When not to use an indexer.** Unsupported sources, sub-second freshness, or documents your own pipeline already shapes (step 3.3, Load the index with the push API) are better pushed. Indexers shine for supported sources that change over time and for enrichment.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Create a knowledge mining solution with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/) · module · about 60 min · alongside this step. Builds an indexer, skills and a knowledge store in one portal lab (the exercise takes about 40 minutes).
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

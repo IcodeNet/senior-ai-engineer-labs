@@ -11,6 +11,7 @@
     "doctor": "node icode/run.mjs doctor",
     "start": "node icode/run.mjs start",
     "validate": "node icode/run.mjs validate",
+    "learn:write": "node icode/learn.mjs write",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node icode/acceptance.mjs",
     "test:browser": "node icode/browser.mjs",

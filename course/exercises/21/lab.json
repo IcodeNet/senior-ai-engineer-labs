@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Tutorial: Skillsets (REST tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/tutorial-skillset",
+      "type": "tutorial",
+      "minutes": 45,
+      "relation": "alongside",
+      "why": "Runs OCR, language detection, entity recognition and key phrases end to end over blob content."
+    },
+    {
+      "title": "Add a custom skill to a Foundry IQ (Azure AI Search) enrichment pipeline",
+      "url": "https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Defines the inputs, outputs and endpoint settings a custom Web API skill must meet."
+    }
   ]
 }

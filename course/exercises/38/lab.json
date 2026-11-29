@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Connect to a search service with keyless authentication",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-rbac",
+      "type": "quickstart",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Assigns the search roles to your own identity and troubleshoots 401 errors."
+    }
   ]
 }

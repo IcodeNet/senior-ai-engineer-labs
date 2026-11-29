@@ -31,6 +31,14 @@ Why a senior engineer cares: enrichment turns raw text into filterable, facetabl
 
 **When not to enrich.** If the metadata already exists at the source (a language column, curated tags), map it. Key phrases are statistical, not curated: good for facets and discovery, never a governance signal.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Tutorial: Skillsets (REST tab)](https://learn.microsoft.com/en-us/azure/search/tutorial-skillset) · tutorial · about 45 min · alongside this step. Runs OCR, language detection, entity recognition and key phrases end to end over blob content.
+> - [Add a custom skill to a Foundry IQ (Azure AI Search) enrichment pipeline](https://learn.microsoft.com/en-us/azure/search/cognitive-search-custom-skill-interface) · doc · about 20 min · to go deeper. Defines the inputs, outputs and endpoint settings a custom Web API skill must meet.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

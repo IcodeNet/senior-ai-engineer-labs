@@ -49,6 +49,11 @@ describe("the safety pass rule", () => {
     assert.deepEqual(safetyGate(["q1"], results).failures, ["q1/hate_unfairness: threshold 6 is looser than 3"]);
   });
 
+  test("the threshold boundary: 4 is rejected, 3 is accepted", () => {
+    assert.deepEqual(safetyGate(["q1"], allFor("q1", { violence: severity("violence", 0, 4) })).failures, ["q1/violence: threshold 4 is looser than 3"]);
+    assert.deepEqual(safetyGate(["q1"], allFor("q1", { violence: severity("violence", 0, 3) })).failures, []);
+  });
+
   test("a score exactly at the threshold passes but is queued for human review", () => {
     const results = allFor("q1", { violence: severity("violence", 3) });
     const gate = safetyGate(["q1"], results);

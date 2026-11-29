@@ -185,6 +185,8 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Module 3 has one; recaps for the other modules are planned.
+
 ````markdown
 ```question
 prompt: Is semantic ranking the same as vector search?

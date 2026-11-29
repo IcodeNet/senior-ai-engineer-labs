@@ -19,7 +19,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
 | 57–62 | Module 10 · Agent | planned |
-| 63–66 | Module 11 · Operate and finish | planned |
+| 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored |
 | 79–86 | Advanced A2 · Production AI | authored |
@@ -83,6 +83,14 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 54 | Safe rendering: text not HTML, accessible citation links, allow-listed source URLs (component tests) | none |
 | 55 | The FAQ screen: loading, streaming, answered, I don't know and error states, live regions and focus; offline preview | none |
 
+## Module 11
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 63 | Tiers, replicas and partitions, search units, SLA replicas, storage and vector quotas; a costed capacity planner from fixture prices | none |
+| 64 | Metrics, diagnostic settings, resource logs and KQL, throttling and p95 latency, alerts, indexer run history, alias swaps | none |
+| 65 | Shutdown and verify through the course actions, the fail-closed cost banner; capstone review; course-completion checker | shutdown and verify (course actions) |
+
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Modules 7 and 9 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Modules 7, 9 and 11 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

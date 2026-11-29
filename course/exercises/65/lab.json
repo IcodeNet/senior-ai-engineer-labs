@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Shut down, verify and capstone",
+  "description": "Shut down and verify cost is zero through the course actions, answer the capstone review, and check that every governance, evaluation and operations artefact is present and passing.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

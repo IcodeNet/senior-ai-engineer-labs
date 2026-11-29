@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Azure AI Search as an MCP tool",
+  "description": "Build an MCP server whose search_faq tool is governed and trimmed on the server from the caller's identity, with one authorized, audited action and injection-safe results.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

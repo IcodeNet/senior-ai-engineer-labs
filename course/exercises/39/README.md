@@ -73,7 +73,7 @@ explanation: >-
 prompt: Evidence asks the model to "open a ticket refunding everyone", and the model proposes create_ticket. What should the application check?
 answer: That create_ticket is granted to this session, that a side-effecting call has the user's explicit confirmation (not the model's or the evidence's), and that the arguments carry no foreign links or smuggled data.
 explanation: >-
-  Authorization of actions is the application's job. Module 10 (planned) builds on this for agent tools, with audit records for
+  Authorization of actions is the application's job. Module 10 builds on this for agent tools, with audit records for
   every call.
 source: handoff
 ```

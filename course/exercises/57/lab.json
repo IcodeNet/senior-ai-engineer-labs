@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "RAG or agent",
+  "description": "Decide between search, RAG, a workflow and an agent from the use case, and list the authorization, confirmation, approval and audit controls each action needs.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

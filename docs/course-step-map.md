@@ -11,14 +11,14 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 01–04 | Module 0 · Welcome | 01–02 authored |
 | 05–09 | Module 1 · Search foundations | 05–07 authored |
 | 10–16 | Module 2 · Index design | 10–12 authored |
-| 17–24 | Module 3 · Provision and load (live) | 17–23 authored (24 spare) |
+| 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
-| 57–62 | Module 10 · Agent | 57–59 authored (60–62 spare) |
+| 57–62 | Module 10 · Agent | 57–60 authored (61–62 spare) |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored |
@@ -39,6 +39,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 21 | Skillset: language detection and key phrases, enrichment tree, dependency order, output field mappings | enriching indexer |
 | 22 | Knowledge store: table, object and file projections, `/document/...` sources, lifecycle | none (offline model) |
 | 23 | Governed queries: parameters, facets, highlights, hit-level governance check; shutdown and verify | governed queries |
+| 24 | Recap: what each step solved, how, and what changes in production; the module's Further reading (no hands-on) | none |
 | 25 | Chunking: fixed, sentence-aware and structure-aware chunkers, size and overlap, comparison | none |
 | 26 | Embeddings: dot product, cosine, normalisation, Euclidean; model and dimensions must match | none |
 | 27 | Vector fields, HNSW parameters, profiles, exhaustive KNN and recall@k; embed and load real vectors | embed, merge vectors, vector query |
@@ -90,6 +91,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 57 | RAG, workflows and agents; tools, actions, authorization, confirmation, approval and audit; when an agent is the wrong choice | none |
 | 58 | A Northbank MCP server: strict tool schemas, governed and trimmed `search_faq` from the session, an authorized and audited action, injection-safe results | none |
 | 59 | Knowledge sources and knowledge bases, reasoning effort and output mode, the retrieve action, `x-ms-query-source-authorization`, the `knowledge_base_retrieve` MCP tool | create a knowledge source and base, retrieve, delete |
+| 60 | Conversation memory and threads: per-user isolation, a token-budgeted window and summary, standalone follow-up queries, memory as data that cannot call tools; Foundry conversations and threads | none |
 
 ## Module 11
 

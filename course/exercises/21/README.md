@@ -88,12 +88,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can define built-in skills by type, reason about the enrichment tree and dependency order, and persist enrichments with output field mappings, within the free allowance. **Next:** step 3.6 (Knowledge store) covers the knowledge store, which persists the same enrichment tree to Azure Storage instead of an index.
-
-## Further reading
-
-- [Skillset concepts](https://learn.microsoft.com/en-us/azure/search/cognitive-search-working-with-skillsets)
-- [Key Phrase Extraction skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-keyphrases)
-- [Language Detection skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-language-detection)
-- [Map enriched output to index fields (output field mappings)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-output-field-mapping)
-- [Reference enrichments with paths](https://learn.microsoft.com/en-us/azure/search/cognitive-search-concept-annotations-syntax)
-- [Attach an Azure AI services resource to a skillset](https://learn.microsoft.com/en-us/azure/search/cognitive-search-attach-cognitive-services)

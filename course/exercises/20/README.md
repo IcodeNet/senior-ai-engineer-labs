@@ -93,11 +93,3 @@ With Azure set up, the live test uploads `faq/northbank-faq.json` (12 elements),
 ## Recap and next
 
 You can load an index without a loading loop: a keyless data source, a `jsonArray` indexer, and a poll that tells success from "accepted". You know where keys come from in one-to-many parsing and why repeated ids merge. **Next:** step 3.5 (Enrich with a skillset) attaches a skillset that detects language and extracts key phrases, and maps the enrichments into the index.
-
-## Further reading
-
-- [Index JSON blobs and files (parsing modes)](https://learn.microsoft.com/en-us/azure/search/search-howto-index-json-blobs)
-- [Indexing blobs to produce multiple search documents (keys)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-one-to-many)
-- [Index data from Azure Blob Storage](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-storage)
-- [Connect to Azure Storage using a managed identity](https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage)
-- [Put Blob (REST)](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) and [Authorize with Microsoft Entra ID](https://learn.microsoft.com/en-us/rest/api/storageservices/authorize-with-azure-active-directory)

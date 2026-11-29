@@ -128,6 +128,13 @@
           "steps": [
             "23"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "24"
+          ]
         }
       ]
     },
@@ -351,6 +358,13 @@
           "title": "Foundry IQ knowledge bases and agentic retrieval",
           "steps": [
             "59"
+          ]
+        },
+        {
+          "id": "conversation-memory",
+          "title": "Conversation memory and threads",
+          "steps": [
+            "60"
           ]
         }
       ]

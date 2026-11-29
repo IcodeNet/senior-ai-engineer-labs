@@ -84,10 +84,3 @@ With Azure set up, the live test deploys `northbank-faq-v1` with your embedding 
 ## Recap and next
 
 You can put a schema on the service and tell a safe update from a rebuild before Azure does, and you know the version-and-alias pattern for rebuilds. **Next:** step 3.3 (Load the index with the push API) loads the index with the push API: batches, document keys, and what `upload`, `merge`, `mergeOrUpload` and `delete` really do.
-
-## Further reading
-
-- [Update or rebuild an index](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex)
-- [Create an index: field attributes and defaults](https://learn.microsoft.com/en-us/azure/search/search-how-to-create-search-index)
-- [Index aliases](https://learn.microsoft.com/en-us/azure/search/search-how-to-alias)
-- [Create a vector index (what can change without a rebuild)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index)

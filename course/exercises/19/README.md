@@ -106,10 +106,3 @@ With Azure set up, the live test loads all of `NORTHBANK_DOCUMENTS` (including t
 ## Recap and next
 
 You can load an index the way production code must: batched within the limits, one action per key per request, 207 read per document, retries only where they help. **Next:** step 3.4 (Pull from Blob storage with an indexer) builds the pull pipeline: a Blob data source and an indexer that parses a JSON array file into one search document per element.
-
-## Further reading
-
-- [Load data into a search index](https://learn.microsoft.com/en-us/azure/search/search-how-to-load-search-index)
-- [Update or rebuild an index: update content and status codes](https://learn.microsoft.com/en-us/azure/search/search-howto-reindex#update-content)
-- [Documents - Index (REST)](https://learn.microsoft.com/en-us/rest/api/searchservice/documents)
-- [Tutorial: optimise indexing with the push API](https://learn.microsoft.com/en-us/azure/search/tutorial-optimize-indexing-push-api)

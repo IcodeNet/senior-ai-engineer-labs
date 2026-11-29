@@ -7,7 +7,15 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "jsx": "react-jsx"
   },
-  "include": ["exercises/*/problem/**/*.ts", "exercises/*/solution/**/*.ts"]
+  "include": [
+    "exercises/*/problem/**/*.ts",
+    "exercises/*/problem/**/*.tsx",
+    "exercises/*/solution/**/*.ts",
+    "exercises/*/solution/**/*.tsx"
+  ]
 }

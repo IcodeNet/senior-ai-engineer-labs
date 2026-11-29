@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "title": "The FAQ screen: states and accessibility",
+  "description": "Build the React FAQ screen on the streaming answer API: loading, streaming, answered, I don't know and error states, live regions and focus; component tests and an offline preview.",
+  "runtime": "node",
+  "entry": "FaqApp.tsx",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "app": {
+    "type": "simple",
+    "initialRoute": "/"
+  }
+}

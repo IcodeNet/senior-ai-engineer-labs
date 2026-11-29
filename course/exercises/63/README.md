@@ -111,4 +111,4 @@ You can explain what tiers, replicas, partitions and search units control, why t
 - [Service limits (tiers, partitions, vector quotas, indexes)](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
 - [Estimate and manage capacity](https://learn.microsoft.com/en-us/azure/search/search-capacity-planning)
 - [Choose a pricing model and tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
-- [Reliability and the SLA](https://learn.microsoft.com/en-us/azure/reliability/reliability-ai-search)
+- [Reliability and the SLA](https://learn.microsoft.com/en-us/azure/reliability/reliability-foundry-iq)

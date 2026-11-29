@@ -83,9 +83,3 @@ One test asserts that the naive retriever **misses** a paraphrase. That is inten
 ## Recap and next
 
 Retrieval exists to give the model permitted, relevant evidence within a budget. Governance comes first, ranking second, packing third. **Next:** step 1.2 (Analyzers and the inverted index) builds what real lexical search runs on: tokenizers, analyzers and the inverted index.
-
-## Further reading
-
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- [Filters in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-filters)
-- [Filters in vector queries](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)

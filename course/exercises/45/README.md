@@ -85,10 +85,4 @@ The tests feed 20-question runs through the gate. They check that a recall drop 
 
 ## Recap and next
 
-You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** Module 8 builds the grounded answer API that these evaluations measure.
-
-## Further reading
-
-- [Run an evaluation in a GitHub Action (preview): baselines, confidence intervals, significance](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action)
-- [Observability in generative AI: automated quality gates in CI/CD](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
-- [Foundry RAG evaluators: scores, thresholds and the Document Retrieval metrics](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
+You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** step 7.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 8 builds the grounded answer API that these evaluations measure.

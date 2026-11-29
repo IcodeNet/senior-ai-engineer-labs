@@ -76,6 +76,13 @@ describe("the trimming filter", () => {
     assert.ok(!visibleSources(everything, ASOF).some((u) => /2027|paper-statements/.test(u)));
   });
 
+  test("a bad group id is refused by the filter itself, not only by the claims reader", () => {
+    for (const bad of ["", "a,b", "o'brien", 'say"hi', "a|public", "a b", "g".repeat(65)])
+      assert.throws(() => trimmingFilter({ userId: "u", groups: [bad] }), /invalid group id/, JSON.stringify(bad));
+    assert.ok(trimmingFilter({ userId: "u", groups: ["g".repeat(64)] }).includes("g".repeat(64)), "64 characters is the limit");
+    assert.throws(() => trimmingFilter({ userId: "u", groups: Array.from({ length: MAX_GROUPS + 1 }, (_, i) => `g${i}`) }), RangeError);
+  });
+
   test("too many groups fails closed instead of silently dropping some", () => {
     const groups = Array.from({ length: MAX_GROUPS }, (_, i) => `g${i}`);
     assert.ok(trimmingFilter({ userId: "u", groups }).includes("g199"));

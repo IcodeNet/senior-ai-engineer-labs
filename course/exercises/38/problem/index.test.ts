@@ -1,5 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { SEARCH_API, azureHttp, live } from "./azure.ts";
 import { COURSE_PLAN, GRANTS, ROLE_IDS, minimalRoles, requestAuthProblems, validateAccessPlan, type AccessPlan, type Principal } from "./index.ts";
 
@@ -97,6 +98,14 @@ describe("request headers", () => {
 });
 
 describe.runIf(live)("live: the service refuses keys and anonymous calls", () => {
+  test("the service resource has disableLocalAuth set to true", { timeout: 60_000 }, () => {
+    const name = new URL(live!.searchEndpoint).hostname.split(".")[0];
+    const az = (args: string[]) => execFileSync("az", args, { encoding: "utf8", shell: process.platform === "win32" }).trim();
+    const id = az(["resource", "list", "--resource-type", "Microsoft.Search/searchServices", "--name", name, "--query", "[0].id", "-o", "tsv"]);
+    assert.ok(id, `no search service named ${name} in the signed-in subscription`);
+    assert.equal(JSON.parse(az(["resource", "show", "--ids", id, "--query", "properties.disableLocalAuth", "-o", "json"])), true);
+  });
+
   test("an Entra token works; an API key and no credentials are rejected", { timeout: 60_000 }, async () => {
     const url = `${live!.searchEndpoint}/servicestats?api-version=${SEARCH_API}`;
     assert.equal((await azureHttp({ method: "GET", url, audience: "search" })).status, 200);

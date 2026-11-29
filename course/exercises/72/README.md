@@ -1,6 +1,11 @@
 # 72 · The tool-calling loop with step limits
 
-## Why it matters
+*Advanced A1 · Agent engineering and MCP · step 2 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 An "agent" is mostly a loop you own:
 
 ```
@@ -10,6 +15,10 @@ repeat:
   if turn is a final answer: stop
   for each tool call: validate → run → append a tool message with the call's ID
 ```
+
+Why a senior engineer cares: step 57 decides when an agent is the right design; this step is the loop that design implies. The step cap and tool-call budget are the controls step 57 lists, and every tool result is data the model reads, never an instruction (step 39).
+
+## Theory
 
 This is the reactive (ReAct-style) agent: the model decides the next action after seeing each observation. The loop is where reliability lives:
 
@@ -21,12 +30,38 @@ This is the reactive (ReAct-style) agent: the model decides the next action afte
 
 `support.ts` contains the step 71 validation. The model is a scripted fake, so the tests are deterministic and free.
 
-## Interview question
-> Your agent passes every demo but in production 3% of runs hit the step limit and cost ten times the median. How do you find out why, and what do you change?
+**In production.** Run independent calls in parallel, add a wall-clock deadline and a token budget, and emit an OpenTelemetry span per step and per tool call. Step 73 makes tool failures retryable and safe to repeat.
 
-Think about: tracing every turn and tool result, clustering stuck trajectories, repeated calls, tool errors the model cannot act on, ambiguous tool descriptions, and whether the limit should return a partial answer or escalate to a human.
+## Check questions
 
-## Your task
+```question
+prompt: "Your agent passes every demo, but in production 3% of runs hit the step limit and cost ten times the median. How do you find out why?"
+answer: "Trace every turn and tool result, cluster the stuck trajectories, and look for repeated calls, tool errors the model can't act on and ambiguous descriptions. Then decide whether the limit returns a partial answer or escalates to a human."
+explanation: >-
+  Budgets stop the bleeding. Traces tell you which tool description or error message to fix.
+```
+
+```question
+prompt: "The loop stops on a repeated call while two calls in the same turn haven't run. Why append tool messages for them?"
+options:
+  - "To make the transcript longer"
+  - "Model APIs reject a transcript in which an assistant tool call has no matching tool message, so a run you resume, summarise or hand over must answer every call"
+  - "Because the tools will run later anyway"
+  - "It isn't necessary"
+answer: "Model APIs reject a transcript in which an assistant tool call has no matching tool message, so a run you resume, summarise or hand over must answer every call"
+explanation: >-
+  "Not executed: …" keeps the transcript valid and honest about what didn't happen.
+```
+
+```question
+prompt: "A provider error comes back from the model call. Should the loop turn it into an isError tool message?"
+answer: "No. A model failure isn't a tool result. Let it propagate so the caller can retry with backoff (step 73) or fail the request."
+explanation: >-
+  Mixing the two hides outages as model confusion and wastes steps.
+```
+
+## Hands-on
+
 Implement `runAgent(input, { model, tools, system, maxSteps = 8, maxToolCalls = 20 })` in `index.ts`:
 
 - start the transcript with `{ role: "system", content: system }` and `{ role: "user", content: input }`;
@@ -38,5 +73,6 @@ Implement `runAgent(input, { model, tools, system, maxSteps = 8, maxToolCalls = 
 - after `maxSteps` model calls without a final answer → stop with `"max-steps"`;
 - return `{ stopReason, text, messages, steps, toolCalls }`; errors thrown by the model propagate.
 
-## Going further
-Run independent calls in parallel, add a wall-clock deadline and a token budget, and emit an OpenTelemetry span per step and per tool call. Step 73 makes tool failures retryable and safe to repeat.
+## Recap and next
+
+You can write the tool-calling loop an agent needs: validated calls, a result for every call, a step limit, a tool-call budget, loop detection and honest stop reasons. **Next:** step 73 makes tool failures retryable and side effects safe to repeat.

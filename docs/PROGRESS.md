@@ -24,7 +24,7 @@ Build an objective-driven, production-minded AI engineering learning platform an
 | 25–28 | Module 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | same as Module 3 | same run |
 | 30–33 | Module 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off with MRR@5 (offline fixtures and live) | authored, on `main`; **live run on a real subscription not verified** | `main` at `c9213f0` |
 | 36–39 | Module 6 · Governance and security: server-enforced governance filter, per-user security trimming, keyless least-privilege access (live key refusal), prompt injection in retrieved text | authored, on `main`; **live run on a real subscription not verified** | `main` at `856a86f` (PR #31) |
-| 71–78 | Advanced A1 · Agent engineering and MCP | authored, CI verified | same run |
+| 71–78 | Advanced A1 · Agent engineering and MCP, on the step template with links to Modules 6, 8 and 10 | lessons on the step template on `feat/advanced-a1-template`, verified locally; CI and independent review pending | PR on `feat/advanced-a1-template` |
 | 79–86 | Advanced A2 · Production AI | authored, CI verified | same run |
 | 87–94 | Advanced A3 · Architecture and interview drills | authored, CI verified | same run |
 | 42–45 | Module 7 · Evaluation: Precision@k, Recall@k, MRR, NDCG; a leakage-free labelled set; groundedness, relevance, citation fidelity and an LLM-judge harness with bootstrap intervals; a CI quality gate (all offline) | authored on `feat/module-7-evaluation`, verified offline locally; CI and independent review pending | PR on `feat/module-7-evaluation` |

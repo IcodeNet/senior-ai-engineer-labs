@@ -1,7 +1,16 @@
 # 77 · An MCP client: handshake and capability negotiation
 
-## Why it matters
+*Advanced A1 · Agent engineering and MCP · step 7 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 SDK clients hide the protocol, which is fine until a server misbehaves, a host rejects a server, or an interviewer asks what actually happens on connect. This step writes the client side by hand over raw JSON-RPC (`rpc.ts` handles message IDs and responses), so you see every message.
+
+Why a senior engineer cares: an agent that uses a Foundry IQ knowledge base's MCP endpoint (step 59) is an MCP client. Allow-listing `knowledge_base_retrieve` there is the client-side discipline this step builds.
+
+## Theory
 
 **The lifecycle.**
 
@@ -25,12 +34,38 @@ Real servers differ: the official TypeScript SDK 1.32.2 returns an unknown tool 
 
 Tests run against a scripted fake server **and** a real SDK `McpServer`, both over `InMemoryTransport`.
 
-## Interview question
-> Your host connects to ten MCP servers maintained by different teams. One upgrade adds a tool called `send_email` to a "read-only" server. What should the host do at connect time and at call time?
+**In production.** Handle `notifications/tools/list_changed` by refreshing the tool list, send `notifications/cancelled` on timeouts, implement `ping`, and compare your client with the SDK's `Client` — it does the same handshake plus request timeouts, progress and server-to-client requests (sampling, elicitation).
 
-Think about: allow-lists of tools per server, pinning server versions, diffing tool lists (`listChanged`), annotations as untrusted hints, namespacing, approval gates for side effects (step 75), and logging which server produced which output.
+## Check questions
 
-## Your task
+```question
+prompt: "Your host connects to ten MCP servers run by different teams. An upgrade adds send_email to a \"read-only\" server. What does the host do at connect time and at call time?"
+answer: "At connect time, check the tool list against a per-server allow-list, diff it against the pinned version and refuse unexpected tools. At call time, namespace names, put side effects behind approval (step 75) and log which server produced each output."
+explanation: >-
+  Annotations come from the server, so a changed server can also change its hints; trust your allow-list.
+```
+
+```question
+prompt: "The server answers initialize with a protocolVersion the client doesn't support. What does the client do?"
+options:
+  - "Tries anyway"
+  - "Disconnects"
+  - "Downgrades the server"
+  - "Sends tools/list to check"
+answer: "Disconnects"
+explanation: >-
+  Version negotiation is part of the contract; guessing leads to subtle failures.
+```
+
+```question
+prompt: "Why cap the number of pages when following nextCursor?"
+answer: "A buggy or hostile server can paginate forever. A cap bounds time and memory, and an empty string is still a valid cursor, so only a missing nextCursor ends the list."
+explanation: >-
+  Treat everything a third-party server returns as untrusted input.
+```
+
+## Hands-on
+
 Implement in `index.ts` (types, `CLIENT_INFO` and `SUPPORTED_VERSIONS` are provided):
 
 - `connect(transport)` → create an `RpcConnection`, `await rpc.start()`, request `initialize` with `{ protocolVersion: SUPPORTED_VERSIONS[0], capabilities: {}, clientInfo: CLIENT_INFO }`. If the returned version is not in `SUPPORTED_VERSIONS`, `await rpc.close()` and throw `unsupported protocol version: <v>`. Otherwise notify `notifications/initialized` and return `{ rpc, protocolVersion, serverInfo, capabilities (default {}), instructions? }`.
@@ -39,5 +74,6 @@ Implement in `index.ts` (types, `CLIENT_INFO` and `SUPPORTED_VERSIONS` are provi
 - `callTool(session, name, args)` → same capability check; request `tools/call` with `{ name, arguments: args }`; return `{ ok: !isError, text, structured? }` where `text` joins the `text` parts with `\n` (other part types skipped) and `structured` is `structuredContent` when present. JSON-RPC errors propagate as `RpcError`; `isError` results, including validation failures, are returned with `ok: false`.
 - `toAgentTools(session, tools, prefix)` → step 72 tools named `<prefix>__<name>` (if that name does not match the exported `TOOL_NAME`, throw `tool name not accepted by model APIs: <name>`), `description` defaulting to `""`, the same `inputSchema`, and `run(args)` that calls the **original** tool name and returns `text`, or throws `Error(text)` when `ok` is false.
 
-## Going further
-Handle `notifications/tools/list_changed` by refreshing the tool list, send `notifications/cancelled` on timeouts, implement `ping`, and compare your client with the SDK's `Client` — it does the same handshake plus request timeouts, progress and server-to-client requests (sampling, elicitation).
+## Recap and next
+
+You can walk the MCP lifecycle by hand, respect capabilities, tell tool execution errors from protocol errors, paginate safely and combine servers with namespaced, model-safe tool names. **Next:** step 78 evaluates the agent and its resistance to prompt injection.

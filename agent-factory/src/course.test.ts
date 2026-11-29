@@ -161,9 +161,11 @@ it('questionProblems checks the YAML shape of a question', () => {
   expect(questionProblems('prompt: P?\noptions: [A, B]\nanswer: a\nexplanation: E')).toEqual(['"answer" must be one of the options, word for word']);
 });
 
-it('steps outside foundation modules are exempt from the template but keep the interview question rule', () => {
-  const root = course({ '71': step({ 'README.md': '# 71 · Advanced\n\n## Why it matters\nx\n\n## Interview question\n> Why?\n' }) }, ['71'], 'advanced-a1-agents-mcp');
+it('steps outside template modules are exempt from the template but keep the interview question rule', () => {
+  const root = course({ '79': step({ 'README.md': '# 79 · Advanced\n\n## Why it matters\nx\n\n## Interview question\n> Why?\n' }) }, ['79'], 'advanced-a2-production-ai');
   expect(rules(root)).toEqual([]);
+  const a1 = course({ '71': step({ 'README.md': '# 71 · Advanced\n\n## Why it matters\nx\n\n## Interview question\n> Why?\n' }) }, ['71'], 'advanced-a1-agents-mcp');
+  expect(rules(a1)).toEqual(['course-lesson-template course/exercises/71/README.md']);
   const other = course({ '17': step({ 'README.md': lesson(good(1)) }) }, ['17'], 'advanced-a9-example');
   expect(rules(other)).toEqual(['course-lesson course/exercises/17/README.md']);
 });
@@ -173,12 +175,13 @@ it('the repository course passes its own structural review', () => {
   expect(reviewCourse(repo)).toEqual([]);
 });
 
-it('the step-template rule covers every Module 3, 4, 5, 6, 7, 10 and 11 step in the repository course', () => {
+it('the step-template rule covers every Module 3, 4, 5, 6, 7, 10 and 11 step and every Advanced A1 step in the repository course', () => {
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const config = JSON.parse(readFileSync(join(repo, 'course/course.json'), 'utf8'));
   const covered = foundationSteps(config);
   for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '57', '58', '59', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
-  expect(covered.some(id => Number(id) >= 71)).toBe(false);
+  for (const id of ['71', '72', '73', '74', '75', '76', '77', '78']) expect(covered, `step ${id}`).toContain(id);
+  expect(covered.some(id => Number(id) >= 79)).toBe(false);
 });
 
 it('a live-module lesson without check questions is flagged like any foundation lesson', () => {

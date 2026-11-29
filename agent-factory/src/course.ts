@@ -7,8 +7,11 @@ import type { Finding } from './policy.js';
 const STEP = /^\d{2}$/;
 const VARIANTS = ['problem', 'solution'] as const;
 const STEP_ENTRIES = ['README.md', 'lab.json', 'problem', 'solution'];
-/** Foundation modules (Modules 0–11) are registered as `module-NN-…`; their lessons follow the step template. */
-const FOUNDATION_MODULE = /^module-\d{2}(-|$)/;
+/**
+ * Modules whose lessons follow the step template: the foundation (Modules 0–11, registered as `module-NN-…`) and the
+ * advanced modules already on the template (`advanced-a1-…`).
+ */
+const FOUNDATION_MODULE = /^(module-\d{2}|advanced-a1)(-|$)/;
 export const TEMPLATE_SECTIONS = ['Concept', 'Theory', 'Check questions', 'Hands-on', 'Recap and next'];
 const QUESTION_KEYS = new Set(['prompt', 'options', 'answer', 'explanation', 'source']);
 
@@ -44,7 +47,7 @@ function hiddenEntries(dir: string, prefix = ''): string[] {
 type CourseConfig = { modules?: { id?: string; exercises?: { steps?: string[] }[] }[] };
 
 /**
- * Steps the step-template rule applies to: every step of every foundation module (`module-NN-…`), Modules 0–11,
+ * Steps the step-template rule applies to: every step of every foundation module (`module-NN-…`) and of Advanced A1, Modules 0–11,
  * including the live Azure modules 3–6 the offline Modules 7 and 11, and Module 10 (agent).
  */
 export function foundationSteps(config: CourseConfig): string[] {

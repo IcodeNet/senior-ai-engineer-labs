@@ -186,6 +186,6 @@ You have shut the course down, proved cost is zero with a verify the banner trus
 ## Further reading
 
 - [Delete an Azure resource group](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/delete-resource-group)
-- [Recover or purge deleted Azure AI services resources](https://learn.microsoft.com/en-us/azure/ai-services/manage-resources)
+- [Recover or purge deleted Foundry resources](https://learn.microsoft.com/en-us/azure/ai-services/recover-purge-resources)
 - [Create and manage budgets (alerts, not caps)](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
-- [Reliability and the SLA for Azure AI Search](https://learn.microsoft.com/en-us/azure/reliability/reliability-ai-search)
+- [Reliability and the SLA for Azure AI Search](https://learn.microsoft.com/en-us/azure/reliability/reliability-foundry-iq)

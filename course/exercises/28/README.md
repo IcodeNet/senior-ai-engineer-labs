@@ -89,13 +89,4 @@ Module 5 uses Azure again; if you are pausing, shut down now. Run **Shut down Az
 
 ## Recap and next
 
-Module 4 is complete: you can choose and measure a chunking strategy, compute and choose similarity metrics, configure vector fields and HNSW and measure their recall, and run integrated vectorization end to end with a consistent model at indexing and query time. **Next:** Module 5 compares retrieval modes on the same labelled questions: vector, hybrid with Reciprocal Rank Fusion, and the semantic ranker.
-
-## Further reading
-
-- [Integrated vectorization](https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization)
-- [Text Split skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-textsplit)
-- [Azure OpenAI Embedding skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)
-- [Define an index projection for parent-child indexing](https://learn.microsoft.com/en-us/azure/search/search-how-to-define-index-projections)
-- [Azure OpenAI vectorizer](https://learn.microsoft.com/en-us/azure/search/vector-search-vectorizer-azure-open-ai)
-- [Configure a vectorizer](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-configure-vectorizer)
+Module 4 is complete: you can choose and measure a chunking strategy, compute and choose similarity metrics, configure vector fields and HNSW and measure their recall, and run integrated vectorization end to end with a consistent model at indexing and query time. **Next:** step 4.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 5 compares retrieval modes on the same labelled questions: vector, hybrid with Reciprocal Rank Fusion, and the semantic ranker.

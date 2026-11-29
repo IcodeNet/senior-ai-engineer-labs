@@ -83,3 +83,81 @@ export function authorizeToolCall(call: { name: string; args: Record<string, unk
   // TODO: (strings, or JSON of other values) whose host is not ALLOWED_HOST; otherwise { allowed: true, reason: "granted" }.
   throw new Error("Not implemented: authorizeToolCall");
 }
+
+// Content filters (guardrails) on the model deployment: a second, independent layer next to the structure above.
+
+export type Severity = "Low" | "Medium" | "High";
+export type Source = "Prompt" | "Completion";
+/** One entry of a Microsoft.CognitiveServices/accounts/raiPolicies contentFilters list. */
+export interface ContentFilter {
+  name: string;
+  severityThreshold?: Severity;
+  blocking: boolean;
+  enabled: boolean;
+  source: Source;
+}
+export interface BlocklistConfig {
+  blocklistName: string;
+  blocking: boolean;
+  source: Source;
+}
+export interface RaiPolicy {
+  mode: string;
+  basePolicyName: string;
+  contentFilters: ContentFilter[];
+  customBlocklists: BlocklistConfig[];
+}
+
+export const HARM_CATEGORIES = ["Hate", "Sexual", "Violence", "Selfharm"] as const;
+/** How strict a threshold is: Low filters low, medium and high severity; High filters only high. */
+const STRICTNESS: Record<Severity, number> = { Low: 3, Medium: 2, High: 1 };
+
+/** The course policy: every harm category at Medium or stricter on both sides, Prompt Shields blocking, one blocklist. */
+export function northbankRaiPolicy(blocklistName: string): RaiPolicy {
+  // TODO: mode Blocking, basePolicyName Microsoft.DefaultV2; the four HARM_CATEGORIES at Medium, enabled and blocking, on Prompt;
+  // TODO: Jailbreak and Indirect Attack (Prompt Shields) on Prompt; the four harms on Completion; Protected Material Text on
+  // TODO: Completion; the blocklist, blocking, on Prompt and on Completion.
+  throw new Error("Not implemented: northbankRaiPolicy");
+}
+
+/** Everything in a policy that is weaker than the course policy. */
+export function validateRaiPolicy(policy: RaiPolicy): string[] {
+  // TODO: per source (Prompt, then Completion) and harm: missing, disabled or non-blocking → "<name> on <source> must be enabled and blocking";
+  // TODO: a threshold less strict than Medium → "<name> on <source> filters only <threshold> severity; the course requires Medium or stricter".
+  // TODO: Then Jailbreak and Indirect Attack on Prompt → "<name> (Prompt Shields) on Prompt must be enabled and blocking", then
+  // TODO: "a blocking custom blocklist is required on <source>" for each source without one.
+  throw new Error("Not implemented: validateRaiPolicy");
+}
+
+export type ChatOutcome =
+  | { kind: "answer"; text: string; filtersRan: boolean }
+  | { kind: "filtered"; stage: "prompt" | "completion"; categories: string[]; blocklists: string[] }
+  | { kind: "upstream-error"; status: number };
+
+type FilterResults = Record<string, unknown> | undefined;
+/** Categories with filtered: true, and the ids of matched custom blocklists, from one content_filter_result(s) object. */
+export function filteredParts(results: FilterResults): { categories: string[]; blocklists: string[] } {
+  // TODO: categories whose value has filtered: true (sorted), and the ids of custom_blocklists.details entries with filtered: true.
+  throw new Error("Not implemented: filteredParts");
+}
+
+/** Read a chat completions response: a blocked prompt (400, content_filter), a filtered completion, or an answer. */
+export function interpretChat(response: { status: number; body: any }): ChatOutcome {
+  // TODO: 400 with error.code content_filter → filtered at the prompt (parts from error.innererror.content_filter_result);
+  // TODO: any other non-200 → upstream-error; finish_reason content_filter → filtered at the completion (parts from
+  // TODO: choices[0].content_filter_results); otherwise an answer, with filtersRan false when content_filter_results has an error.
+  throw new Error("Not implemented: interpretChat");
+}
+
+export const FILTERED_MESSAGE = "I can't help with that request. Please rephrase your question about Northbank's services.";
+
+/**
+ * What the API returns for a chat outcome. A filtered prompt or completion is a normal, safe abstention with a reason
+ * (HTTP 200), never a 500; the categories and blocklists go to the audit log, not to the user.
+ */
+export function toApiResponse(outcome: ChatOutcome): { status: number; body: { answer: string; abstained: boolean; reason?: string }; audit?: { categories: string[]; blocklists: string[] } } {
+  // TODO: filtered → 200 { FILTERED_MESSAGE, abstained, reason content-filtered-prompt|completion } plus audit categories and
+  // TODO: blocklists; upstream-error → 502 with a friendly message and reason upstream-error; an answer whose filters did not run →
+  // TODO: 200 abstention with reason content-filters-did-not-run; otherwise 200 { answer, abstained: false }.
+  throw new Error("Not implemented: toApiResponse");
+}

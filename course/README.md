@@ -39,9 +39,9 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 1.1–1.3 | **1 · Search foundations** | authored | Governed naive retrieval under a token budget; tokenizer, analyzer and inverted index; BM25 checked against a hand-worked example |
 | 2.1–2.3 | **2 · Index design** | authored | Index-definition validator (attributes, types, vectors, names); the Northbank schema, document keys and governance review; query-parser choice and OData governance filters with schema checking |
 | 3.1–3.8 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify; a module recap with production notes |
-| 4.1–4.4 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
-| 5.1–5.4 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
-| 6.1–6.4 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
+| 4.1–4.5 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live); a module recap with production notes |
+| 5.1–5.5 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live); a module recap with production notes |
+| 6.1–6.5 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server; a module recap with production notes |
 | 7.1–7.5 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs; a module recap with production notes |
 | 8.1–8.4 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
 | 9.1–9.3 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
@@ -94,12 +94,12 @@ Everything goes into one resource group, tagged `course=senior-ai-engineer-labs`
 
 Region and models are set in `azure/config.json` (default `swedencentral`). `azure:plan` refuses models that your region does not offer or that retire within a week; change the config if it does. List prices come from the public Azure Retail Prices API and may differ from your agreement.
 
-## Module 6 — governance and security (steps 6.1–6.4)
+## Module 6 — governance and security (steps 6.1–6.5)
 
 **Objective:** make "only approved, in-date content, only for users allowed to see it" a property the server enforces and a reviewer can verify; call the service keyless with least-privilege roles; and treat retrieved text as data, never as instructions.
 
 - **Prerequisites:** Modules 2 and 3 (the Northbank schema and governance filter; the keyless service). The live tests need `.azure/env.json` from **Set up Azure**, and the Northbank index from step 3.2 (Create the Northbank index on Azure).
-- **Run and test:** open steps 6.1–6.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 6.1 and 6.3 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 6.2 and 6.4 are offline only.
+- **Run and test:** open steps 6.1–6.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–21 tests per step). Steps 6.1 and 6.3 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 6.2 and 6.4 are offline only.
 - **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down). Private endpoints are taught in theory only and are never deployed.
 - **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 6.4's tests show.
 
@@ -108,7 +108,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 **Objective:** measure retrieval and answers with numbers you can defend: the standard retrieval metrics, a labelled set that is valid, governed and free of leakage, groundedness kept separate from relevance, and a CI gate that blocks real regressions and not noise.
 
 - **Prerequisites:** Modules 5 and 6 (the retrieval modes and the governance rules the labels follow). **Setup:** none beyond `npm run setup`.
-- **Run and test:** open steps 7.1–7.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
+- **Run and test:** open steps 7.1–7.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–22 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
 
@@ -185,7 +185,7 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 3 and 7 have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 3, 4, 5, 6 and 7 have one; recaps for the other modules are planned.
 
 ````markdown
 ```question

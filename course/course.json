@@ -169,6 +169,13 @@
           "steps": [
             "28"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "29"
+          ]
         }
       ]
     },
@@ -203,6 +210,13 @@
           "steps": [
             "33"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "35"
+          ]
         }
       ]
     },
@@ -236,6 +250,13 @@
           "title": "Prompt injection inside retrieved text",
           "steps": [
             "39"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "41"
           ]
         }
       ]

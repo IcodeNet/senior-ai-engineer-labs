@@ -97,9 +97,3 @@ The tests use eight chunks where the four nearest to the query are drafts. They 
 ## Recap and next
 
 You can build vector queries with the right `k`, choose exhaustive search on purpose, explain why `preFilter` is the governed default and when `postFilter` loses results, and say what a weight does. **Next:** step 5.2 (Hybrid search and Reciprocal Rank Fusion) runs a BM25 query and a vector query together and fuses them with Reciprocal Rank Fusion, which you implement yourself.
-
-## Further reading
-
-- [Create a vector query (k, exhaustive, multiple vectors, vector weighting)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query)
-- [Add a filter to a vector query (preFilter, postFilter, strictPostFilter)](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)
-- [Relevance scoring in hybrid search using RRF (weighted scores)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)

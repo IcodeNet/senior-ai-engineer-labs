@@ -32,9 +32,9 @@ There is no hands-on in this step. `notes.md` is yours to fill in: a good exerci
 
 ### 3.5 · Enrich with a skillset
 
-- **The problem.** The index needs fields that don't exist in the source (language, key phrases) without writing a separate enrichment service.
-- **Our approach.** Built-in Language Detection and Key Phrase Extraction skills, reasoning about the enrichment tree and dependency order, and output field mappings into the index, all within the free allowance of 20 documents per indexer per day.
-- **In production?** Partly. Built-in skills are a sound choice for standard enrichments, but production volumes need a billable Azure AI services (Foundry) resource attached to the skillset. The enrichment cache, which reuses unchanged enrichments between runs, is in **preview**. Do the enrichment upstream instead when it needs custom logic, a specific model version, or has to be tested and versioned with your own code.
+- **The problem.** The index needs fields that don't exist in the source (language, key phrases), and PDFs need text and chunks from scans and structured layouts, without writing a separate enrichment service.
+- **Our approach.** Built-in Language Detection and Key Phrase Extraction skills, reasoning about the enrichment tree and dependency order, and output field mappings into the index, all within the free allowance of 20 documents per indexer per day. For PDFs, `imageAction` with OCR before the Merge and Split skills, or Document Layout over `file_data` split per section, with index projections that write each chunk and its headings to its own search document. A custom Web API skill's contract (`values` records matched by `recordId`) is checked offline.
+- **In production?** Partly. Built-in skills are a sound choice for standard enrichments, but production volumes need a billable Azure AI services (Foundry) resource attached to the skillset. The enrichment cache, which reuses unchanged enrichments between runs, is in **preview**. Image extraction bills per 1,000 images on top of OCR and Layout. A custom Web API skill is the usual way to add your own logic inside the pipeline. Do the enrichment upstream instead when it needs a specific model version, or has to be tested and versioned with your own code.
 
 ### 3.6 · Knowledge store
 

@@ -83,8 +83,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can make "I don't know" a first-class result, decide it before the model where possible, recognise the model's own abstention, and measure abstention from both sides. **Next:** step 8.3 (Zod validates structure, not truth) validates what the model returns, and shows what validation can't tell you.
-
-## Further reading
-
-- [Semantic ranking: reranker scores from 0 to 4](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)

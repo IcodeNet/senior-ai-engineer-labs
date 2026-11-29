@@ -17,6 +17,18 @@ Why a senior engineer cares: step 10.1 (RAG or agent) picks the simplest design 
 
 Values in the tests are illustrative, not benchmarks or prices. Real inputs come from your own evaluation (Module 7) and verified pricing.
 
+**The Northbank scorecard: one decision per role.** The Northbank flow uses three kinds of model, and each role has its own bar. A chat model writes the grounded answers (step 8.4, The grounded answer API). A small model can rewrite queries before search, where latency matters most. An embedding model produces the vectors for the index and the query vectorizer. Score each role separately, with thresholds agreed in advance:
+
+| Role | Quality (your labelled set) | P95 latency | Cost per 1,000 requests |
+| --- | --- | --- | --- |
+| Answer | groundedness pass rate ≥ 0.85 | ≤ 4,000 ms | ≤ 200p |
+| Query rewrite | rewrites that keep Recall@5 ≥ 0.90 | ≤ 800 ms | ≤ 20p |
+| Embedding | Recall@5 ≥ 0.80 | ≤ 300 ms | ≤ 5p |
+
+A candidate that misses any bar is rejected with every reason listed. The survivors go through the weighted scorecard above. A small model often wins the rewrite and loses the answer, which is why there is one decision per role, not one per vendor.
+
+**Embeddings have an extra hard constraint: the index.** A vector field's `dimensions` is fixed when the field is created, and the embedding output must match it. The Northbank field holds `text-embedding-3-small` vectors at 1,536 dimensions. `text-embedding-3-large` produces 3,072 by default, so it doesn't fit as configured. The third-generation models accept a `dimensions` parameter (1–1,536 for small, 1–3,072 for large), so large could be asked for 1,536. Matching dimensions doesn't make two models compatible, though. Vectors from different models live in different embedding spaces, so switching models means re-embedding every document into a new index or a new field, with a rollback path (Learn's embedding migration guide covers the options). The scorecard flags that reindex as a cost of the choice.
+
 **In production.** Replace point estimates with ranges (best/worst case per value), compute the weight at which the winner flips exactly, and record the scorecard as an ADR in `docs/architecture/`.
 
 ## Check questions
@@ -47,12 +59,27 @@ explanation: >-
   A defensible decision is one someone else can recompute.
 ```
 
+```question
+prompt: "text-embedding-3-large scores higher Recall@5 than text-embedding-3-small on your labelled set. Can you point the Northbank vectorizer at it and keep the index?"
+answer: "No. At its default 3,072 dimensions it doesn't match the 1,536-dimension field. Even at 1,536 dimensions its vectors are in a different embedding space, so every document has to be re-embedded into a new index or field before queries can use it. Count that reindex, and the higher per-request cost, in the decision."
+explanation: >-
+  Equal dimensions are necessary, not sufficient: the index and the query vectorizer must use the same model.
+```
+
+```question
+prompt: "A small model is a third of the cost and twice as fast as the chat model, but its groundedness pass rate on the labelled set is 0.78 against a bar of 0.85. Should it answer Northbank questions?"
+answer: "No. Quality is a threshold for the answer role, so the small model is rejected whatever its cost and speed. It can still win a different role, such as query rewriting, where its bar is met."
+explanation: >-
+  Thresholds per role stop a cheap model from buying its way past the quality bar.
+```
+
 ## Model answer outline
 
 - Gate on non-negotiables: data residency and processing terms, security review, availability in the required region, licence.
 - Criteria from requirements: task quality on *our* labelled set, cost at forecast volume (step A3.3, Cost models: RAG vs fine-tuning vs long context), P95 latency (step A3.2, Latency budgets and P95 composition), operability (on-call, upgrades, GPUs), vendor lock-in and exit cost.
 - Weighted scorecard with agreed weights; show raw values next to normalised ones so the numbers are auditable.
 - Sensitivity analysis: name the weight changes that flip the winner; if the decision is fragile, gather better data on that criterion (bigger eval set, real latency tests).
+- Per role in the flow (answer, rewrite, embedding): quality, P95 and cost thresholds first, then the scorecard. For embeddings, the dimensions must match the index, and a different model means a full re-embed and reindex.
 - Build vs buy: buying wins on time-to-value and operations; building wins when control, residency or unit cost at scale dominate. Revisit at a set date; design an abstraction so switching is cheap.
 
 ## Hands-on
@@ -66,7 +93,17 @@ Implement in `index.ts`:
   - score = Σ normalised weight × normalised value; ranking highest first (ties by name); `winner` is the top name or `null`;
   - throw `Error("option <name> has no value for <criterion>")` for a missing value.
 - `sensitivity(options, criteria, change = 0.2)` → `{ baseWinner, robust, flips }`: for each criterion in order, multiply its weight by `1 + change` (`"increase"`) then `1 − change` (`"decrease"`), re-score, and record each changed winner. Throw `RangeError` unless `0 < change < 1`.
+- `embeddingFit(candidate, field)` → `{ fits, reindex, reasons }`: the candidate's dimensions must equal the vector field's; a different model at the same dimensions fits but needs a reindex.
+- `thresholdFailures(candidate, threshold, field)` → every miss: a model kind that can't fill the role, quality below the bar, P95 or cost above it, and for embeddings the dimension check.
+- `northbankScorecard(candidates, field?, thresholds?)` → per role (`answer`, `rewrite`, `embed`): `{ winner, ranking, rejected, reindex }`. Reject on thresholds, then score the rest on quality, P95 and cost with `scoreOptions`.
 
 ## Recap and next
 
-You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.
+You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity, choose a model per role in the Northbank flow against quality, latency and cost thresholds, check that an embedding model fits the index, and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.
+
+## Further reading
+
+- [Foundry Models sold by Azure: embeddings](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#embeddings)
+- [Azure OpenAI Embedding skill: supported dimensions](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)
+- [Embedding model migration best practices](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models)
+- [Choose a custom AI agent development path](https://learn.microsoft.com/en-us/training/modules/choose-ai-agent-development-path/)

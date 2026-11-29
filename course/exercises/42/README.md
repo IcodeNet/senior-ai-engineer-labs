@@ -93,8 +93,3 @@ The tests check every metric against the hand-worked example in the diagram, whi
 ## Recap and next
 
 You can compute and explain Precision@k, Recall@k, MRR and NDCG, say which needs complete labels, and choose k for a RAG prompt. **Next:** step 7.2 (Building a labelled evaluation set) builds the labelled set that these metrics depend on, and keeps it honest.
-
-## Further reading
-
-- [Foundry RAG evaluators: Document Retrieval (NDCG, XDCG, Fidelity, holes) and Retrieval](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
-- [Hybrid search ranking with RRF (what the metrics measure in step 5.4 (The retrieval bake-off))](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)

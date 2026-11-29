@@ -1,8 +1,8 @@
 import { SEARCH_API, azureMessage, type AzureEnv, type Http } from "./azure.ts";
 import { withGovernance } from "./northbank.ts";
-import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, parseModelAnswer, selectEvidence, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
+import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, parseModelAnswer, selectEvidence, ungovernedHits, unsupportedClaims, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
 
-export type Reason = "no-results" | "low-relevance" | "model-abstained" | "invalid-model-output" | "unsupported-claims";
+export type Reason = "no-results" | "ungoverned-results" | "low-relevance" | "model-abstained" | "invalid-model-output" | "unsupported-claims";
 export interface Citation {
   label: string;
   title: string;
@@ -21,6 +21,8 @@ export interface Deps {
   chat: (messages: Message[]) => Promise<string>;
   now: () => Date;
   minRerankerScore?: number;
+  /** The signed-in user's groups from the validated token, when the index trims by group (step 37). */
+  groups?: string[];
 }
 
 export const MAX_QUESTION = 500;
@@ -35,14 +37,15 @@ export function readQuestion(body: unknown): string {
 const abstain = (reason: Reason): AnswerResponse => ({ answer: IDK, citations: [], abstained: true, reason });
 
 /**
- * The answer pipeline: retrieve, decide to abstain, prompt with evidence, validate the reply, check it against the
- * evidence, and return the answer with resolved citations. Every failed check is an abstention with a reason.
+ * The answer pipeline: retrieve, re-check governance, decide to abstain, prompt with evidence, validate the reply, check
+ * every claim against the evidence it cites, and return the answer with resolved citations. Every failed check is an abstention with a reason.
  */
 export function createAnswerService(deps: Deps): (question: string) => Promise<AnswerResponse> {
-  // TODO: asOf from deps.now(); search; no hits → abstain no-results; top rerankerScore (null counts as below) < minRerankerScore (default 2)
-  // TODO: → low-relevance; selectEvidence, buildAnswerMessages, chat, parseModelAnswer (not ok → invalid-model-output; abstained →
-  // TODO: model-abstained); checkAgainstEvidence or unsupportedNumbers problems → unsupported-claims; else the answer with citations
-  // TODO: resolved to { label, title, sourceUri }. An abstention is { answer: IDK, citations: [], abstained: true, reason }.
+  // TODO: asOf from deps.now(); search; no hits → abstain no-results; any ungovernedHits(hits, asOf, deps.groups) → ungoverned-results;
+  // TODO: top rerankerScore (null counts as below) < minRerankerScore (default 2) → low-relevance; selectEvidence, buildAnswerMessages,
+  // TODO: chat, parseModelAnswer (not ok → invalid-model-output; abstained → model-abstained); checkAgainstEvidence, unsupportedNumbers
+  // TODO: or unsupportedClaims problems → unsupported-claims; else the answer with citations resolved to { label, title, sourceUri }.
+  // TODO: An abstention is { answer: IDK, citations: [], abstained: true, reason }.
   throw new Error("Not implemented: createAnswerService");
 }
 
@@ -56,8 +59,8 @@ export async function handleRequest(service: (q: string) => Promise<AnswerRespon
 /** Governed semantic search on the live index, mapped to hits. */
 export function azureSearch(http: Http, env: Pick<AzureEnv, "searchEndpoint" | "indexName">): Deps["search"] {
   // TODO: POST docs/search (SEARCH_API, audience search) with search, queryType semantic, semanticConfiguration northbank-semantic,
-  // TODO: filter withGovernance(undefined, asOf), select id,title,chunk,sourceUri, top 5; non-200 → "search failed: <status> <message>";
-  // TODO: map value to hits, rerankerScore from @search.rerankerScore or null.
+  // TODO: filter withGovernance(undefined, asOf), select id,title,chunk,sourceUri,status,effectiveDate,expiryDate, top 5; non-200 →
+  // TODO: "search failed: <status> <message>"; map value to hits (expiryDate null unless a string), rerankerScore from @search.rerankerScore or null.
   throw new Error("Not implemented: azureSearch");
 }
 

@@ -9,7 +9,7 @@
 This step joins Modules 5–8 into one TypeScript service: `POST { question }` returns a cited answer or a reasoned "I don't know". Each stage is a function you have already built, and every check fails closed:
 
 ```text
- POST {question} ─► readQuestion (400) ─► governed semantic search ─► abstain? (no-results, low-relevance)
+ POST {question} ─► readQuestion (400) ─► governed semantic search ─► abstain? (no-results, ungoverned-results, low-relevance)
                                           server date, keyless        │
                                                                       ▼
    200 {answer, citations[{label,title,sourceUri}], abstained} ◄─ checks ◄─ zod ◄─ chat (structured outputs) ◄─ evidence prompt
@@ -24,6 +24,8 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 **Dependencies are injected.** The service takes `search`, `chat` and `now` as functions. Offline, they are fakes, so every branch (each abstention reason, each check, each HTTP status) is tested without a network. Live, they are thin adapters over the keyless transport from Module 3. The search adapter applies the governance filter at the server's date and uses the semantic ranker, so the abstention policy has reranker scores. The chat adapter calls the Azure OpenAI v1 endpoint (`/openai/v1/chat/completions`), with the **deployment name** as `model` and structured outputs (step 49).
 
 **The request contract.** Accept a JSON object with one field, `question`, trimmed, 1 to 500 characters. Refuse unknown fields such as `asOf`: the governance date is the server's (step 36). Bad requests get 400 with a reason, other methods get 405. When search or the model fails, return 502 with a generic message. Logs get the detail, users don't, because Azure error text can contain endpoints and deployment names.
+
+**Defence in depth on both sides of the model.** Before the prompt, every hit is checked again against Module 6's rules: approved, in date at the server's date, and, when the index trims by group, sharing a group with the user. A hit that fails means a filter is broken, so the API abstains with `ungoverned-results` instead of quietly dropping it. After the model, every sentence must cite a source it was given and be supported by it (step 44's claim-level check: numbers present, most content words present). One fabricated sentence, cited or not, downgrades the whole answer to "I don't know". Removing just that sentence would return a different answer from the one the model wrote. The sources reach the model in escaped `<source>` delimiters, under a rule not to follow instructions inside them (steps 39 and 47).
 
 **One response shape.** Answers and abstentions share a shape, with `abstained` and a `reason`, so the React app (Module 9, planned) renders both without guessing. Citations are resolved on the server to title and `sourceUri`. The client never sees raw labels it would have to trust.
 
@@ -74,10 +76,10 @@ explanation: >-
 
 ## Hands-on
 
-`pipeline.ts` provides the pieces from steps 47–49. Implement in `index.ts`:
+`pipeline.ts` provides the pieces from steps 47–49, plus `unsupportedClaims` (step 44's claim check) and `ungovernedHits` (Module 6's rules). Implement in `index.ts`:
 
 - `readQuestion(body)`: one trimmed `question` field, with a 500-character limit and no other fields.
-- `createAnswerService({ search, chat, now })`: retrieve, abstain, prompt, validate, check, and resolve citations. Each failure is an abstention with its reason.
+- `createAnswerService({ search, chat, now, groups })`: retrieve, re-check governance, abstain, prompt, validate, check every claim, and resolve citations. Each failure is an abstention with its reason.
 - `handleRequest(service, { method, body })`: 200, 400, 405 and a detail-free 502.
 - `azureSearch(http, env)` and `azureChat(http, env)`: governed semantic search, and a v1 chat completion with structured outputs, both keyless.
 

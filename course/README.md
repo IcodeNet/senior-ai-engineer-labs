@@ -43,7 +43,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 5.1–5.4 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
 | 6.1–6.4 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
 | 7.1–7.4 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
-| 8.1–8.4 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
+| 8.1–8.5 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live; a module recap with production notes |
 | 9.1–9.3 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
 | 10.1–10.4 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live); per-user conversation memory with a budgeted window, summaries and follow-up rewriting |
 | 11.1–11.3 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
@@ -112,7 +112,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
 
-## Module 8 — grounded answers, the RAG API (steps 8.1–8.4)
+## Module 8 — grounded answers, the RAG API (steps 8.1–8.5)
 
 **Objective:** answer Northbank questions only from governed evidence, with citations, and say "I don't know" when the evidence is missing or the model's reply fails a check.
 
@@ -185,7 +185,7 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 3 and 4 have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 3, 4 and 8 have one; recaps for the other modules are planned.
 
 ````markdown
 ```question

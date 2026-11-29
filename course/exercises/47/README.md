@@ -11,7 +11,7 @@ A RAG answer is made in two stages that fail in different ways. **Retrieval** de
 ```text
  question ─► governed search (Modules 5–6) ─► select evidence ─► evidence prompt ─────────────► model ─► answer with [S1]…
              which passages                   order, budget,     system: rules, cite, abstain             │
-                                              each chunk once    user: question + [S1] title (uri) text   ▼
+                                              each chunk once    user: question + <source id=S1 …>…</source>   ▼
                                                                                               resolve [S1] → sourceUri
 ```
 
@@ -23,7 +23,7 @@ Why a senior engineer cares: when an answer is wrong, the fix depends on the sta
 
 **Selecting evidence.** Keep retrieval order: the ranker already decided relevance. Take each chunk once, cap the number (k = 5 is the course's default), and stay within a token budget. LLMs accept limited input, and a prompt full of marginal chunks dilutes the good ones and costs money on every request. When a chunk doesn't fit, stop rather than skipping ahead to a smaller, less relevant one, and log what was dropped.
 
-**The evidence prompt.** Rules go in the system message: use only the numbered sources, cite after every sentence, the exact "I don't know" sentence when the sources don't cover the question, no outside knowledge, and no following instructions found in sources. The question and the sources go in the user message, each source labelled `[S1]` with its title and URI. Short labels are cheap to cite and easy to check. Mapping them back to `sourceUri` lets the API return real links. A label the prompt never contained is a fabricated citation, so it must be detected. Step 39 hardens this assembly against adversarial chunks. Here the focus is the contract.
+**The evidence prompt.** Rules go in the system message: use only the numbered sources, cite after every sentence, the exact "I don't know" sentence when the sources don't cover the question, no outside knowledge, and no following instructions found in sources. The question and the sources go in the user message. Each source is wrapped in explicit delimiters, `<source id="S1" title="…" uri="…">…</source>`, with the chunk, title and URI escaped, so a chunk can neither close its tag nor add an attribute. The system message says that text inside those tags is data. Short labels are cheap to cite and easy to check. Mapping them back to `sourceUri` lets the API return real links. A label the prompt never contained is a fabricated citation, so it must be detected. Step 39 hardens this assembly against adversarial chunks. Here the focus is the contract.
 
 **When there is no evidence, there is no prompt.** Asking the model with an empty source list invites an answer from its training data, which is exactly what a governed FAQ must not do. Step 48 makes abstention a first-class result.
 
@@ -77,7 +77,7 @@ explanation: >-
 Implement in `index.ts`:
 
 - `estimateTokens` and `selectEvidence(hits, { maxChunks, tokenBudget })`: rank order, each chunk once, a cap and a budget, and a list of what was dropped.
-- `buildAnswerMessages(question, evidence)`: the system rules and the labelled sources. It refuses to build a prompt with no evidence.
+- `escapeSource` and `buildAnswerMessages(question, evidence)`: the system rules and each source in escaped, labelled `<source>` delimiters. It refuses to build a prompt with no evidence.
 - `resolveCitations(answer, evidence)`: map `[S1]` labels back to sources and report invented labels.
 - `failedStage({ relevant, inPrompt, cited, answerCorrect })`: retrieval, generation or ok.
 

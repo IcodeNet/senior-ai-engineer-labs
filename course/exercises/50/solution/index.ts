@@ -1,8 +1,8 @@
 import { SEARCH_API, azureMessage, type AzureEnv, type Http } from "./azure.ts";
 import { withGovernance } from "./northbank.ts";
-import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, parseModelAnswer, selectEvidence, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
+import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, parseModelAnswer, selectEvidence, ungovernedHits, unsupportedClaims, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
 
-export type Reason = "no-results" | "low-relevance" | "model-abstained" | "invalid-model-output" | "unsupported-claims";
+export type Reason = "no-results" | "ungoverned-results" | "low-relevance" | "model-abstained" | "invalid-model-output" | "unsupported-claims";
 export interface Citation {
   label: string;
   title: string;
@@ -21,6 +21,8 @@ export interface Deps {
   chat: (messages: Message[]) => Promise<string>;
   now: () => Date;
   minRerankerScore?: number;
+  /** The signed-in user's groups from the validated token, when the index trims by group (step 37). */
+  groups?: string[];
 }
 
 export const MAX_QUESTION = 500;
@@ -39,8 +41,8 @@ export function readQuestion(body: unknown): string {
 const abstain = (reason: Reason): AnswerResponse => ({ answer: IDK, citations: [], abstained: true, reason });
 
 /**
- * The answer pipeline: retrieve, decide to abstain, prompt with evidence, validate the reply, check it against the
- * evidence, and return the answer with resolved citations. Every failed check is an abstention with a reason.
+ * The answer pipeline: retrieve, re-check governance, decide to abstain, prompt with evidence, validate the reply, check
+ * every claim against the evidence it cites, and return the answer with resolved citations. Every failed check is an abstention with a reason.
  */
 export function createAnswerService(deps: Deps): (question: string) => Promise<AnswerResponse> {
   const minScore = deps.minRerankerScore ?? 2;
@@ -48,6 +50,7 @@ export function createAnswerService(deps: Deps): (question: string) => Promise<A
     const asOf = deps.now().toISOString().slice(0, 10);
     const hits = await deps.search(question, asOf);
     if (hits.length === 0) return abstain("no-results");
+    if (ungovernedHits(hits, asOf, deps.groups).length) return abstain("ungoverned-results");
     if ((hits[0].rerankerScore ?? -1) < minScore) return abstain("low-relevance");
     const { evidence } = selectEvidence(hits);
     const parsed = parseModelAnswer(await deps.chat(buildAnswerMessages(question, evidence)));
@@ -55,7 +58,8 @@ export function createAnswerService(deps: Deps): (question: string) => Promise<A
     if (parsed.value.abstained) return abstain("model-abstained");
     const labels = evidence.map((e) => e.label);
     const byLabel = Object.fromEntries(evidence.map((e) => [e.label, e.chunk]));
-    if (checkAgainstEvidence(parsed.value, labels).length || unsupportedNumbers(parsed.value, byLabel).length) return abstain("unsupported-claims");
+    if (checkAgainstEvidence(parsed.value, labels).length || unsupportedNumbers(parsed.value, byLabel).length || unsupportedClaims(parsed.value.answer, byLabel).length)
+      return abstain("unsupported-claims");
     const citations = parsed.value.citations.map((label) => {
       const e = evidence.find((x) => x.label === label)!;
       return { label, title: e.title, sourceUri: e.sourceUri };
@@ -87,7 +91,7 @@ export function azureSearch(http: Http, env: Pick<AzureEnv, "searchEndpoint" | "
       method: "POST",
       url: `${env.searchEndpoint}/indexes/${env.indexName}/docs/search?api-version=${SEARCH_API}`,
       audience: "search",
-      body: { search: question, queryType: "semantic", semanticConfiguration: "northbank-semantic", filter: withGovernance(undefined, asOf), select: "id,title,chunk,sourceUri", top: 5 },
+      body: { search: question, queryType: "semantic", semanticConfiguration: "northbank-semantic", filter: withGovernance(undefined, asOf), select: "id,title,chunk,sourceUri,status,effectiveDate,expiryDate", top: 5 },
     });
     if (response.status !== 200) throw new Error(`search failed: ${response.status} ${azureMessage(response)}`.trim());
     return (response.body.value as Record<string, unknown>[]).map((d) => ({
@@ -95,6 +99,9 @@ export function azureSearch(http: Http, env: Pick<AzureEnv, "searchEndpoint" | "
       title: String(d.title),
       chunk: String(d.chunk),
       sourceUri: String(d.sourceUri),
+      status: String(d.status),
+      effectiveDate: String(d.effectiveDate),
+      expiryDate: typeof d.expiryDate === "string" ? d.expiryDate : null,
       rerankerScore: typeof d["@search.rerankerScore"] === "number" ? (d["@search.rerankerScore"] as number) : null,
     }));
   };

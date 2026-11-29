@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Model and vendor selection",
-  "description": "Hard constraints, min-max normalised weighted scores and weight sensitivity analysis for a model or vendor choice.",
+  "description": "Hard constraints, min-max normalised weighted scores and weight sensitivity analysis for a model or vendor choice, and a per-role Northbank scorecard for chat, small and embedding models.",
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

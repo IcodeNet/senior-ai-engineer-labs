@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { anchorsOf, checkAll, checkHttp, checkLearn, extractLinks, learnMcp, proposeReplacement, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { anchorsOf, checkAll, checkHttp, checkLearn, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -64,6 +64,42 @@ test("a dead Learn page and a missing anchor fail", async () => {
   assert.equal((await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/gone" }, { mcp, fetchImpl, retry: noWait })).status, "dead");
   const missing = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits#nope" }, { mcp, fetchImpl, retry: noWait });
   assert.equal(missing.status, "anchor-missing");
+});
+
+test("a 429 HEAD on a Learn page is retried after its Retry-After, and the 301 it then answers is a move", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/old": PAGE });
+  const heads = [];
+  const fetchImpl = async () => {
+    heads.push("HEAD");
+    return heads.length === 1 ? response(429, { headers: { "retry-after": "7" } }) : response(301, { headers: { location: "/en-us/azure/search/new" } });
+  };
+  const waits = [];
+  const retry = (fn) => withRetry(fn, { attempts: 3, baseMs: 100, wait: async (ms) => waits.push(ms) });
+  const r = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/old" }, { mcp, fetchImpl, retry });
+  assert.deepEqual([r.status, r.canonical, heads.length, waits], ["redirect", "https://learn.microsoft.com/en-us/azure/search/new", 2, [7000]]);
+});
+
+test("a Learn HEAD that keeps failing with 5xx, or cannot connect, is unverified, never ok", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/limits": PAGE });
+  let heads = 0;
+  const busy = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits" }, { mcp, fetchImpl: async () => (heads++, response(503)), retry: noWait });
+  assert.deepEqual([busy.status, busy.canonical, heads], ["unverified", null, 3]);
+  assert.match(busy.detail, /HTTP 503/);
+  const offline = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits" }, { mcp, fetchImpl: async () => { throw new Error("ECONNRESET"); }, retry: noWait });
+  assert.equal(offline.status, "unverified");
+  const refused = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits" }, { mcp, fetchImpl: async () => response(403), retry: noWait });
+  assert.equal(refused.status, "unverified");
+  // A missing anchor is still reported: the page text is known even when the HEAD is not.
+  const anchor = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits#nope" }, { mcp, fetchImpl: async () => response(503), retry: noWait });
+  assert.equal(anchor.status, "anchor-missing");
+});
+
+test("Retry-After is read as seconds or an HTTP date, capped at one minute", () => {
+  assert.equal(retryAfterMs("3"), 3000);
+  assert.equal(retryAfterMs(new Date(10_000).toUTCString(), 4_000), 6000);
+  assert.equal(retryAfterMs("3600"), 60_000);
+  assert.equal(retryAfterMs(null), null);
+  assert.equal(retryAfterMs("soon"), null);
 });
 
 test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead, aka.ms redirects are expected", async () => {

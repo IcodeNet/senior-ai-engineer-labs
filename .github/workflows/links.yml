@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Link checker unit tests (mocked MCP and HTTP)
@@ -37,20 +37,24 @@ jobs:
           if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
           grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
       - name: Links in changed files
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          files=$(git diff --name-only --diff-filter=AMR "origin/${{ github.base_ref }}...HEAD" -- '*.md' | paste -sd, -)
+          files=$(git diff --name-only --diff-filter=AMR "origin/$BASE_REF...HEAD" -- '*.md' | paste -sd, -)
           echo "Changed markdown: ${files:-none}"
           if [ -z "$files" ]; then echo "No changed markdown files."; exit 0; fi
           node scripts/check-links.mjs --files "$files" --report links-changed.json
       - name: Full sweep when the checker itself changes (informational)
         if: always()
         continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- scripts/check-links.mjs scripts/link-allowlist.json .github/workflows/links.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- scripts/check-links.mjs scripts/link-allowlist.json .github/workflows/links.yml; then
             echo "The checker is unchanged; the nightly sweep covers every link."; exit 0
           fi
           node scripts/check-links.mjs --report links-full.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: link-report
@@ -65,9 +69,10 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      actions: write # dispatch CI on the sweep's PR
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Canary - a missing Learn page and a missing anchor are reported
@@ -80,11 +85,14 @@ jobs:
       - name: Check every link
         id: check
         continue-on-error: true
+        env:
+          EVENT: ${{ github.event_name }}
+          FIX: ${{ inputs.fix }}
         run: |
           fix=""
-          if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.fix }}" = true ]; then fix="--fix"; fi
+          if [ "$EVENT" = schedule ] || [ "$FIX" = true ]; then fix="--fix"; fi
           node scripts/check-links.mjs $fix --report links-report.json | tee links-summary.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: link-report
@@ -95,9 +103,12 @@ jobs:
         if: always() && hashFiles('links-report.json') != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           if git diff --quiet; then echo "No link rewrites."; exit 0; fi
-          branch="links/sweep-$(date -u +%Y%m%d)"
+          branch="links/sweep-$(date -u +%Y%m%d)-$RUN_ID-$RUN_ATTEMPT"
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
@@ -108,7 +119,10 @@ jobs:
             const rows = [...r.fixes.map((f) => `- moved: ${f.from} → ${f.to} (${f.file})`), ...r.proposals.filter((p) => p.to).map((p) => `- dead, replaced: ${p.from} → ${p.to} ("${p.title}", ${p.file}:${p.line})`)];
             console.log("The nightly link sweep found these links and rewrote them. Review each replacement before merging; nothing merges automatically.\n\n" + rows.join("\n"));
           ')
-          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" --title "Links: moved and replaced pages ($(date -u +%Y-%m-%d))" --body "$body"
+          gh pr create --base "$BASE" --head "$branch" --title "Links: moved and replaced pages ($(date -u +%Y-%m-%d))" --body "$body"
+          # A push with the workflow token starts no pull_request run; a workflow_dispatch does, and its checks
+          # land on the branch's head commit, so they show on the PR.
+          gh workflow run ci.yml --ref "$branch"
       - name: Open an issue for dead links with no confident replacement
         if: always() && hashFiles('links-report.json') != ''
         env:

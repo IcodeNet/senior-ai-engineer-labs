@@ -67,7 +67,31 @@ export function extractLinks(markdown, file = "") {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Retry `fn` on thrown errors: `attempts` tries with exponential backoff from `baseMs`. */
+/** The longest Retry-After the checker waits for, in milliseconds. */
+export const MAX_RETRY_AFTER_MS = 60_000;
+
+/** Milliseconds a Retry-After header asks for (seconds or an HTTP date), or null. */
+export function retryAfterMs(value, now = Date.now()) {
+  if (value == null || value === "") return null;
+  const ms = /^\d+$/.test(String(value).trim()) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS) : null;
+}
+
+/** An error for a 429 or 5xx response, carrying the server's Retry-After for `withRetry`. */
+export function httpError(r) {
+  return Object.assign(new Error("HTTP " + r.status), { status: r.status, retryAfterMs: retryAfterMs(r.headers?.get?.("retry-after")) });
+}
+
+/** A 429 or 5xx response throws (so `withRetry` retries it); any other response is returned. */
+export function throwIfTransient(r) {
+  if (r.status === 429 || r.status >= 500) throw httpError(r);
+  return r;
+}
+
+/**
+ * Retry `fn` on thrown errors: `attempts` tries with exponential backoff from `baseMs`, or the error's
+ * `retryAfterMs` (from a Retry-After header) when that is longer.
+ */
 export async function withRetry(fn, { attempts = 3, baseMs = 500, wait = sleep } = {}) {
   let last;
   for (let i = 0; i < attempts; i++) {
@@ -75,7 +99,7 @@ export async function withRetry(fn, { attempts = 3, baseMs = 500, wait = sleep }
       return await fn(i);
     } catch (e) {
       last = e;
-      if (i < attempts - 1) await wait(baseMs * 2 ** i);
+      if (i < attempts - 1) await wait(Math.max(baseMs * 2 ** i, e?.retryAfterMs ?? 0));
     }
   }
   throw last;
@@ -157,7 +181,8 @@ export function learnMcp({ endpoint = MCP_ENDPOINT, fetchImpl = fetch } = {}) {
 
 /**
  * One Learn link: exists (microsoft_docs_fetch), not moved (HEAD without following redirects, locale changes ignored),
- * and its #anchor is a heading of the page.
+ * and its #anchor is a heading of the page. A 429 or 5xx HEAD is retried (honouring Retry-After); a HEAD that still
+ * fails, or answers with anything but 2xx or 3xx, leaves the move unchecked: the link is `unverified`, never `ok`.
  */
 export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRetry } = {}) {
   const url = new URL(link.url);
@@ -166,13 +191,21 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
   const page = await retry(() => mcp.call("microsoft_docs_fetch", { url: url.toString() }));
   if (!page.trim() || (page.length < 400 && NOT_FOUND.test(page))) return { ...link, status: "dead", detail: page.trim().slice(0, 160) };
   let canonical = null;
-  const head = await retry(() => fetchImpl(url.toString(), { method: "HEAD", redirect: "manual" })).catch(() => null);
+  let unverified = null;
+  let head = null;
+  try {
+    head = await retry(async () => throwIfTransient(await fetchImpl(url.toString(), { method: "HEAD", redirect: "manual" })));
+    if (head.status < 200 || head.status >= 400) unverified = "HEAD answered HTTP " + head.status;
+  } catch (e) {
+    unverified = "HEAD failed (" + e.message + ")";
+  }
   const location = head && head.status >= 300 && head.status < 400 ? head.headers.get("location") : null;
   if (location) {
     const target = new URL(location, url).toString();
     if (!samePage(target, url.toString())) canonical = target.replace(/\?.*$/, "") + (anchor ? "#" + anchor : "");
   }
   if (anchor && !anchorsOf(page).has(anchor)) return { ...link, status: "anchor-missing", canonical, detail: "#" + anchor + " is not a heading of the page" };
+  if (unverified) return { ...link, status: "unverified", canonical: null, detail: unverified + "; the page exists, a move is not checked" };
   return { ...link, status: canonical ? "redirect" : "ok", canonical };
 }
 
@@ -181,8 +214,7 @@ export async function checkHttp(link, { fetchImpl = fetch, retry = withRetry } =
   const attempt = async () => {
     let r = await fetchImpl(link.url, { method: "HEAD", redirect: "follow" });
     if ([403, 405, 501].includes(r.status)) r = await fetchImpl(link.url, { method: "GET", redirect: "follow" });
-    if (r.status >= 500 || r.status === 429) throw new Error("HTTP " + r.status);
-    return r;
+    return throwIfTransient(r);
   };
   try {
     const r = await retry(attempt);

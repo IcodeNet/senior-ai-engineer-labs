@@ -1,4 +1,4 @@
-# Embeddings and similarity: cosine, dot product and normalisation
+# Embeddings and similarity
 
 ## Concept
 

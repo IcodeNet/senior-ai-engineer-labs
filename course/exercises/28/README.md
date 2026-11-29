@@ -1,4 +1,4 @@
-# Integrated vectorization: chunk and embed in the service
+# Integrated vectorization
 
 > **Cost notice.** The live test runs an indexer that calls the Azure OpenAI embedding deployment for about ten chunks, and queries the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without Azure it is skipped and the offline tests still check your code. When you finish, shut down and verify (end of this lesson).
 

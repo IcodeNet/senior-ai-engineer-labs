@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Costs, setup and shutdown before anything is created",
+  "title": "Costs, setup and shutdown",
   "description": "Estimate what the paid steps cost, decide what the cost banner shows, and prove only a full verify can clear it.",
   "runtime": "node",
   "entry": "index.ts",

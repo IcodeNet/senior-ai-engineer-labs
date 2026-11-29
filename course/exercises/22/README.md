@@ -1,4 +1,4 @@
-# Knowledge store: projections of the enrichment tree
+# Knowledge store
 
 > **No Azure in this step.** The knowledge store is taught as theory with an offline model. Nothing here creates or writes Azure resources.
 

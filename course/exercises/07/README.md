@@ -1,4 +1,4 @@
-# BM25 ranking, by hand and in code
+# BM25 ranking
 
 ## Concept
 

@@ -81,10 +81,3 @@ Implement in `index.ts` (offline):
 ## Recap and next
 
 You can compute and choose a similarity metric, explain why normalised vectors make cosine and dot product equivalent, and enforce the rule that query and index share a model and dimensions. **Next:** step 4.3 (Vector fields, HNSW and profiles) puts vectors in the index: vector fields, HNSW parameters and profiles, and a live load of real embeddings.
-
-## Further reading
-
-- [Relevance in vector search (similarity metrics)](https://learn.microsoft.com/en-us/azure/search/vector-search-ranking)
-- [Generate embeddings with Azure OpenAI](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/embeddings)
-- [Generate embeddings for search queries and documents](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-generate-embeddings)
-- [Migrate embedding models](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models)

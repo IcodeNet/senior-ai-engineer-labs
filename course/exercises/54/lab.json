@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Rendering answers and citations safely",
+  "description": "Render answers as text with accessible citation links, and allow-list source URLs so nothing hostile or foreign becomes a link; tested with testing-library in jsdom.",
+  "runtime": "node",
+  "entry": "index.tsx",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

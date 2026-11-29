@@ -92,9 +92,3 @@ The tests check the rules that Microsoft Learn documents: the k = 60 constant, s
 ## Recap and next
 
 You implemented RRF yourself and can explain Azure's hybrid scores, the role of the k = 60 constant, and what vector weights change. **Next:** step 5.3 (Semantic ranker: reranking, captions and answers) adds the semantic ranker, a second stage that reranks the fused top 50 and returns captions and answers.
-
-## Further reading
-
-- [Relevance scoring in hybrid search using Reciprocal Rank Fusion (RRF)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)
-- [Create a hybrid query (patterns, maxTextRecallSize, troubleshooting)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
-- [Create a vector query: vector weighting](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query)

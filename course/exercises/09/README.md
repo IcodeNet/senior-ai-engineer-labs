@@ -15,7 +15,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 ### 1.2 · Analyzers and the inverted index
 
 - **The problem.** "Search didn't find it" is almost always an analysis problem: the query term and the indexed term weren't the same string, and without the pipeline in your head you guess.
-- **Our approach.** A tokenizer, lower-case and stopword filters, the same analyzer at indexing and query time, an inverted index with term frequencies and positions, and `any` and `all` as union and intersection over postings.
+- **Our approach.** A tokenizer, lower-case and stopword filters (the stopword filter is the course's own choice: Azure's standard analyzer removes no stopwords by default, because its stopword list is empty), the same analyzer at indexing and query time, an inverted index with term frequencies and positions, and `any` and `all` as union and intersection over postings.
 - **In production?** You don't build the index; the service does. You choose the analyzer per field (`standard.lucene` by default, a Microsoft language analyzer such as `en.microsoft` for English content, or a custom one) and check its output with the Analyze Text API before you commit. Decide early: you can only assign an analyzer when the field is created, so changing it means rebuilding the index, or adding a new field with the new analyzer and switching queries to it.
 
 ### 1.3 · BM25 ranking

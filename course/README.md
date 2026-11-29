@@ -35,7 +35,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 
 | Steps | Module | Status | You build |
 |---|---|---|---|
-| 0.1–0.2 | **0 · Welcome** | authored | Course readiness check; cost estimate, cost-banner and verify-to-clear rules |
+| 0.1–0.3 | **0 · Welcome** | authored | Course readiness check; cost estimate, cost-banner and verify-to-clear rules; a module recap with production notes |
 | 1.1–1.4 | **1 · Search foundations** | authored | Governed naive retrieval under a token budget; tokenizer, analyzer and inverted index; BM25 checked against a hand-worked example; a module recap with production notes |
 | 2.1–2.3 | **2 · Index design** | authored | Index-definition validator (attributes, types, vectors, names); the Northbank schema, document keys and governance review; query-parser choice and OData governance filters with schema checking |
 | 3.1–3.8 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify; a module recap with production notes |
@@ -185,7 +185,7 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 1, 3, 4, 5, 6, 7 and 8 have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 3, 4, 5, 6, 7 and 8 have one; recaps for the other modules are planned.
 
 ````markdown
 ```question

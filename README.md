@@ -25,7 +25,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 
 | Module | Steps | Status |
 |---|---|---|
-| 0 · Welcome: what you'll build, how this course works, costs and shutdown before anything is created | 0.1–0.2 | authored |
+| 0 · Welcome: what you'll build, how this course works, costs and shutdown before anything is created, module recap | 0.1–0.3 | authored |
 | 1 · Search foundations: why retrieval, analyzers and the inverted index, BM25, module recap | 1.1–1.4 | authored |
 | 2 · Index design: field attributes, the Northbank schema, query syntax and OData filters | 2.1–2.3 | authored |
 | 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries, module recap | 3.1–3.8 | authored |

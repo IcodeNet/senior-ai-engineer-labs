@@ -105,13 +105,4 @@ Optional and free: run `npm run azure:prices` to see live list prices for the co
 
 ## Recap and next
 
-You can estimate what the paid steps cost, you know that only deletion stops the hourly charge, that budgets do not cap spending, and that the banner clears only after a clean verify of the right subscription. **Next:** Module 1 starts the search foundations: why an AI system needs retrieval at all.
-
-## Further reading
-
-- [Plan and manage costs of an Azure AI Search service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs)
-- [Choose a pricing model and service tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
-- [Try Azure AI Search for free](https://learn.microsoft.com/en-us/azure/search/search-try-for-free)
-- [Service limits in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
-- [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
-- Step 3.1 (real Azure set-up), in this course
+You can estimate what the paid steps cost, you know that only deletion stops the hourly charge, that budgets do not cap spending, and that the banner clears only after a clean verify of the right subscription. **Next:** step 0.3 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 1 starts the search foundations: why an AI system needs retrieval at all.

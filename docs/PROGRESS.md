@@ -29,7 +29,8 @@ Build an objective-driven, production-minded AI engineering learning platform an
 | 87–94 | Advanced A3 · Architecture and interview drills | authored, CI verified | same run |
 | 42–45 | Module 7 · Evaluation: Precision@k, Recall@k, MRR, NDCG; a leakage-free labelled set; groundedness, relevance, citation fidelity and an LLM-judge harness with bootstrap intervals; a CI quality gate (all offline) | authored, on `main` | `main` at `e17355d` (PR #32) |
 | 47–50 | Module 8 · Grounded answers (RAG API): evidence prompt with citations, abstention, zod versus truth, the TypeScript answer API (live) | authored on `feat/module-8-rag-api`, verified offline locally; CI and independent review pending; **live run on a real subscription not verified** | PR on `feat/module-8-rag-api` |
-| 53–66 | Modules 9–11 (React FAQ app, agent, operate) | planned | – |
+| 53–55 | Module 9 · React FAQ app: NDJSON streaming of checked answers, safe citations, the accessible FAQ screen with component tests and an offline preview | authored on `feat/module-9-react-faq` (stacked on `feat/module-8-rag-api`), verified offline locally; CI and independent review pending | PR on `feat/module-9-react-faq` |
+| 57–66 | Modules 10–11 (agent, operate) | planned | – |
 
 The CI `course` job sets up the pinned engine, typechecks every exercise, tests the Azure lifecycle logic offline, compiles the Bicep template (nothing deployed), validates the course, runs every starter (must fail) and solution (must pass) and the learner journey through the engine, and drives the workshop UI in Chromium. Agent Factory Review on the same commit: https://github.com/IcodeNet/senior-ai-engineer-labs/actions/runs/46156134415.
 
@@ -47,7 +48,7 @@ Deterministic, report-only rules run on every pull request and push to `main`: c
 None provisioned by agents.
 
 ## Next actions
-1. Modules 9–11, TypeScript track first; then the .NET and FastAPI tracks.
+1. Modules 10–11, TypeScript track first; then the .NET and FastAPI tracks.
 2. Pin an engine commit with interactive check questions once it is on Icode-workshop `main`.
 3. Run and record the first live Modules 3–5 cycle (owner, approval-gated).
 4. Measure the review factory's precision on real changes before letting any rule block a build.

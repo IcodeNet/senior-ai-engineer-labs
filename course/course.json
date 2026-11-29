@@ -302,6 +302,33 @@
       ]
     },
     {
+      "id": "module-09-react-faq",
+      "title": "Module 9 · React FAQ app",
+      "exercises": [
+        {
+          "id": "streaming",
+          "title": "Streaming a checked answer",
+          "steps": [
+            "53"
+          ]
+        },
+        {
+          "id": "safe-citations",
+          "title": "Rendering answers and citations safely",
+          "steps": [
+            "54"
+          ]
+        },
+        {
+          "id": "faq-screen",
+          "title": "The FAQ screen: states and accessibility",
+          "steps": [
+            "55"
+          ]
+        }
+      ]
+    },
+    {
       "id": "advanced-a1-agents-mcp",
       "title": "Advanced A1 · Agent engineering and MCP (local)",
       "exercises": [

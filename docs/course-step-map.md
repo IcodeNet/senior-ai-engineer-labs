@@ -17,7 +17,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
-| 53–56 | Module 9 · React FAQ app | planned |
+| 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
 | 57–62 | Module 10 · Agent | planned |
 | 63–66 | Module 11 · Operate and finish | planned |
 | 67–70 | spare (foundation growth) | – |
@@ -75,6 +75,14 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 49 | Zod validates structure, not truth: a strict schema, structured outputs, citation and number checks | none |
 | 50 | The TypeScript answer API: injected search and chat, fail-closed checks, the HTTP contract, keyless Azure adapters | load, two questions through search and chat |
 
+## Module 9
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 53 | Streaming the checked answer as NDJSON; parsing across chunks; the UI state machine; friendly errors | none |
+| 54 | Safe rendering: text not HTML, accessible citation links, allow-listed source URLs (component tests) | none |
+| 55 | The FAQ screen: loading, streaming, answered, I don't know and error states, live regions and focus; offline preview | none |
+
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Module 7 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Modules 7 and 9 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

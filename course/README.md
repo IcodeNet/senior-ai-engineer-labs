@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2, Module 7 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 and 8 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38 and 50), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, Modules 7 and 9 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 and 8 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38 and 50), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -44,7 +44,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 36–39 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
 | 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
 | 47–50 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
-| 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
+| 53–55 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
 | 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
 | 63–66 | 11 · Operate and finish | planned | Tiers and capacity, shutdown and verify, capstone |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
@@ -120,6 +120,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 47–50, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 49's schema starts as a TODO); every solution passes (8–10 tests per step). Step 50 has a **live test** that runs only when `.azure/env.json` exists.
 - **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (lesson 23).
 - **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 37 and 82–85 cover as patterns.
+
+## Module 9 — the React FAQ app (local, free; steps 53–55)
+
+**Objective:** put the grounded answer API in front of customers: stream progress and the checked answer, render answers and sources safely, and handle every state, including "I don't know", accessibly.
+
+- **Prerequisites and setup:** Module 8. `npm run setup` installs the React and test dependencies, pinned exactly in `package.json`: `react` and `react-dom` 19.3.1 (with their types), `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2 and `jsdom` 28.1.0 for component tests.
+- **Run and test:** open steps 53–55, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (6–11 tests per step). Step 55's **Preview** shows the FAQ screen on an offline fake answer service.
+- **Cost:** £0. No cloud resources or network calls: the answer service is a fake `fetch` that streams canned, checked answers. Nothing to clean up.
+- **Limitations:** the component tests check structure (labels, roles, live regions, focus), not a real screen-reader experience; the preview uses the fake service, and wiring the screen to a running step 50 API is left to your own app.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

@@ -14,8 +14,10 @@ const search = (query: string) =>
     .map((r) => r.id);
 
 describe("a follow-up question resolves from history", () => {
-  test("a pronoun follow-up gets the topic of the last user turn; retrieval then finds the right answer", () => {
+  test("a pronoun follow-up gets the topic of the most recent user turn, not an older one; retrieval then finds it", () => {
     const turns = [
+      { role: "user" as const, content: "What are your overdraft fees?" },
+      { role: "assistant" as const, content: "There is no fee for an unarranged overdraft [S1]." },
       { role: "user" as const, content: "Tell me about sending money abroad" },
       { role: "assistant" as const, content: "Euro payments to SEPA countries are free [S1]." },
     ];
@@ -23,7 +25,10 @@ describe("a follow-up question resolves from history", () => {
     assert.deepEqual(search(followUp), [], "on its own, the follow-up retrieves nothing");
     const query = standaloneQuery(followUp, turns);
     assert.equal(query, "What does it cost in dollars? (tell about sending money abroad)");
+    assert.ok(!query.includes("overdraft"), "the older user turn is not used");
     assert.equal(search(query)[0], "international-payments");
+    const earlier = standaloneQuery(followUp, turns.slice(0, 2));
+    assert.equal(search(earlier)[0], "overdraft-fees", "with only the first exchange, the same follow-up is about overdrafts");
   });
 
   test("a self-contained question, or one with no earlier user turn, is unchanged", () => {
@@ -74,6 +79,20 @@ describe("the token budget trims the oldest turns", () => {
     assert.equal(trimmed, 4);
     assert.deepEqual(messages.map((m) => m.content.match(/turn \d/)?.[0] ?? m.role), ["system", "turn 5", "turn 6", "user"]);
     assert.equal(messages.at(-1)!.content, "And then?");
+  });
+
+  test("with uneven turns, trimming stops at the first turn that does not fit, and the total stays within budget", () => {
+    const t = store.create("alice");
+    const sizes = [10, 10, 400, 10, 60, 10]; // turn 3 is long; turns 1 and 2 are short enough to squeeze in after it
+    sizes.forEach((n, i) => store.append(t.id, "alice", { role: i % 2 ? "assistant" : "user", content: `turn ${i + 1} ${"x".repeat(n)}` }));
+    const thread = store.get(t.id, "alice");
+    const cost = (i: number) => estimateTokens(`<memory kind="turn">\n${thread.turns[i].content}\n</memory>`);
+    const fixed = estimateTokens(`${SYSTEM}\n${MEMORY_RULE}`) + estimateTokens("And then?");
+    const budget = fixed + cost(5) + cost(4) + cost(3) + cost(1); // room for one more short turn, never for turn 3
+    const { messages, trimmed } = buildContext({ system: SYSTEM, thread, question: "And then?", budget });
+    assert.deepEqual(messages.map((m) => m.content.match(/turn \d/)?.[0] ?? m.role), ["system", "turn 4", "turn 5", "turn 6", "user"]);
+    assert.equal(trimmed, 3, "skipping turn 3 and keeping turn 2 would break the conversation's order");
+    assert.ok(messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget, "system, memory and question together fit the budget");
   });
 
   test("a large budget keeps everything; a budget below the fixed part is an error", () => {

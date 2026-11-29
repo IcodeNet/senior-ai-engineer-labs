@@ -59,7 +59,7 @@ explanation: >-
 - [Text Split skill (pages, overlap, units)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-textsplit)
 - [Azure OpenAI Embedding skill (input limits)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)
 - [Relevance in vector search (similarity metrics)](https://learn.microsoft.com/en-us/azure/search/vector-search-ranking)
-- [Understand embeddings in Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/understand-embeddings)
+- [Generate embeddings with Azure OpenAI](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/embeddings)
 - [Generate embeddings for search queries and documents](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-generate-embeddings)
 - [Migrate embedding models](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models)
 - [Create a vector index (algorithms, profiles, HNSW parameters)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index)

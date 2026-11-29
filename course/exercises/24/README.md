@@ -92,7 +92,7 @@ explanation: >-
 
 **Indexers, skills and the knowledge store (3.4–3.6)**
 - [Index data from Azure Blob Storage](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-storage)
-- [Index JSON blobs and files (parsing modes)](https://learn.microsoft.com/en-us/azure/search/search-howto-index-json-blobs)
+- [Index JSON blobs and files (parsing modes)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-json)
 - [Indexing blobs to produce multiple search documents (keys)](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-azure-blob-one-to-many)
 - [Connect to Azure Storage using a managed identity (roles per task)](https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage)
 - [Put Blob (REST)](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) and [Authorize with Microsoft Entra ID](https://learn.microsoft.com/en-us/rest/api/storageservices/authorize-with-azure-active-directory)

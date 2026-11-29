@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 and 8 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38 and 50), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38, 50 and 59), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -45,7 +45,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
 | 47–50 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
 | 53–55 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
-| 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
+| 57–59 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live) |
 | 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
@@ -129,6 +129,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 53–55, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (6–11 tests per step). Step 55's **Preview** shows the FAQ screen on an offline fake answer service.
 - **Cost:** £0. No cloud resources or network calls: the answer service is a fake `fetch` that streams canned, checked answers. Nothing to clean up.
 - **Limitations:** the component tests check structure (labels, roles, live regions, focus), not a real screen-reader experience; the preview uses the fake service, and wiring the screen to a running step 50 API is left to your own app.
+
+## Module 10 — agent (steps 57–59)
+
+**Objective:** decide when an agent is the right design, build Northbank search as an MCP tool that is governed and trimmed on the server with one authorized and audited action, and use a Foundry IQ knowledge base with per-user authorization.
+
+- **Prerequisites:** Module 6 (the governed and trimmed query builder, and retrieved text as data). The live test of step 59 needs `.azure/env.json` from **Set up Azure** and the live tests of steps 18, 32 and 36 (index, semantic configuration and documents).
+- **Run and test:** open steps 57–59, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (9–14 tests per step). Step 58 runs a real MCP client and server from `@modelcontextprotocol/sdk` over the in-memory transport. Step 59 has one **live test** that runs only when `.azure/env.json` exists.
+- **Cost:** offline, £0. Step 59's live test creates a knowledge source and a model-free knowledge base on the course service, makes one retrieve call (semantic ranker on the free plan) and deletes both; the service bills by the hour until shutdown and verify (step 65).
+- **Limitations:** the MCP server's search backend is a fake in the tests; approvals are an in-memory list standing in for the application's own approval UI; the knowledge base MCP endpoint uses the stable `2026-04-01` API, which returns extractive grounding only; per-user permission filtering is modelled, and the course index has no permission fields.
 
 ## Module 11 — operate and finish (steps 63–65)
 

@@ -1,0 +1,111 @@
+# 59 · Foundry IQ knowledge bases and agentic retrieval
+
+*Module 10 · Agent · step 3 of 3 · Track: TypeScript*
+
+> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 65).
+
+## Concept
+
+Step 58 built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search) offers a managed version. A **knowledge source** points at searchable content, such as the Northbank index. A **knowledge base** combines one or more sources and runs **agentic retrieval**: optional query planning, parallel subqueries, semantic ranking and either extractive grounding data or a synthesized answer. Each knowledge base is also an MCP server with one tool, `knowledge_base_retrieve`.
+
+```text
+ knowledge source "northbank-ks" ──► index northbank-faq-v1 (semantic config, readable citation fields)
+            ▲
+ knowledge base "northbank-kb" (effort: minimal · output: extractiveData · no model)
+            │
+            ├── POST /knowledgebases('northbank-kb')/retrieve?api-version=2026-10-01
+            │       intents · filterAddOn (governance, server clock) · limits
+            │       headers: Authorization (service) · x-ms-query-source-authorization (the user)
+            │
+            └── MCP: /knowledgebases/northbank-kb/mcp?api-version=2026-04-01  (tool: knowledge_base_retrieve)
+                    → response (grounding chunks) · references · activity
+```
+
+Why a senior engineer cares: a managed retrieval layer removes orchestration code, but it doesn't remove your responsibilities. Governance, per-user permissions and treating results as data still have to be wired in correctly.
+
+## Theory
+
+Checked on Microsoft Learn on 2026-11-29. Features marked *(preview)* are under the preview terms and can change.
+
+**Knowledge sources** are reusable, top-level objects. A search index source names the index, a semantic configuration and `sourceDataFields`, the fields that citations carry. List readable fields only, never vectors.
+
+**Knowledge bases** list their sources by name only. Stored source settings belong on the source, and per-request options belong on the retrieve call. Two settings shape behaviour:
+- **Retrieval reasoning effort.** `minimal` skips model-based planning, searches every candidate source and needs no model. It accepts `intents` and rejects `messages`. `low` runs one pass of model planning and source selection. `medium` adds deeper retrieval and decides whether a follow-up iteration is needed. Both need a model on the knowledge base. *(preview)* `auto` exists only in preview API versions.
+- **Output mode.** `extractiveData` returns the most relevant chunks as a JSON-encoded string for your own model to ground on. `answerSynthesis` returns a model-written answer with `[ref_id:n]` citations, and it needs a model. For an agent that reasons over evidence, Microsoft's tutorial uses extractive output and minimal effort.
+
+**The retrieve action** (stable `2026-10-01`) takes the query, the effort, the output mode and limits. `maxRuntimeInSeconds` is 10–600, `maxOutputSizeInTokens` is at least 5,000, and `maxOutputDocuments` is 1–200. It also takes `knowledgeSourceParams` per source. `filterAddOn` is combined with any stored base filter using AND, so it can only narrow. That is where the server puts the Northbank governance filter, built from its own clock. A `200` is complete. A `206` is partial, and the `activity` array records which source failed. A `502` means every retrieval failed, or a `failOnError` source failed. A document too large for the token budget can be dropped with only a warning, so chunk large documents.
+
+**Per-user permissions.** The service call is authorized with the application's identity (Search Index Data Reader). The end user's delegated token for `https://search.azure.com/.default` travels separately in `x-ms-query-source-authorization`, so permission-enabled sources return only what that user may see. Permission filtering is generally available in `2026-10-01` for SharePoint ACLs, ADLS Gen2 ACLs and RBAC, Blob container RBAC and push ACL ingestion; Microsoft Purview sensitivity labels are *(preview)*. Microsoft Learn's pages describe what happens to a permission-enabled source without the header in different ways, so don't depend on the default. The application refuses to retrieve from a protected source without the user's token.
+
+**The MCP endpoint.** Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. On the stable `2026-04-01` API it always runs minimal, extractive retrieval and returns grounding data. *(preview)* `2026-11-01-preview` can return synthesized answers and expose named retrieval tools. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 39's rules apply to it.
+
+**Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
+
+## Check questions
+
+```question
+prompt: Which combination needs no model on the knowledge base?
+options:
+  - low effort with extractiveData
+  - minimal effort with extractiveData
+  - minimal effort with answerSynthesis
+  - medium effort with answerSynthesis
+answer: minimal effort with extractiveData
+explanation: >-
+  Minimal skips model planning and extractive output returns chunks, so no model is involved. Planning (low, medium)
+  and answer synthesis each need one.
+```
+
+```question
+prompt: Where does the Northbank governance filter go on a retrieve call, and why there?
+answer: In knowledgeSourceParams.filterAddOn, built on the server from its own clock. It is combined with any stored base filter using AND, so it can only narrow results, and the agent never writes it.
+explanation: >-
+  Governance stays a server-side property, exactly as in Module 6, even when retrieval is managed.
+source: handoff
+```
+
+```question
+prompt: What is x-ms-query-source-authorization for, and what does the application do when it's missing for a protected source?
+answer: It carries the end user's delegated token, so permission-enabled sources return only what that user may see. The service's own token authorizes the call itself. Without the user's token, the application refuses to retrieve instead of relying on a default.
+explanation: >-
+  Two identities, two headers: the application is allowed to call; the user decides what is visible.
+source: handoff
+```
+
+```question
+prompt: A retrieve call returns 206. What do you do with the result?
+answer: Treat it as partial. Use the successful results if the product allows it, record which source failed from the activity array, and don't present the answer as complete.
+explanation: >-
+  Set failOnError on a source that must succeed; then its failure turns the response into a 502 instead.
+```
+
+```question
+prompt: Why allow only knowledge_base_retrieve in the agent's MCP tool definition?
+answer: Least privilege. The agent needs retrieval only, and restricting allowed tools keeps it from calling anything else the endpoint might expose.
+explanation: >-
+  Approval settings, monitoring and the data-not-instructions rule still apply to what the tool returns.
+```
+
+## Hands-on
+
+`northbank.ts` holds the schema and the governance filter, and `azure.ts` is the live-step helper. Implement in `index.ts`:
+
+- `knowledgeSource(name, index, semanticConfiguration, fields)`: a search index source that refuses vector fields in citations.
+- `knowledgeBase(name, sources, options)`: name-only membership; a model required for planning or synthesis; preview-only effort refused.
+- `retrieveRequest(kb, input, now)`: the stable retrieve call, with intents for minimal and messages otherwise, bounded limits, governance in `filterAddOn`, and the user's token in its own header. Refuse a protected source without it.
+- `mcpTool(endpoint, kb)`: the MCP tool entry, with only `knowledge_base_retrieve` allowed and the user's token as a per-request placeholder, on the stable API.
+- `parseRetrieve(status, body)`: extractive chunks and references as data; `206` as partial with the activity's warnings; failures and malformed output as errors.
+
+The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 18, 32 and 36 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 65).
+
+## Recap and next
+
+You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. That completes Module 10. **Next:** Module 11 sizes, monitors and shuts down the service, starting with capacity and cost in step 63.
+
+## Further reading
+
+- [Tutorial: an end-to-end agentic retrieval solution](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-pipeline)
+- [Query a knowledge base: retrieve action and MCP endpoint](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve)
+- [Create a knowledge base](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base)
+- [Create a search index knowledge source](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-search-index)
+- [Set the retrieval reasoning effort](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort)

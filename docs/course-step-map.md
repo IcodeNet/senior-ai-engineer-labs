@@ -18,7 +18,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
-| 57–62 | Module 10 · Agent | planned |
+| 57–62 | Module 10 · Agent | 57–59 authored (60–62 spare) |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored |
@@ -83,6 +83,14 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 54 | Safe rendering: text not HTML, accessible citation links, allow-listed source URLs (component tests) | none |
 | 55 | The FAQ screen: loading, streaming, answered, I don't know and error states, live regions and focus; offline preview | none |
 
+## Module 10
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 57 | RAG, workflows and agents; tools, actions, authorization, confirmation, approval and audit; when an agent is the wrong choice | none |
+| 58 | A Northbank MCP server: strict tool schemas, governed and trimmed `search_faq` from the session, an authorized and audited action, injection-safe results | none |
+| 59 | Knowledge sources and knowledge bases, reasoning effort and output mode, the retrieve action, `x-ms-query-source-authorization`, the `knowledge_base_retrieve` MCP tool | create a knowledge source and base, retrieve, delete |
+
 ## Module 11
 
 | Step | Teaches | Live Azure |
@@ -93,4 +101,4 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Modules 7, 9 and 11 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6, 8 and 10 and the offline Modules 7, 9 and 11 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

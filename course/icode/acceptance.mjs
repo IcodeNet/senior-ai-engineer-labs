@@ -36,6 +36,7 @@ async function authoredHashes() {
 }
 const before = await authoredHashes();
 
+const courseFile = JSON.parse(await readFile(join(root, "course.json"), "utf8"));
 const results = [];
 for (const step of steps) {
   const config = await labConfig(root, step.id);
@@ -48,8 +49,17 @@ for (const step of steps) {
     assert.match(readme, /^# Recap: what we learned$/m, `${step.id} recap needs the "Recap: what we learned" title`);
     assert.match(readme, /^## Further reading$/m, `${step.id} recap needs the module's Further reading`);
     assert.doesNotMatch(readme, /^## Hands-on$/m, `${step.id} recap has no hands-on`);
+    assert.match(readme, /^## What each step solved$/m, `${step.id} recap needs "## What each step solved"`);
+    for (const variant of ["problem", "solution"])
+      assert.deepEqual(await readdir(join(step.base, variant)), [manifest.entry], `${step.id} recap ${variant}/ must contain only ${manifest.entry}`);
     const notes = (variant) => readFile(join(step.base, variant, manifest.entry), "utf8");
-    assert.equal(await notes("problem"), await notes("solution"), `${step.id} recap notes are the same in problem and solution`);
+    assert.equal(await notes("problem"), await notes("solution"), `${step.id} recap notes must be the same in problem and solution`);
+    const module = courseFile.modules.find((m) => m.exercises.some((e) => e.steps.includes(step.id)));
+    const moduleSteps = module.exercises.flatMap((e) => e.steps);
+    assert.equal(moduleSteps.at(-1), step.id, `${step.id} recap must be the last step of ${module.id}`);
+    const recaps = [];
+    for (const id of moduleSteps) if (JSON.parse(await readFile(join(root, "exercises", id, "lab.json"), "utf8")).isRecap === true) recaps.push(id);
+    assert.deepEqual(recaps, [step.id], `${module.id} must have exactly one recap step`);
     console.log(`${step.id} recap: checked (no tests)`);
     continue;
   }

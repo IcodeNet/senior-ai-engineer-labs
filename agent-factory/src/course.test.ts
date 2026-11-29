@@ -229,3 +229,10 @@ it("the recap is the module's last step and holds its Further reading", () => {
   expect(rules(course({ '01': recap(), '02': step() }))).toEqual(['course-recap course/course.json']);
   expect(rules(course({ '01': withReading })), 'a module without a recap keeps per-step Further reading').toEqual([]);
 });
+
+it('recap problems are errors, not warnings', () => {
+  const findings = reviewCourse(course({ '02': recap({ 'solution/notes.md': '# Mine\n' }) }));
+  expect(findings.map(f => [f.rule, f.severity, f.message])).toEqual([
+    ['course-recap', 'error', 'notes.md must be the same in problem/ and solution/: a recap has nothing to solve.'],
+  ]);
+});

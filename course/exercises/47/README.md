@@ -58,13 +58,6 @@ explanation: >-
 ```
 
 ```question
-prompt: Why does the evidence selector stop at the first chunk that exceeds the budget instead of skipping to a smaller one?
-answer: Retrieval order is the relevance order. Skipping ahead lets a less relevant chunk displace a more relevant one just because it is shorter; stopping keeps the prompt in rank order and makes the drop visible.
-explanation: >-
-  If good chunks are being dropped, the fix is a better budget or better chunking, not reordering.
-```
-
-```question
 prompt: Why label sources [S1], [S2] in the prompt rather than asking the model to cite URLs?
 options:
   - Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
@@ -75,13 +68,6 @@ answer: Short labels are cheap to emit and easy to check against the prompt, and
 explanation: >-
   A cited label that was not in the prompt is detectable as fabricated; a hallucinated URL that looks plausible is
   much harder to catch.
-```
-
-```question
-prompt: Search returns nothing for a question. A teammate suggests sending the question to the model anyway, "so the user gets something". Why not?
-answer: With no sources, the model can only answer from its training data, which is ungoverned and may be wrong or out of date. A governed FAQ must abstain with "I don't know" and never call the model.
-explanation: >-
-  Abstaining without a model call is also cheaper and faster; step 8.2 (Empty results and "I don't know") builds it.
 ```
 
 ```question

@@ -16,12 +16,12 @@ Microsoft Learn has training, labs and credentials for the skills this course te
 | With Modules 4, 5 and 10 | [Build knowledge-enhanced AI agents with Foundry IQ](https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/) | module and exercise | about 1 hour |
 | With Modules 6–7 and A2 | [Operationalize AI responsibly with Microsoft Foundry](https://learn.microsoft.com/en-us/training/paths/operationalize-ai-responsibly/) | learning path | about 3 hours |
 | With Module 8 | [Optimize generative AI model performance with Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/optimize-generative-ai-model-performance/) and [Develop a generative AI chat app with Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/foundry-sdk/) | modules and exercises | about 2 hours |
-| With Module 10 and A1 | [Develop AI agents on Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-on-azure/) | learning path | about 6 hours |
+| With Module 10 and A1 | [Develop AI agents on Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/) | learning path | about 6 hours |
 | After Module 11 | [Study guide for Exam AI-103: Developing AI Apps and Agents on Azure](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103), then the practice assessment it links to | certification | your own pace |
 
 ### Credentials
 
-- **[Microsoft Certified: Azure AI Apps and Agents Developer Associate](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/)** (exam AI-103). This course covers its search, RAG, agent, planning and responsible AI skills. It doesn't cover the computer vision, speech, text analysis and Content Understanding skills; the learning path [Extract insights from visual data on Azure](https://learn.microsoft.com/en-us/training/paths/ai-extract-information/) is a start for the visual and Content Understanding ones.
+- **[Microsoft Certified: Azure AI Apps and Agents Developer Associate](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/)** (exam AI-103). This course covers its search, RAG, agent, planning and responsible AI skills. It doesn't cover the computer vision, speech, text analysis and Content Understanding skills; the learning path [Extract insights from visual data on Azure](https://learn.microsoft.com/en-us/training/paths/insight-visual-data/) is a start for the visual and Content Understanding ones.
 
 ### AI-103 skills and where this course teaches them
 

@@ -84,9 +84,4 @@ The component tests (testing-library in jsdom) ask real questions of the fake se
 
 ## Recap and next
 
-You can build a React FAQ screen on a streaming, grounded API: safe rendering, honest states, an abstention that reads as a result, errors that recover, and accessibility basics that tests can check. **Next:** Module 10 puts the same search behind an agent's tool, with authorized actions.
-
-## Further reading
-
-- [Content streaming in Azure OpenAI](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-streaming)
-- [Connect your app using identities (keyless)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
+You can build a React FAQ screen on a streaming, grounded API: safe rendering, honest states, an abstention that reads as a result, errors that recover, and accessibility basics that tests can check. **Next:** step 9.4 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 10 puts the same search behind an agent's tool, with authorized actions.

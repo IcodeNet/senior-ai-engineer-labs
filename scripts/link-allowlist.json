@@ -1,0 +1,1 @@
+{ "hosts": ["portal.azure.com"], "why": { "portal.azure.com": "Sign-in only: an anonymous request gets the sign-in page, not the linked view." } }

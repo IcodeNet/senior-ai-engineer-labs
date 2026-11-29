@@ -91,9 +91,3 @@ The tests attempt filter injection, OData injection through values, empty and mi
 ## Recap and next
 
 You can explain why enforcement belongs on the server, why string concatenation of filters is an injection risk, and how structured clauses, a server clock, a send gate and a hit check make the approved-only rule verifiable. **Next:** step 6.2 (Per-user security trimming) adds the second filter every query needs: what this particular user is allowed to see.
-
-## Further reading
-
-- [OData $filter syntax, including filter size limits](https://learn.microsoft.com/en-us/azure/search/search-query-odata-filter)
-- [OData search.in function](https://learn.microsoft.com/en-us/azure/search/search-query-odata-search-in-function)
-- [Security filters for trimming results](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)

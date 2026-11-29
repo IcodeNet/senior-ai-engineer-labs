@@ -95,12 +95,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can map workloads to Azure AI Search roles across the control and data planes, explain why key-reading roles are an escalation, make a service keyless with `disableLocalAuth`, use managed identities, and weigh private endpoints and their cost. **Next:** step 6.4 (Prompt injection inside retrieved text) deals with the last untrusted input: instructions hidden in the retrieved text itself.
-
-## Further reading
-
-- [Role-based access for Azure AI Search: built-in roles](https://learn.microsoft.com/en-us/azure/search/search-security-rbac)
-- [Enable or disable role-based access and API keys](https://learn.microsoft.com/en-us/azure/search/search-security-enable-roles)
-- [Connect your app using identities (keyless, DefaultAzureCredential)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
-- [Configure a managed identity for outbound connections](https://learn.microsoft.com/en-us/azure/search/search-how-to-managed-identities)
-- [Create a private endpoint for Azure AI Search](https://learn.microsoft.com/en-us/azure/search/service-create-private-endpoint)
-- [Bicep and ARM reference: searchServices (disableLocalAuth, authOptions, publicNetworkAccess)](https://learn.microsoft.com/en-us/azure/templates/microsoft.search/searchservices)

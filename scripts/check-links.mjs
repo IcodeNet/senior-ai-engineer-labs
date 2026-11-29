@@ -187,6 +187,12 @@ export function learnSection(href) {
 /** Training pages say what they are: "- Module" or "- Learning Path" under the title. */
 const trainingKind = (markdown) => (/^-\s+Learning Path\s*$/m.test(markdown) ? "paths" : /^-\s+Module\s*$/m.test(markdown) ? "modules" : null);
 
+/** The text of the heading whose anchor is `anchor`, or "". */
+export function headingFor(markdown, anchor) {
+  for (const m of markdown.matchAll(/^#{1,6}\s+(.+?)\s*$/gm)) if (slug(m[1]) === anchor) return m[1].replace(/[*_`]/g, "").trim();
+  return "";
+}
+
 /** The anchor ids GitHub-style markdown and Learn give headings: lower-case, punctuation dropped, spaces to dashes. */
 export function slug(text) {
   return text
@@ -209,14 +215,14 @@ export function anchorsOf(markdown) {
 // ---------------------------------------------------------------- Learn MCP client (streamable HTTP, JSON-RPC)
 
 /** A minimal MCP client over streamable HTTP: initialize once, then tools/call. `fetchImpl` is injectable. */
-export function learnMcp({ endpoint = MCP_ENDPOINT, fetchImpl = fetch } = {}) {
+export function learnMcp({ endpoint = MCP_ENDPOINT, fetchImpl = fetch, timeoutMs = 30_000 } = {}) {
   let session = null;
   let id = 0;
   async function post(body, { notification = false } = {}) {
     const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
     if (session) headers["mcp-session-id"] = session;
-    const response = await fetchImpl(endpoint, { method: "POST", headers, body: JSON.stringify(body) });
-    if (!response.ok && response.status !== 202) throw new Error(`MCP HTTP ${response.status}`);
+    const response = await fetchImpl(endpoint, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok && response.status !== 202) throw Object.assign(new Error(`MCP HTTP ${response.status}`), { status: response.status, retryAfterMs: retryAfterMs(response.headers.get("retry-after")) });
     session = response.headers.get("mcp-session-id") ?? session;
     if (notification) return null;
     const text = await response.text();
@@ -265,8 +271,23 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
   const url = new URL(link.url);
   const anchor = decodeURIComponent(url.hash.slice(1)).toLowerCase();
   url.hash = "";
-  const page = await retry(() => mcp.call("microsoft_docs_fetch", { url: url.toString() }));
-  if (!page.trim() || (page.length < 400 && NOT_FOUND.test(page))) return { ...link, status: "dead", detail: page.trim().slice(0, 160) };
+  // The fetch tool answers "could not be retrieved (possibly a 404 or network error)" for a missing page and for a
+  // network problem alike, and an empty answer or an error can be transient: all of them are retried. A link is
+  // dead only when the answer is still "not found" and the page itself answers 404 or 410; otherwise it is unverified.
+  let page;
+  try {
+    page = await retry(async () => {
+      const text = await mcp.call("microsoft_docs_fetch", { url: url.toString() });
+      if (!text.trim()) throw new Error("empty answer from microsoft_docs_fetch");
+      if (text.length < 400 && NOT_FOUND.test(text)) throw Object.assign(new Error(text.trim().slice(0, 160)), { notFound: true });
+      return text;
+    });
+  } catch (e) {
+    if (!e.notFound) return { ...link, status: "unverified", canonical: null, detail: "microsoft_docs_fetch failed (" + e.message + "); not checked" };
+    const confirmed = await confirmNotFound(url.toString(), { fetchImpl, retry });
+    if (confirmed) return { ...link, status: "dead", detail: e.message + " (HTTP " + confirmed + ")" };
+    return { ...link, status: "unverified", canonical: null, detail: "microsoft_docs_fetch could not retrieve the page, but it does not answer 404; not checked" };
+  }
   let canonical = null;
   let unverified = null;
   let head = null;
@@ -295,10 +316,22 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
   const shows = trainingKind(page);
   if (kind && shows && kind !== shows) return moved("a training " + kind.replace(/s$/, "") + " URL that shows a " + (shows === "paths" ? "learning path" : "module"));
   const expected = titles[bare] ?? titles[bare.replace(/\/$/, "")] ?? titles[bare + "/"];
-  if (!titleFits(title, { text: link.text, expected })) return moved(expected ? 'the title is not the recorded "' + expected + '"' : 'the title does not match the link text "' + link.text + '"');
+  // A link to a section names the section: its heading counts as well as the page title.
+  const section = anchor ? headingFor(page, anchor) : "";
+  if (!titleFits(title, { text: link.text, expected }) && !(section && !expected && titleFits(section, { text: link.text }))) return moved(expected ? 'the title is not the recorded "' + expected + '"' : 'the title does not match the link text "' + link.text + '"');
   if (anchor && !anchorsOf(page).has(anchor)) return { ...link, status: "anchor-missing", canonical, detail: "#" + anchor + " is not a heading of the page" };
   if (unverified) return { ...link, status: "unverified", canonical: null, detail: unverified + "; the page exists, a move is not checked" };
   return { ...link, status: canonical ? "redirect" : "ok", canonical };
+}
+
+/** The page answers 404 or 410 over HTTP (following redirects): returns that status, or null when it does not. */
+export async function confirmNotFound(href, { fetchImpl = fetch, retry = withRetry } = {}) {
+  try {
+    const r = await retry(async () => throwIfTransient(await fetchImpl(href, { method: "GET", redirect: "follow" })));
+    return r.status === 404 || r.status === 410 ? r.status : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Any other host: HEAD, then GET when HEAD is refused, following redirects. */

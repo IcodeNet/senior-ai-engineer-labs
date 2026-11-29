@@ -60,7 +60,7 @@ test("a moved Learn page is reported with its canonical URL, keeping the anchor"
 
 test("a dead Learn page and a missing anchor fail", async () => {
   const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/limits": PAGE });
-  const fetchImpl = async () => response(200);
+  const fetchImpl = async (url, { method }) => (method === "GET" && url.endsWith("/gone") ? response(404) : response(200));
   assert.equal((await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/gone" }, { mcp, fetchImpl, retry: noWait })).status, "dead");
   const missing = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits#nope" }, { mcp, fetchImpl, retry: noWait });
   assert.equal(missing.status, "anchor-missing");
@@ -258,5 +258,49 @@ test("a redirect into another section is a move, not a rewrite; within the secti
   const docs = "https://learn.microsoft.com/en-us/azure/search/old";
   const within = await checkLearn({ url: docs, text: "Service limits" }, { mcp: fakeMcp({ [docs]: PAGE }), fetchImpl: async () => response(301, { headers: { location: "/en-us/azure/search/new" } }), retry: noWait });
   assert.equal(within.status, "redirect");
+});
+
+test("a flaky fetch is retried; an error, timeout or empty answer that persists is unverified, never dead", async () => {
+  const url = "https://learn.microsoft.com/en-us/azure/search/introduction-foundry-iq";
+  const fetchImpl = async () => response(200);
+  // Fails twice (a 503 from the MCP server, then a timeout), then answers: ok.
+  let calls = 0;
+  const flaky = { call: async () => (++calls === 1 ? Promise.reject(Object.assign(new Error("MCP HTTP 503"), { status: 503 })) : calls === 2 ? Promise.reject(new Error("The operation was aborted due to timeout")) : PAGE) };
+  assert.deepEqual([(await checkLearn({ url }, { mcp: flaky, fetchImpl, retry: noWait })).status, calls], ["ok", 3]);
+  // An error on every try: unverified, and it does not fail the run.
+  const down = { call: async () => Promise.reject(new Error("MCP HTTP 502")) };
+  const failed = await checkLearn({ url }, { mcp: down, fetchImpl, retry: noWait });
+  assert.equal(failed.status, "unverified");
+  assert.match(failed.detail, /MCP HTTP 502/);
+  assert.ok(!FAILING.has(failed.status));
+  // Empty answers: unverified.
+  assert.equal((await checkLearn({ url }, { mcp: { call: async () => "  " }, fetchImpl, retry: noWait })).status, "unverified");
+  // "Could not be retrieved" while the page answers 200 over HTTP: a network problem, not a dead page.
+  assert.equal((await checkLearn({ url }, { mcp: fakeMcp({}), fetchImpl, retry: noWait })).status, "unverified");
+  // The same answer after a flaky first try, with the page answering 404: dead.
+  let tries = 0;
+  const gone = { call: async () => (++tries === 1 ? Promise.reject(new Error("socket hang up")) : "The provided URL points to a page that could not be retrieved (possibly a 404 or network error).") };
+  const dead = await checkLearn({ url }, { mcp: gone, fetchImpl: async (u, { method }) => (method === "GET" ? response(404) : response(200)), retry: noWait });
+  assert.deepEqual([dead.status, tries], ["dead", 3]);
+  assert.match(dead.detail, /HTTP 404/);
+});
+
+test("the MCP client gives up on a request after its timeout", async () => {
+  const signals = [];
+  const fetchImpl = async (_url, init) => {
+    signals.push(init.signal);
+    return { ok: true, status: 200, headers: { get: (k) => (k === "content-type" ? "application/json" : null) }, text: async () => JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }) };
+  };
+  await learnMcp({ fetchImpl, timeoutMs: 5000 }).call("x", {}).catch(() => {});
+  assert.ok(signals.length > 0 && signals.every((s) => s instanceof AbortSignal));
+});
+
+test("a link to a section is judged by the section's heading as well as the page title", async () => {
+  const url = "https://learn.microsoft.com/en-us/azure/search/search-pagination-page-layout";
+  const page = "# Shape search results or modify search results composition in Foundry IQ (Azure AI Search)\n\n## Hit highlighting\n\nText.\n";
+  const r = await checkLearn({ url: url + "#hit-highlighting", text: "Hit highlighting" }, { mcp: fakeMcp({ [url]: page }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(r.status, "ok");
+  const wrong = await checkLearn({ url: url + "#hit-highlighting", text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: page }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(wrong.status, "moved");
 });
 

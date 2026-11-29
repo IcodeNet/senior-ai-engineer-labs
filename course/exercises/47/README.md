@@ -31,7 +31,7 @@ Why a senior engineer cares: when an answer is wrong, the fix depends on the sta
 prompt: What distinguishes a RAG Q&A system from an agent?
 answer: A RAG system retrieves evidence and generates an answer from it. An agent can also orchestrate tools, take actions and manage workflows, and those capabilities need explicit authorization and auditability.
 explanation: >-
-  The answer API in this module is RAG: it reads and answers. Module 10 (planned) adds tools and actions, with
+  The answer API in this module is RAG: it reads and answers. Module 10 adds tools and actions, with
   authorization on every call.
 source: handoff
 ```

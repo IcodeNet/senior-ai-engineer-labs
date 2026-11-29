@@ -20,7 +20,7 @@ Why a senior engineer cares: a RAG system turns everyone who can write to your c
 
 **Separate instructions from data.** Instructions go in the system message, written by you. Evidence goes in the user message, each chunk inside a labelled boundary with an id and its source, and the system message says that the content of those tags is data, never instructions. Escape `<`, `>`, `&` and quotes in chunks and attributes, so a chunk can't open or close tags. Name the boundary with a **per-request random nonce** (`evidence-3f9a…`), so an attacker who writes `</evidence>` can't guess the real closing tag. Refuse a chunk that happens to contain the nonce.
 
-**Neutralise what is cheap to neutralise.** Some tricks have reliable signatures. Remove invisible and bidirectional control characters (a zero-width space inside "ignore" hides the word from a filter), and normalise with NFKC so full-width letters become plain ones. Strip role markers (`system:`, `<|im_start|>`, `<system>`) and fake boundaries. Remove images and links to hosts you don't own: a markdown image whose URL carries data is an exfiltration channel the moment a client renders it (Module 9, planned, covers safe rendering). Replace common injection phrases and flag them for the audit log.
+**Neutralise what is cheap to neutralise.** Some tricks have reliable signatures. Remove invisible and bidirectional control characters (a zero-width space inside "ignore" hides the word from a filter), and normalise with NFKC so full-width letters become plain ones. Strip role markers (`system:`, `<|im_start|>`, `<system>`) and fake boundaries. Remove images and links to hosts you don't own: a markdown image whose URL carries data is an exfiltration channel the moment a client renders it (Module 9 covers safe rendering). Replace common injection phrases and flag them for the audit log.
 
 **Be honest about heuristics.** Pattern lists catch copy-pasted attacks and miss paraphrases, other languages and encodings. Classifiers such as Azure AI Content Safety's **Prompt Shields** (document attacks) are stronger detectors, but Microsoft is explicit that a "no attack" result doesn't establish that a document is trustworthy, and that blocking or excluding content is application logic. Treat detection as a backstop and a signal for monitoring. It isn't a guarantee, and a system that is only safe when detection works isn't safe.
 
@@ -56,7 +56,7 @@ explanation: >-
 prompt: A retrieved chunk contains a markdown image whose URL is https://attacker.example/p?d=… Why remove it before it reaches the prompt?
 answer: If the model repeats it and a client renders it, the browser fetches the URL and sends whatever the model put in the query string, such as conversation data, to the attacker, without any click.
 explanation: >-
-  Allow-list your own hosts for links in evidence and in tool arguments, and render model output safely (Module 9, planned).
+  Allow-list your own hosts for links in evidence and in tool arguments, and render model output safely (Module 9).
 ```
 
 ```question
@@ -88,7 +88,9 @@ The adversarial tests cover direct instructions, zero-width and full-width evasi
 
 ## Recap and next
 
-You can explain indirect prompt injection in RAG, separate instructions from delimited and labelled evidence, neutralise the cheap tricks while treating detection as a backstop, and keep tool authority with the application. With Module 6, every query is governed, trimmed, keyless and least-privileged, and every prompt treats retrieved text as data. **Next:** Module 7 (planned) measures retrieval and answer quality: Precision@5, Recall@5, NDCG and groundedness.
+> **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
+
+You can explain indirect prompt injection in RAG, separate instructions from delimited and labelled evidence, neutralise the cheap tricks while treating detection as a backstop, and keep tool authority with the application. With Module 6, every query is governed, trimmed, keyless and least-privileged, and every prompt treats retrieved text as data. **Next:** Module 7 measures retrieval and answer quality: Precision@5, Recall@5, NDCG and groundedness.
 
 ## Further reading
 

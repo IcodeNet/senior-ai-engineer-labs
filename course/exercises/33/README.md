@@ -101,6 +101,8 @@ Offline, the tests check the table above exactly. With Azure set up, the live te
 
 ## Recap and next
 
+> **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
+
 You compared four retrieval modes on labelled questions with a named metric, saw where each one fails, and saw why reranking can't repair missed retrieval. **Next:** Module 6 makes governance unbreakable: approved-only and effective-date filters enforced on the server, per-user security trimming, and prompt injection inside retrieved text.
 
 ## Further reading

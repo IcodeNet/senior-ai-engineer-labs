@@ -17,7 +17,8 @@ plan (read-only) ──► up (type "create") ──► work ──► down (typ
 
 - **Azure AI Search, Basic tier, one search unit.** A dedicated service is billed **every hour it exists**, used or not. Microsoft is explicit that a dedicated service runs continuously: to stop billing you must delete it. There is no pause.
 - **Azure OpenAI** with an embedding and a chat deployment, billed **per token**. The course sends a small number of tokens.
-- Role assignments for you, which are free. API keys are disabled; calls use your Microsoft Entra ID token.
+- **A Storage account** (StorageV2, Standard LRS) with the `northbank-faq` container that the indexers read, billed **per GB stored and per operation**. The course stores a few kilobytes.
+- Role assignments for you and for the search service's identity, which are free. API keys are disabled; calls use your Microsoft Entra ID token.
 
 So the cost model is `search units × hours × hourly rate + tokens × token prices`. The hours term dominates: forgetting to shut down over a weekend costs far more than every token the labs send. The course never hard-codes a price. `npm run azure:prices` and `azure:plan` read **live list prices** for your region from the public Azure Retail Prices API; your agreement may differ.
 
@@ -94,11 +95,11 @@ explanation: >-
 
 Implement the decisions behind the course's cost rails in `index.ts`. The test rates are illustrative numbers for arithmetic, not prices.
 
-- `estimate(plan, rates)` returns the search cost (`units × hours × searchUnitHour`), the token cost (input and output priced per million) and the total, each rounded to the cent. Reject negative or non-finite plan values.
-- `hoursWithinBudget(budget, units, rates)` returns the whole hours of search cost that fit in a budget.
+- `estimate(plan, rates)` returns the search cost (`units × hours × searchUnitHour`), the token cost (input and output priced per million) and the total, each rounded to the cent. Reject negative or non-finite plan values with `invalid plan: <key> must be a non-negative number`, so the message names the field (`hours`, `searchUnits`, …).
+- `hoursWithinBudget(budget, units, rates)` returns the whole hours of search cost that fit in a budget. Units or a rate of zero or less fail with `searchUnits and searchUnitHour must be positive`.
 - `bannerFor(files)` returns no banner, or a danger banner whose reason is `unknown`, `may-exist` or `exists`, choosing the least certain state present.
 - `canClearBanner(result)` returns true only for an error-free sweep of the recorded subscription that found no groups, resources or soft-deleted accounts.
-- `confirmed(expected, typed)` matches exactly, allowing one trailing newline.
+- `confirmed(expected, typed)` matches exactly, allowing one trailing newline. An empty `expected` fails with `expected confirmation text is empty`.
 
 Optional and free: run `npm run azure:prices` to see live list prices for the configured region. It needs no sign-in and creates nothing.
 

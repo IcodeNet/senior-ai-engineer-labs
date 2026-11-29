@@ -43,7 +43,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 
 **Tracks:** TypeScript now; .NET and FastAPI planned (shared lessons, per-track hands-on). The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
 
-The local modules use deterministic fakes, so they are repeatable and free. Modules 3–5 also run against **real Azure** and cost money while their resources exist:
+The local modules use deterministic fakes, so they are repeatable and free. Modules 3–6, 8 and 10 also run against **real Azure** and cost money while their resources exist:
 
 ```sh
 npm run azure:plan   # live prices and model checks; creates nothing

@@ -84,7 +84,7 @@ The component tests (testing-library in jsdom) ask real questions of the fake se
 
 ## Recap and next
 
-You can build a React FAQ screen on a streaming, grounded API: safe rendering, honest states, an abstention that reads as a result, errors that recover, and accessibility basics that tests can check. **Next:** Module 10 (planned) puts the same search behind an agent's tool, with authorized actions.
+You can build a React FAQ screen on a streaming, grounded API: safe rendering, honest states, an abstention that reads as a result, errors that recover, and accessibility basics that tests can check. **Next:** Module 10 puts the same search behind an agent's tool, with authorized actions.
 
 ## Further reading
 

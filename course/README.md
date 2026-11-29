@@ -46,7 +46,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
 | 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
-| 63–66 | 11 · Operate and finish | planned | Tiers and capacity, shutdown and verify, capstone |
+| 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
 | 87–94 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
@@ -102,6 +102,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 36–39, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 36 and 38 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 37 and 39 are offline only.
 - **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (lesson 23). Private endpoints are taught in theory only and are never deployed.
 - **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 39's tests show.
+
+## Module 11 — operate and finish (steps 63–65)
+
+**Objective:** size a service from a measured workload and cost it; operate it with metrics, logs, alerts, indexer health and zero-downtime rebuilds; then shut down, verify cost is zero, review the whole course and check that every artefact is present and passing.
+
+- **Prerequisites:** Modules 3 and 6 (the live service, its shutdown and verify, and the governance artefacts). The completion checker also lists the Module 7 evaluation artefacts.
+- **Run and test:** open steps 63–65, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–17 tests per step). All three steps are offline.
+- **Cost:** offline, £0. Step 63's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 65 runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
+- **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

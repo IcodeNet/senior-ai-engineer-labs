@@ -32,7 +32,8 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | 25–28 | authored |
 | 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live) | 30–33 | authored |
 | 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 36–39 | authored |
-| 7–11 · Evaluation, RAG API, React FAQ app, agent, operate | 42–66 | planned |
+| 7–10 · Evaluation, RAG API, React FAQ app, agent | 42–62 | planned |
+| 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review | 63–65 | authored |
 | Advanced A1 · Agent engineering and MCP | 71–78 | authored |
 | Advanced A2 · Production AI | 79–86 | authored |
 | Advanced A3 · Architecture and interview drills | 87–94 | authored |

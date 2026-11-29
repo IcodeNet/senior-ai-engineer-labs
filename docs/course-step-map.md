@@ -19,7 +19,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 47–52 | Module 8 · Grounded answers (RAG API) | planned |
 | 53–56 | Module 9 · React FAQ app | planned |
 | 57–62 | Module 10 · Agent | planned |
-| 63–66 | Module 11 · Operate and finish | planned |
+| 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored |
 | 79–86 | Advanced A2 · Production AI | authored |
@@ -56,6 +56,14 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 37 | Per-user security trimming: `groupIds` with `search.in` from validated token claims; overage, no and spoofed groups; native document-level permissions | none (offline model) |
 | 38 | Keyless access and least privilege: data- and control-plane roles, `disableLocalAuth`, managed identity, private endpoints (theory and cost); access-plan validator | `servicestats` with a token, a key and no credentials |
 | 39 | Prompt injection inside retrieved text: neutralise, delimit and label evidence, tool authority on the server | none |
+
+## Module 11
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 63 | Tiers, replicas and partitions, search units, SLA replicas, storage and vector quotas; a costed capacity planner from fixture prices | none |
+| 64 | Metrics, diagnostic settings, resource logs and KQL, throttling and p95 latency, alerts, indexer run history, alias swaps | none |
+| 65 | Shutdown and verify through the course actions, the fail-closed cost banner; capstone review; course-completion checker | shutdown and verify (course actions) |
 
 ## Module IDs in `course.json`
 

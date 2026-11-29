@@ -234,6 +234,33 @@
       ]
     },
     {
+      "id": "module-11-operate-and-finish",
+      "title": "Module 11 · Operate and finish",
+      "exercises": [
+        {
+          "id": "capacity-and-cost",
+          "title": "Capacity and cost",
+          "steps": [
+            "63"
+          ]
+        },
+        {
+          "id": "monitoring-and-operations",
+          "title": "Monitoring and operations",
+          "steps": [
+            "64"
+          ]
+        },
+        {
+          "id": "shutdown-verify-capstone",
+          "title": "Shut down, verify and capstone",
+          "steps": [
+            "65"
+          ]
+        }
+      ]
+    },
+    {
       "id": "advanced-a1-agents-mcp",
       "title": "Advanced A1 · Agent engineering and MCP (local)",
       "exercises": [

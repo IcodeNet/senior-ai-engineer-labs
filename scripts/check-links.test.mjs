@@ -1,0 +1,144 @@
+// Unit tests for the link checker, with the Learn MCP server and HTTP mocked. Nothing here touches the network.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { anchorsOf, checkAll, checkHttp, checkLearn, extractLinks, learnMcp, proposeReplacement, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+
+const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
+const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
+  status,
+  ok: status >= 200 && status < 300,
+  url,
+  headers: { get: (k) => headers[k.toLowerCase()] ?? null },
+  text: async () => body,
+});
+/** A fake Learn MCP client: pages by URL, search results by query substring. */
+const fakeMcp = (pages, search = []) => ({
+  calls: [],
+  async call(name, args) {
+    this.calls.push([name, args]);
+    if (name === "microsoft_docs_fetch") return pages[args.url] ?? "The provided URL points to a page that could not be retrieved (possibly a 404 or network error).";
+    if (name === "microsoft_docs_search") return JSON.stringify({ results: search });
+    throw new Error("unknown tool");
+  },
+});
+const PAGE = "# Service limits\n\nIntro.\n\n## Index limits\n\nText.\n\n## Throttling limits\n";
+
+test("links are collected from markdown targets and angle brackets, with the heading above, outside code fences", () => {
+  const md = "# Lesson\n\nSee [limits](https://learn.microsoft.com/azure/search/limits#index-limits).\n\n## Further reading\n\n- <https://aka.ms/x>\n\n```\n[not](https://example.com/in-code)\n```\n";
+  assert.deepEqual(extractLinks(md, "a.md").map((l) => [l.url, l.heading, l.line]), [
+    ["https://learn.microsoft.com/azure/search/limits#index-limits", "Lesson", 3],
+    ["https://aka.ms/x", "Further reading", 7],
+  ]);
+});
+
+test("slugs and anchors follow heading text", () => {
+  assert.equal(slug("Index limits"), "index-limits");
+  assert.equal(slug("Call the `retrieve` action (preview)"), "call-the-retrieve-action-preview");
+  assert.ok(anchorsOf(PAGE).has("throttling-limits"));
+  assert.ok(samePage("https://learn.microsoft.com/en-us/azure/search/x/", "https://learn.microsoft.com/azure/search/x"));
+  assert.ok(!samePage("https://learn.microsoft.com/en-us/azure/search/x", "https://learn.microsoft.com/en-us/azure/search/y"));
+});
+
+test("a Learn page that exists, with a heading anchor, is ok; a locale-only redirect is not a move", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/azure/search/limits": PAGE });
+  const fetchImpl = async () => response(301, { headers: { location: "https://learn.microsoft.com/en-us/azure/search/limits" } });
+  const r = await checkLearn({ url: "https://learn.microsoft.com/azure/search/limits#index-limits" }, { mcp, fetchImpl, retry: noWait });
+  assert.equal(r.status, "ok");
+  assert.deepEqual(mcp.calls[0], ["microsoft_docs_fetch", { url: "https://learn.microsoft.com/azure/search/limits" }]);
+});
+
+test("a moved Learn page is reported with its canonical URL, keeping the anchor", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/old": PAGE });
+  const fetchImpl = async () => response(301, { headers: { location: "/en-us/azure/search/new?view=x" } });
+  const r = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/old#index-limits" }, { mcp, fetchImpl, retry: noWait });
+  assert.equal(r.status, "redirect");
+  assert.equal(r.canonical, "https://learn.microsoft.com/en-us/azure/search/new#index-limits");
+});
+
+test("a dead Learn page and a missing anchor fail", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/limits": PAGE });
+  const fetchImpl = async () => response(200);
+  assert.equal((await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/gone" }, { mcp, fetchImpl, retry: noWait })).status, "dead");
+  const missing = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits#nope" }, { mcp, fetchImpl, retry: noWait });
+  assert.equal(missing.status, "anchor-missing");
+});
+
+test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead, aka.ms redirects are expected", async () => {
+  const seen = [];
+  const fetchImpl = async (url, { method }) => {
+    seen.push(method + " " + url);
+    if (url.includes("refuses-head") && method === "HEAD") return response(405);
+    if (url.includes("missing")) return response(404, { url });
+    if (url.includes("moved")) return response(200, { url: "https://example.com/new-home" });
+    if (url.startsWith("https://aka.ms")) return response(200, { url: "https://learn.microsoft.com/en-us/somewhere" });
+    return response(200, { url });
+  };
+  assert.equal((await checkHttp({ url: "https://example.com/refuses-head" }, { fetchImpl, retry: noWait })).status, "ok");
+  assert.ok(seen.includes("GET https://example.com/refuses-head"));
+  assert.equal((await checkHttp({ url: "https://example.com/missing" }, { fetchImpl, retry: noWait })).status, "dead");
+  const moved = await checkHttp({ url: "https://example.com/moved" }, { fetchImpl, retry: noWait });
+  assert.deepEqual([moved.status, moved.canonical], ["redirect", "https://example.com/new-home"]);
+  assert.equal((await checkHttp({ url: "https://aka.ms/link" }, { fetchImpl, retry: noWait })).status, "ok");
+});
+
+test("transient errors are retried with backoff; a 503 that persists is an error, not dead", async () => {
+  const waits = [];
+  let calls = 0;
+  const value = await withRetry(async () => {
+    if (++calls < 3) throw new Error("flaky");
+    return "done";
+  }, { attempts: 3, baseMs: 100, wait: async (ms) => waits.push(ms) });
+  assert.deepEqual([value, waits], ["done", [100, 200]]);
+  const r = await checkHttp({ url: "https://example.com/busy" }, { fetchImpl: async () => response(503), retry: noWait });
+  assert.equal(r.status, "error");
+});
+
+test("allowlisted hosts are skipped and identical URLs are checked once", async () => {
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/a": PAGE });
+  let fetches = 0;
+  const fetchImpl = async () => (fetches++, response(200));
+  const links = [
+    { url: "https://portal.azure.com/#home", file: "a.md", line: 1 },
+    { url: "https://learn.microsoft.com/en-us/a", file: "a.md", line: 2 },
+    { url: "https://learn.microsoft.com/en-us/a", file: "b.md", line: 9 },
+  ];
+  const results = await checkAll(links, { allow: ["portal.azure.com"], mcp, fetchImpl, retry: noWait });
+  assert.deepEqual(results.map((r) => [r.status, r.file]), [["skipped", "a.md"], ["ok", "a.md"], ["ok", "b.md"]]);
+  assert.equal(mcp.calls.length, 1);
+  assert.equal(fetches, 1);
+});
+
+test("a dead page gets a replacement only when the search result's title matches the lesson context", async () => {
+  const link = { url: "https://learn.microsoft.com/en-us/azure/search/gone", text: "Service limits", heading: "Further reading" };
+  const good = fakeMcp({}, [{ title: "Service limits in Azure AI Search", contentUrl: "https://learn.microsoft.com/azure/search/search-limits-quotas-capacity#index-limits" }]);
+  assert.equal((await proposeReplacement(link, { mcp: good, retry: noWait })).url, "https://learn.microsoft.com/azure/search/search-limits-quotas-capacity");
+  assert.deepEqual(good.calls[0], ["microsoft_docs_search", { query: "Further reading Service limits" }]);
+  const weak = fakeMcp({}, [{ title: "Create a storage account", contentUrl: "https://learn.microsoft.com/azure/storage/x" }]);
+  assert.equal(await proposeReplacement(link, { mcp: weak, retry: noWait }), null);
+});
+
+test("rewrites touch markdown link targets only", () => {
+  const dir = mkdtempSync(join(tmpdir(), "links-"));
+  const file = join(dir, "a.md");
+  writeFileSync(file, "[x](https://learn.microsoft.com/old) and <https://learn.microsoft.com/old> but not https://learn.microsoft.com/old-er\n");
+  assert.equal(rewriteLink(file, "https://learn.microsoft.com/old", "https://learn.microsoft.com/new"), 2);
+  assert.equal(readFileSync(file, "utf8"), "[x](https://learn.microsoft.com/new) and <https://learn.microsoft.com/new> but not https://learn.microsoft.com/old-er\n");
+});
+
+test("the MCP client initializes once, sends the session id, and reads SSE and JSON responses", async () => {
+  const sent = [];
+  const fetchImpl = async (url, { headers, body }) => {
+    const msg = JSON.parse(body);
+    sent.push([msg.method, headers["mcp-session-id"] ?? null]);
+    if (msg.method === "initialize") return response(200, { headers: { "mcp-session-id": "s1", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: {} }) });
+    if (!("id" in msg)) return response(202);
+    return response(200, { headers: { "content-type": "text/event-stream" }, body: "event: message\ndata: " + JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: "# Page" }] } }) + "\n\n" });
+  };
+  const mcp = learnMcp({ fetchImpl });
+  assert.equal(await mcp.call("microsoft_docs_fetch", { url: "u" }), "# Page");
+  assert.equal(await mcp.call("microsoft_docs_fetch", { url: "v" }), "# Page");
+  assert.deepEqual(sent, [["initialize", null], ["notifications/initialized", "s1"], ["tools/call", "s1"], ["tools/call", "s1"]]);
+});

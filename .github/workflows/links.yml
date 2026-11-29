@@ -1,0 +1,115 @@
+name: Link health
+# External links in lessons and course pages: Learn pages through Microsoft's public Learn MCP server, other hosts
+# over HTTP (scripts/check-links.mjs). Pull requests check the links in the files they change (blocking). The nightly
+# sweep checks every link, opens a PR that rewrites moved links or proposes replacements for dead ones, opens an
+# issue for dead links with no confident replacement, and uploads a report. Nothing merges automatically.
+on:
+  pull_request:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      fix:
+        description: Open a PR or issue for what the sweep finds
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  changed:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Link checker unit tests (mocked MCP and HTTP)
+        run: node --test scripts/check-links.test.mjs
+      - name: Links in changed files
+        run: |
+          files=$(git diff --name-only --diff-filter=AMR "origin/${{ github.base_ref }}...HEAD" -- '*.md' | paste -sd, -)
+          echo "Changed markdown: ${files:-none}"
+          if [ -z "$files" ]; then echo "No changed markdown files."; exit 0; fi
+          node scripts/check-links.mjs --files "$files" --report links-changed.json
+      - name: Full sweep when the checker itself changes (informational)
+        if: always()
+        continue-on-error: true
+        run: |
+          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- scripts/check-links.mjs scripts/link-allowlist.json .github/workflows/links.yml; then
+            echo "The checker is unchanged; the nightly sweep covers every link."; exit 0
+          fi
+          node scripts/check-links.mjs --report links-full.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: link-report
+          path: links-*.json
+          if-no-files-found: ignore
+
+  sweep:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check every link
+        id: check
+        continue-on-error: true
+        run: |
+          fix=""
+          if [ "${{ github.event_name }}" = schedule ] || [ "${{ inputs.fix }}" = true ]; then fix="--fix"; fi
+          node scripts/check-links.mjs $fix --report links-report.json | tee links-summary.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: link-report
+          path: |
+            links-report.json
+            links-summary.txt
+      - name: Open a PR for moved and replaced links
+        if: always() && hashFiles('links-report.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "No link rewrites."; exit 0; fi
+          branch="links/sweep-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "Links: rewrite moved pages and propose replacements for dead ones"
+          git push -u origin "$branch"
+          body=$(node -e '
+            const r = require("./links-report.json");
+            const rows = [...r.fixes.map((f) => `- moved: ${f.from} → ${f.to} (${f.file})`), ...r.proposals.filter((p) => p.to).map((p) => `- dead, replaced: ${p.from} → ${p.to} ("${p.title}", ${p.file}:${p.line})`)];
+            console.log("The nightly link sweep found these links and rewrote them. Review each replacement before merging; nothing merges automatically.\n\n" + rows.join("\n"));
+          ')
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" --title "Links: moved and replaced pages ($(date -u +%Y-%m-%d))" --body "$body"
+      - name: Open an issue for dead links with no confident replacement
+        if: always() && hashFiles('links-report.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(node -e '
+            const r = require("./links-report.json");
+            const dead = r.results.filter((x) => ["dead", "anchor-missing"].includes(x.status) && !r.proposals.some((p) => p.from === x.url && p.to));
+            if (!dead.length) process.exit(0);
+            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")`).join("\n"));
+          ')
+          if [ -z "$body" ]; then echo "No unrepaired dead links."; exit 0; fi
+          title="Links: dead pages need a replacement"
+          existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+      - name: Fail when links are broken
+        if: steps.check.outcome == 'failure'
+        run: exit 1

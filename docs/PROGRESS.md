@@ -37,6 +37,9 @@ The CI `course` job sets up the pinned engine, typechecks every exercise, tests 
 
 Engine pin: see `course/icode/engine.json`. Check questions are authored as fenced `question` blocks, which the pinned engine renders as attempt-first quizzes.
 
+## Link health
+`scripts/check-links.mjs` checks every external link in lessons and course pages: Learn pages through Microsoft's public Learn MCP server (`microsoft_docs_fetch`, anchors against headings, moved pages through their redirect), other hosts over HTTP, with retries and an allowlist (`scripts/link-allowlist.json`). The `Link health` workflow blocks a pull request on broken links in the files it changes; a nightly sweep opens a PR for moved or replaced links, an issue for dead links with no confident replacement (`microsoft_docs_search`), and uploads a report. Nothing merges automatically.
+
 ## Review factory
 Deterministic, report-only rules run on every pull request and push to `main`: changed-path rules, course structure, the step template and check questions, step layout and present tense. See `agent-factory/README.md`. It is not independent review; `AGENTS.md`'s independent-review requirement is met only by a separate reviewer session.
 

@@ -10,12 +10,12 @@
   ],
   "learn": [
     {
-      "title": "Perform search reranking with semantic ranking in Azure AI Search",
-      "url": "https://learn.microsoft.com/en-us/training/modules/use-semantic-search/",
-      "type": "module",
-      "minutes": 40,
+      "title": "Semantic ranking in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/semantic-search-overview",
+      "type": "doc",
+      "minutes": 20,
       "relation": "alongside",
-      "why": "Practises the semantic ranker in a guided exercise."
+      "why": "Explains how the semantic ranker rescores the top 50 results and extracts captions and answers."
     },
     {
       "title": "Quickstart: Semantic ranking",

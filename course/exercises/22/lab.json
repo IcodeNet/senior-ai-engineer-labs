@@ -10,12 +10,12 @@
   ],
   "learn": [
     {
-      "title": "Create a knowledge store with Azure AI Search",
-      "url": "https://learn.microsoft.com/en-us/training/modules/create-knowledge-store-azure-cognitive-search/",
+      "title": "Create a knowledge mining solution with Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/",
       "type": "module",
-      "minutes": 40,
+      "minutes": 60,
       "relation": "alongside",
-      "why": "Defines projections and checks them in storage, with an exercise."
+      "why": "Its knowledge store unit and exercise persist enrichments to Azure Storage."
     }
   ]
 }

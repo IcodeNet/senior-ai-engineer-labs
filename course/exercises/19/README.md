@@ -52,7 +52,7 @@ Merge overwrites a field's value whole. A `Collection(Edm.String)` of `["budget"
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Search data outside the Azure platform (push API unit and exercise)](https://learn.microsoft.com/en-us/training/modules/search-data-outside-azure-platform-cognitive-search/) · module · about 40 min · alongside this step. Practises loading an index through the push API, with a guided exercise.
+> - [Data import in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-what-is-data-import) · doc · about 15 min · alongside this step. Explains the push model, its batch limit of 1,000 documents or 16 MB, and the upload, merge, mergeOrUpload and delete actions.
 <!-- learn:end -->
 
 ## Check questions

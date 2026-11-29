@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
-import { END, START, learnProblems, renderLearnBox, stepDirs, withLearnBox } from "./learn.mjs";
+import { END, START, learnProblems, renderLearnBox, retiredLinks, stepDirs, withLearnBox } from "./learn.mjs";
 
 const course = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const item = { title: "Quickstart: Vector search", url: "https://learn.microsoft.com/en-us/azure/search/search-get-started-vector", type: "quickstart", minutes: 30, relation: "alongside", why: "Runs vector queries with the course's SDK." };
@@ -36,6 +36,20 @@ describe("learn lists", () => {
     expect(withLearnBox(once, undefined)).toBe(lesson);
     expect(renderLearnBox([{ ...item, minutes: 360 }])).toContain("about 6 hours");
     expect(() => withLearnBox("# No questions\n", [item])).toThrow(/no check questions/);
+  });
+});
+
+describe("retired training", () => {
+  test("a retired module is caught with or without its trailing slash; a live one is not", () => {
+    expect(retiredLinks("[a](https://learn.microsoft.com/en-us/training/modules/use-semantic-search/) and https://learn.microsoft.com/en-us/training/modules/use-semantic-search")).toHaveLength(2);
+    expect(retiredLinks("https://learn.microsoft.com/en-us/training/modules/develop-ai-agents-azure-vs-code/")).toEqual([]);
+    expect(learnProblems([{ title: "x", url: "https://learn.microsoft.com/en-us/training/modules/intro-to-azure-search/", type: "module", minutes: 5, relation: "ahead", why: "x." }]).join()).toMatch(/retired/);
+  });
+
+  test("no lesson, recap or course page links to retired training", () => {
+    const pages = [join(course, "README.md"), join(course, "exercises", "README.md"), ...stepDirs(course).map((d) => join(d, "README.md"))];
+    const found = pages.flatMap((p) => retiredLinks(readFileSync(p, "utf8")).map((url) => `${p.slice(course.length + 1)}: ${url}`));
+    expect(found).toEqual([]);
   });
 });
 

@@ -42,7 +42,7 @@ Why a senior engineer cares: it is the cheapest way to reuse paid enrichment out
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Create a knowledge store with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/create-knowledge-store-azure-cognitive-search/) · module · about 40 min · alongside this step. Defines projections and checks them in storage, with an exercise.
+> - [Create a knowledge mining solution with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/) · module · about 60 min · alongside this step. Its knowledge store unit and exercise persist enrichments to Azure Storage.
 <!-- learn:end -->
 
 ## Check questions

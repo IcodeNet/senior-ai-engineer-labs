@@ -13,6 +13,28 @@ export const END = "<!-- learn:end -->";
 /** Microsoft Learn, and Microsoft's own sample repositories on GitHub. */
 const HOSTS = [/^https:\/\/learn\.microsoft\.com\//, /^https:\/\/github\.com\/(Azure|Azure-Samples|microsoft|MicrosoftLearning)\//];
 const MAX_ITEMS = 3;
+/**
+ * Retired Microsoft Learn training and credentials. Their URLs redirect to unrelated pages with status 200, so a link
+ * checker passes them; this list catches them instead.
+ */
+export const RETIRED = [
+  "training/paths/implement-knowledge-mining-azure-cognitive-search",
+  "training/modules/intro-to-azure-search",
+  "training/modules/search-data-outside-azure-platform-cognitive-search",
+  "training/modules/create-azure-ai-custom-skill",
+  "training/modules/create-knowledge-store-azure-cognitive-search",
+  "training/modules/create-azure-cognitive-search-solution",
+  "training/modules/maintain-azure-cognitive-search-solution",
+  "training/modules/use-semantic-search",
+  "training/modules/improve-search-results-vector-search",
+  "training/modules/build-copilot-ai-studio",
+  "training/modules/use-own-data-azure-openai",
+  "training/modules/develop-ai-agent-azure/",
+  "training/modules/develop-multi-agent-azure-ai-foundry",
+  "credentials/applied-skills/implement-knowledge-mining-with-azure-ai-search",
+];
+/** The retired Learn URLs a text links to. */
+export const retiredLinks = (text) => (text.match(/https:\/\/learn\.microsoft\.com\/[^\s)"'>\]]*/g) ?? []).filter((url) => RETIRED.some((r) => `${url}/`.includes(r)));
 
 /** Every problem with one step's "learn" list. */
 export function learnProblems(learn) {
@@ -26,6 +48,7 @@ export function learnProblems(learn) {
     const at = `learn[${i}]`;
     if (typeof item?.title !== "string" || !item.title.trim() || /[\[\]]/.test(item.title)) problems.push(`${at}: a title without brackets is required`);
     if (typeof item?.url !== "string" || !HOSTS.some((h) => h.test(item.url))) problems.push(`${at}: url must be on learn.microsoft.com or a Microsoft GitHub organisation`);
+    else if (retiredLinks(item.url).length) problems.push(`${at}: ${item.url} is retired training`);
     else if (seen.has(item.url)) problems.push(`${at}: ${item.url} is listed twice`);
     else seen.add(item.url);
     if (!TYPES.includes(item?.type)) problems.push(`${at}: type must be one of ${TYPES.join(", ")}`);

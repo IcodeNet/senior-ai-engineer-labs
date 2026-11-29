@@ -10,12 +10,12 @@
   ],
   "learn": [
     {
-      "title": "Perform vector search and retrieval in Azure AI Search",
-      "url": "https://learn.microsoft.com/en-us/training/modules/improve-search-results-vector-search/",
-      "type": "module",
-      "minutes": 45,
+      "title": "Vector search in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-overview",
+      "type": "doc",
+      "minutes": 20,
       "relation": "alongside",
-      "why": "Explains embeddings and runs vector queries in a REST exercise."
+      "why": "Explains embeddings, the embedding space and the nearest-neighbour search behind vector queries."
     }
   ]
 }

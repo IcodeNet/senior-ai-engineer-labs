@@ -31,7 +31,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries, module recap | 3.1–3.8 | authored |
 | 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live), module recap | 4.1–4.5 | authored |
 | 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live), module recap | 5.1–5.5 | authored |
-| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 6.1–6.4 | authored |
+| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text, module recap | 6.1–6.5 | authored |
 | 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate | 7.1–7.4 | authored |
 | 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live) | 8.1–8.4 | authored |
 | 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview | 9.1–9.3 | authored |

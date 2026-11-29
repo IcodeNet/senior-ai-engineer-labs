@@ -251,6 +251,13 @@
           "steps": [
             "39"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "41"
+          ]
         }
       ]
     },

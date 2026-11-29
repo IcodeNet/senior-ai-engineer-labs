@@ -75,7 +75,7 @@ try {
   const firstSolution = await readFile(join(root, "exercises", first, "solution", firstLab.entry), "utf8");
   await lessons.first().click();
   await until(async () => (await page.locator(".heading h1").textContent()) === firstLab.title, `step ${first} must reopen`);
-  const status = page.locator('pre.notice[role="status"]').first();
+  const status = page.getByTestId("test-output").first();
   const runTests = page.getByRole("button", { name: "Run tests", exact: true });
   await until(() => runTests.isEnabled(), "Run tests must become available");
   await runTests.click();
@@ -108,7 +108,7 @@ try {
   evidence.push(`Actions tab lists the ${course.actions.length} Azure actions; set-up and shutdown are marked destructive`);
   // Plan runs from the UI; with az signed out (or absent) it stops before reading any subscription.
   await azure.getByRole("button", { name: course.actions.find((a) => a.id === "azure-plan").label, exact: true }).click();
-  const actionOutput = page.getByRole("log", { name: "Action output" });
+  const actionOutput = page.getByTestId("action-output");
   await until(async () => /Not signed in to Azure|Azure CLI not found/.test((await actionOutput.textContent()) ?? ""), "plan must run from the Actions tab and report the missing sign-in");
   await until(async () => /· failed/.test((await page.locator(".actions-panel .execution-summary").textContent()) ?? ""), "plan run must finish");
   evidence.push("“Plan Azure set-up” runs from the Actions tab and stops at the missing az sign-in (no Azure call)");

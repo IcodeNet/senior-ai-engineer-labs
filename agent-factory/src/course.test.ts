@@ -179,7 +179,7 @@ it('the step-template rule covers every Module 3 to 11 step step step and every 
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const config = JSON.parse(readFileSync(join(repo, 'course/course.json'), 'utf8'));
   const covered = foundationSteps(config);
-  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '47', '48', '49', '50', '53', '54', '55', '57', '58', '59', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
+  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '47', '48', '49', '50', '53', '54', '55', '57', '58', '59', '60', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
   for (const id of ['71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82', '83', '84', '85', '86', '87', '88', '89', '90', '91', '92', '93', '94']) expect(covered, `step ${id}`).toContain(id);
   expect(covered.some(id => Number(id) >= 95)).toBe(false);
 });

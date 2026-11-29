@@ -21,7 +21,7 @@ npm run doctor    # checks Node.js and npm
 npm start         # opens the workshop at http://127.0.0.1:5173 (API on 4317)
 ```
 
-Choose a lesson, read it, edit the **Playground**, then **Run tests**. Compare with the solution when you are stuck. Your work and progress are stored in `.workshop/` (git-ignored), so they survive restarts; **Reset** restores the starter and keeps a backup.
+Choose a lesson, read it, edit **Your code**, then **Run tests**. Open **Compare** to see your code next to the solution when you are stuck. Your work and progress are stored in `.workshop/` (git-ignored), so they survive restarts; **Reset your code to the starter** (in the **⋯** menu) restores the starter and keeps a backup.
 
 The engine is pinned by commit in `icode/engine.json`. To use a local engine checkout instead, set `ICODE_ENGINE_DIR=/path/to/Icode-workshop`.
 

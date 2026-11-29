@@ -100,10 +100,3 @@ The tests use fake models: an overlap judge, a judge that always says FIRST, a j
 ## Recap and next
 
 You can tell groundedness from relevance, check citation fidelity deterministically, use an LLM judge while controlling its position and verbosity biases, and put a confidence interval on a score. **Next:** step 7.4 (Evaluation as a CI quality gate) turns these numbers into a CI quality gate that blocks a regression and doesn't block noise.
-
-## Further reading
-
-- [Risk and safety evaluators: severity scale, threshold, output fields](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/risk-safety-evaluators)
-- [Risk and safety evaluations: Transparency Note (defect rate, human review)](https://learn.microsoft.com/en-us/azure/foundry/concepts/safety-evaluations-transparency-note)
-- [Foundry RAG evaluators: Groundedness, Relevance, Response Completeness (preview), Groundedness Pro (preview)](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
-- [Observability in generative AI: deterministic and AI-assisted (judge model) evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)

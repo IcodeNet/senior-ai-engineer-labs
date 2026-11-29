@@ -92,10 +92,3 @@ The last test shows that `refunds` does not find `refund`: no stemming here, on 
 ## Recap and next
 
 Search quality starts with analysis: tokenizer, filters, and the same analyzer on both sides. The inverted index stores terms, frequencies and positions; `any` and `all` are union and intersection. **Next:** step 1.3 (BM25 ranking) ranks those matches with BM25.
-
-## Further reading
-
-- [Analyzers for text processing](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
-- [Add custom analyzers (built-in analyzers and token filters)](https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers)
-- [Full-text search in Azure AI Search (query parsing, lexical analysis, inverted index)](https://learn.microsoft.com/en-us/azure/search/search-lucene-query-architecture)
-- [Analyze Text (REST API)](https://learn.microsoft.com/en-us/rest/api/searchservice/indexes/analyze)

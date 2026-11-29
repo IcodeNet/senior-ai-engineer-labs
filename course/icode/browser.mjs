@@ -58,7 +58,10 @@ try {
   page.setDefaultTimeout(20000);
   await page.goto("http://127.0.0.1:5173/");
 
-  const lessons = page.locator("button.exercise");
+  // Modules start collapsed; open them all so every step is in the sidebar.
+  await page.getByRole("button", { name: "Expand all modules" }).first().click();
+  // The sidebar's step buttons only; the course home outline renders the same rows.
+  const lessons = page.locator('[id^="module-steps-"] button.exercise');
   await lessons.first().waitFor();
   assert.equal(await lessons.count(), ids.length, "sidebar must list every step");
   for (const [index, id] of ids.entries()) {

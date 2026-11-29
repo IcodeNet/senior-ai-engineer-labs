@@ -98,11 +98,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can separate retrieval failures from generation failures, select evidence within a budget, write an evidence prompt whose citations can be resolved and checked, and choose generation parameters that the model accepts and the deployment's TPM can carry. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.
-
-## Further reading
-
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- [Safety system messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
-- [Azure OpenAI reasoning models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)
-- [Manage Azure OpenAI quota](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
-- [RAG prompt engineering](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering)

@@ -87,10 +87,4 @@ With Azure set up, the live test loads the corpus, asks "Am I charged if a payme
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. **Next:** Module 9 builds the React FAQ app on this API, with citations and safe rendering.
-
-## Further reading
-
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- [Structured outputs in Azure OpenAI (v1 endpoint, deployment name as model)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
-- [Connect your app using identities (keyless)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
+You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. **Next:** step 8.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 9 builds the React FAQ app on this API, with citations and safe rendering.

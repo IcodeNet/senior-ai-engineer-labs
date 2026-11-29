@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Foundry IQ knowledge bases and agentic retrieval",
+  "description": "Build knowledge source, knowledge base, retrieve and MCP tool requests for the stable API, forward the user's token per request, and parse extractive results; a gated live test runs them.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

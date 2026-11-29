@@ -45,7 +45,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
-| 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
+| 57–59 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live) |
 | 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
@@ -111,6 +111,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
+
+## Module 10 — agent (steps 57–59)
+
+**Objective:** decide when an agent is the right design, build Northbank search as an MCP tool that is governed and trimmed on the server with one authorized and audited action, and use a Foundry IQ knowledge base with per-user authorization.
+
+- **Prerequisites:** Module 6 (the governed and trimmed query builder, and retrieved text as data). The live test of step 59 needs `.azure/env.json` from **Set up Azure** and the live tests of steps 18, 32 and 36 (index, semantic configuration and documents).
+- **Run and test:** open steps 57–59, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (9–14 tests per step). Step 58 runs a real MCP client and server from `@modelcontextprotocol/sdk` over the in-memory transport. Step 59 has one **live test** that runs only when `.azure/env.json` exists.
+- **Cost:** offline, £0. Step 59's live test creates a knowledge source and a model-free knowledge base on the course service, makes one retrieve call (semantic ranker on the free plan) and deletes both; the service bills by the hour until shutdown and verify (step 65).
+- **Limitations:** the MCP server's search backend is a fake in the tests; approvals are an in-memory list standing in for the application's own approval UI; the knowledge base MCP endpoint uses a preview API version, as Microsoft's tutorial does; per-user permission filtering is modelled, and the course index has no permission fields.
 
 ## Module 11 — operate and finish (steps 63–65)
 

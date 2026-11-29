@@ -29,7 +29,8 @@ Build an objective-driven, production-minded AI engineering learning platform an
 | 87–94 | Advanced A3 · Architecture and interview drills | authored, CI verified | same run |
 | 42–45 | Module 7 · Evaluation: Precision@k, Recall@k, MRR, NDCG; a leakage-free labelled set; groundedness, relevance, citation fidelity and an LLM-judge harness with bootstrap intervals; a CI quality gate (all offline) | authored on `feat/module-7-evaluation`, verified offline locally; CI and independent review pending | PR on `feat/module-7-evaluation` |
 | 63–65 | Module 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review and course-completion checker | authored on `feat/module-11-operate`, verified offline locally; CI and independent review pending; **shutdown and verify on a real subscription not verified** | PR on `feat/module-11-operate` |
-| 47–62 | Modules 8–10 (RAG API, React FAQ app, agent) | planned | – |
+| 57–59 | Module 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized and audited action, Foundry IQ knowledge bases and agentic retrieval (live test gated) | authored on `feat/module-10-agent`, verified offline locally; CI and independent review pending; **live run on a real subscription not verified** | PR on `feat/module-10-agent` |
+| 47–56 | Modules 8–9 (RAG API, React FAQ app) | planned | – |
 
 The CI `course` job sets up the pinned engine, typechecks every exercise, tests the Azure lifecycle logic offline, compiles the Bicep template (nothing deployed), validates the course, runs every starter (must fail) and solution (must pass) and the learner journey through the engine, and drives the workshop UI in Chromium. Agent Factory Review on the same commit: https://github.com/IcodeNet/senior-ai-engineer-labs/actions/runs/46156134415.
 

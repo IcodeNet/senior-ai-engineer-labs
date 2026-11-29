@@ -1,4 +1,4 @@
-# Tokenizers, analyzers and the inverted index
+# Analyzers and the inverted index
 
 ## Concept
 

@@ -51,7 +51,7 @@ None provisioned by agents.
 ## Next actions
 1. The .NET and FastAPI tracks.
 2. Pin an engine commit with interactive check questions once it is on Icode-workshop `main`.
-3. Run and record the first live Modules 3–5 cycle (owner, approval-gated).
+3. Run and record the first live cycle of Modules 3–6, 8 and 10 (owner, approval-gated).
 4. Measure the review factory's precision on real changes before letting any rule block a build.
 
 ## Open decisions

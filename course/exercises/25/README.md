@@ -1,4 +1,4 @@
-# Why chunk: fixed, sentence-aware and structure-aware chunkers
+# Why chunk: three chunkers compared
 
 ## Concept
 

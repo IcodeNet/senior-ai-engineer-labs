@@ -1,4 +1,4 @@
-# Query syntax: simple, full Lucene and OData filters
+# Query syntax and OData filters
 
 ## Concept
 

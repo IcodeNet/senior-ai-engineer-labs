@@ -32,6 +32,7 @@ Content rule (`src/tense.ts`), checked on `README.md`, `course/` and `docs/` (sk
 | Rule | Checks |
 |---|---|
 | `present-tense` | Course content and docs describe what exists now. A line is flagged when it names history or origins: "was Lab NN", "formerly", "renamed", "renumbered", "old labs", "predecessor", "moved from", "previously", "fixed in", "replaces the old …", "now … instead of …", "pre-redesign", or a reference to a commit or the `v0-labs` tag. Ordinary uses of "replaces" and "instead of" are not flagged. Planned work is named only as a plan |
+| `folder-id-reference` | Learner-facing text (lesson READMEs, `course/README.md`, other `course/*.md` pages and the root `README.md`) names steps the way the workshop shows them: module-relative numbers with a title, such as "step 3.7, Query the live index" or "steps 6.1–6.4". A line is flagged for a folder-id reference ("step NN", "steps NN–NN", "lesson NN") or "Lab 0N". Contributor docs (`AGENTS.md`, `docs/`) may use folder ids because they map folders. Exceptions go in `FOLDER_ID_IGNORE` in `src/stepref.ts`, each with a file, the exact text and a reason; the repository self-check test keeps the course at zero findings |
 
 ## Run locally
 

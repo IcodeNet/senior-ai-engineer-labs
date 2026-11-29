@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "The Northbank Support schema",
+  "title": "The Northbank schema",
   "description": "Design the governed Northbank index: chunk, title, source, status, effective date and a vector placeholder.",
   "runtime": "node",
   "entry": "index.ts",

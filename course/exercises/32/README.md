@@ -90,12 +90,3 @@ With Azure set up, the live test adds the configuration to the Northbank index, 
 ## Recap and next
 
 You can explain semantic ranking as a reranking stage, distinct from vector and hybrid retrieval. You can configure it in place, query it with captions and answers, and say when it helps and what it costs. **Next:** step 5.4 (The retrieval bake-off) puts BM25, vector, hybrid and hybrid plus semantic side by side on labelled Northbank questions and measures them.
-
-## Further reading
-
-- [Semantic ranking: how it works, inputs, scores and limitations](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
-- [Configure semantic ranker (semantic configurations)](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-configure)
-- [Add semantic ranking to queries (captions, highlights)](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-query-request)
-- [Return a semantic answer](https://learn.microsoft.com/en-us/azure/search/semantic-answers)
-- [Enable or disable semantic ranker billing (free and standard plans)](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-enable-disable)
-- [Service limits: semantic ranker throttling](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)

@@ -89,6 +89,23 @@ describe("fitting the TPM budget", () => {
     assert.equal(maxOutputForBudget(6000, 2, COURSE), 0);
   });
 
+  test("a charge one token over TPM does not fit", () => {
+    const over = fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 8501, requestsPerMinute: 1 }, COURSE);
+    assert.deepEqual([over.fits, over.chargedTpm], [false, 10_001]);
+    assert.match(over.reasons.join(), /10001 tokens per minute charged exceeds the deployment's 10000 TPM/);
+  });
+
+  test("an uneven division floors, so the cap never pushes the charge over TPM", () => {
+    const cap = maxOutputForBudget(1500, 6, COURSE);
+    assert.equal(cap, 166, "10,000 / 6 = 1,666.7 floors to 1,666 per request, so 166 is left for output");
+    assert.equal(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: cap, requestsPerMinute: 6 }, COURSE).chargedTpm, 9996);
+    assert.equal(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: cap + 1, requestsPerMinute: 6 }, COURSE).fits, false);
+  });
+
+  test("with plenty of TPM, the model's own output limit binds", () => {
+    assert.equal(maxOutputForBudget(1000, 1, { ...COURSE, tpm: 1_000_000 }), GPT_5_MINI.maxOutputTokens);
+  });
+
   test("the table's answer setting fits the course deployment at the planned load", () => {
     const { maxOutputTokens } = chooseParams("answer", GPT_5_MINI);
     assert.equal(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens, requestsPerMinute: 2 }, COURSE).fits, true);

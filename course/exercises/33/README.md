@@ -103,11 +103,4 @@ Offline, the tests check the table above exactly. With Azure set up, the live te
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You compared four retrieval modes on labelled questions with a named metric, saw where each one fails, and saw why reranking can't repair missed retrieval. **Next:** Module 6 makes governance unbreakable: approved-only and effective-date filters enforced on the server, per-user security trimming, and prompt injection inside retrieved text.
-
-## Further reading
-
-- [Create a hybrid query (workable patterns: enable semantic ranking when it improves measured relevance)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-how-to-query)
-- [Relevance scoring in hybrid search using RRF](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)
-- [Semantic ranking: capabilities and limitations](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
-- [Create a vector query](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query)
+You compared four retrieval modes on labelled questions with a named metric, saw where each one fails, and saw why reranking can't repair missed retrieval. **Next:** step 5.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 6 makes governance unbreakable: approved-only and effective-date filters enforced on the server, per-user security trimming, and prompt injection inside retrieved text.

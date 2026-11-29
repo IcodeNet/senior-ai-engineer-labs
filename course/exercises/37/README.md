@@ -88,12 +88,3 @@ The tests cover no groups, too many groups, overage claims, spoofed groups in th
 ## Recap and next
 
 You can build per-user trimming with a group-ids field and `search.in`, take identity only from a validated token, handle overage and empty groups without leaking, and explain when Azure AI Search's native document-level permissions apply and what is preview. **Next:** step 6.3 (Keyless access and least privilege) secures the calls themselves: keyless access, data-plane roles and least privilege.
-
-## Further reading
-
-- [Security filters for trimming results](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
-- [Document-level access control overview (status per source)](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)
-- [Query-time ACL and RBAC enforcement](https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement)
-- [Index ACLs and RBAC scopes with the push API](https://learn.microsoft.com/en-us/azure/search/search-index-access-control-lists-and-rbac-push-api)
-- [OData search.in function](https://learn.microsoft.com/en-us/azure/search/search-query-odata-search-in-function)
-- [Access token claims: the groups overage claim](https://learn.microsoft.com/en-us/entra/identity-platform/access-token-claims-reference)

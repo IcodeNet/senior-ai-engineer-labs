@@ -210,6 +210,13 @@
           "steps": [
             "33"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "35"
+          ]
         }
       ]
     },
@@ -244,6 +251,13 @@
           "steps": [
             "39"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "41"
+          ]
         }
       ]
     },
@@ -277,6 +291,13 @@
           "title": "Evaluation as a CI quality gate",
           "steps": [
             "45"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "46"
           ]
         }
       ]

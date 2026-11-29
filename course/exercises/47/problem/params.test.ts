@@ -58,15 +58,21 @@ describe("rejecting invalid combinations", () => {
 });
 
 describe("fitting the TPM budget", () => {
-  test("the worst case is prompt plus output cap, times requests per minute", () => {
-    assert.deepEqual(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 2000, requestsPerMinute: 2 }, COURSE), { fits: true, worstCaseTpm: 7000, reasons: [] });
+  test("TPM charges the prompt plus the whole output cap, times requests per minute", () => {
+    assert.deepEqual(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 2000, requestsPerMinute: 2 }, COURSE), { fits: true, chargedTpm: 7000, reasons: [] });
   });
 
-  test("an output cap that pushes the worst case past TPM does not fit, even when typical replies are short", () => {
+  test("an output cap that pushes the charge past TPM does not fit, even when typical replies are short", () => {
     const result = fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 4000, requestsPerMinute: 2 }, COURSE);
     assert.equal(result.fits, false);
-    assert.equal(result.worstCaseTpm, 11_000);
+    assert.equal(result.chargedTpm, 11_000);
     assert.match(result.reasons.join(), /exceeds the deployment's 10000 TPM/);
+  });
+
+  test("a charge of exactly TPM fits, and one token more does not", () => {
+    assert.deepEqual(fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 3500, requestsPerMinute: 2 }, COURSE), { fits: true, chargedTpm: 10_000, reasons: [] });
+    const over = fitsTpmBudget({ promptTokens: 1500, maxOutputTokens: 3501, requestsPerMinute: 2 }, COURSE);
+    assert.deepEqual([over.fits, over.chargedTpm], [false, 10_002]);
   });
 
   test("RPM and the context window are limits too, and nonsense plans are rejected", () => {

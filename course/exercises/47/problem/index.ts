@@ -132,12 +132,12 @@ export function chatRequestFields(params: GenerationParams, model: ModelProfile)
 }
 
 /**
- * Does the planned traffic fit the deployment? Plan for the worst case: every request may use its whole prompt plus its
- * whole output cap. That total times the requests per minute must stay within TPM, the request rate within RPM, and one
- * request within the context window.
+ * Does the planned traffic fit the deployment? The TPM limit charges each request when it arrives: its prompt plus its
+ * whole output cap, whatever it later uses. That charge times the requests per minute must stay within TPM, the request
+ * rate within RPM, and one request within the context window.
  */
-export function fitsTpmBudget(plan: { promptTokens: number; maxOutputTokens: number; requestsPerMinute: number }, deployment: Deployment): { fits: boolean; worstCaseTpm: number; reasons: string[] } {
-  // TODO: every plan value positive (RangeError). worstCaseTpm = (prompt + maxOutput) × requestsPerMinute.
+export function fitsTpmBudget(plan: { promptTokens: number; maxOutputTokens: number; requestsPerMinute: number }, deployment: Deployment): { fits: boolean; chargedTpm: number; reasons: string[] } {
+  // TODO: every plan value positive (RangeError). chargedTpm = (prompt + maxOutput) × requestsPerMinute, reaching TPM exactly still fits.
   // TODO: a reason each for over TPM, over RPM and one request over the context window; fits when there are none.
   throw new Error("Not implemented: fitsTpmBudget");
 }

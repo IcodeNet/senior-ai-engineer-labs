@@ -37,7 +37,7 @@ So the course keeps a **parameter choice table**: one row per task, with a setti
 
 If a model doesn't accept the table's effort, the choice moves up to the next effort it accepts, never down. Code validates every request against the model before it's sent, so a temperature on a reasoning model fails in your tests, not in production as a 400.
 
-**The cap has to fit the TPM budget.** A deployment gets tokens per minute (TPM) from your quota, and requests per minute (RPM) in proportion. For `gpt-5-mini` on GlobalStandard that's 1 RPM per 1,000 TPM. The course deployment has capacity 10, which is 10,000 TPM and 10 RPM. Azure counts the tokens each request actually uses against TPM, but a request can use its whole prompt plus its whole cap. So plan for the worst case: (prompt + cap) × requests per minute must stay within TPM. With 1,500-token prompts at 2 requests a minute, the answer cap can be at most 3,500. A cap of 4,000 could reach 11,000 tokens a minute and get 429 responses at peak, even though typical replies are much shorter.
+**The cap has to fit the TPM budget.** A deployment gets tokens per minute (TPM) from your quota, and requests per minute (RPM) in proportion. For `gpt-5-mini` on GlobalStandard that's 1 RPM per 1,000 TPM. The course deployment has capacity 10, which is 10,000 TPM and 10 RPM. The TPM limit doesn't wait for the tokens a request uses. When a request arrives, Azure adds an estimate of its maximum to the minute's running count: the prompt plus the whole output cap (and `best_of`, where a model has it). Once the count reaches TPM, further requests get 429 until the minute resets. So (prompt + cap) × requests per minute is exactly what the limit charges, and it must stay within TPM. With 1,500-token prompts at 2 requests a minute, the answer cap can be at most 3,500. A cap of 4,000 charges 11,000 tokens a minute and gets 429 responses, even when every reply is short. The prompt part is itself an estimate, based in part on characters, and it isn't the token count you're billed for, so leave some headroom.
 
 ## Check questions
 
@@ -79,9 +79,9 @@ explanation: >-
 
 ```question
 prompt: The deployment has 10,000 TPM. Prompts are about 1,500 tokens and peak traffic is 2 requests a minute. Is an output cap of 4,000 tokens safe?
-answer: "No. The worst case is (1,500 + 4,000) × 2 = 11,000 tokens a minute, over the 10,000 TPM. The largest cap that fits is 3,500: lower the cap, trim the prompts, or add capacity."
+answer: "No. Each request is charged (1,500 + 4,000) tokens when it arrives, so 2 a minute is 11,000, over the 10,000 TPM. The largest cap that fits is 3,500: lower the cap, trim the prompts, or add capacity."
 explanation: >-
-  Typical replies are shorter than the cap, but capacity planning has to hold when every request uses its whole budget.
+  The TPM limit counts the cap in full at request time, not the tokens a reply uses, so short replies don't help.
 ```
 
 ## Hands-on
@@ -93,7 +93,7 @@ Implement in `index.ts`:
 - `resolveCitations(answer, evidence)`: map `[S1]` labels back to sources and report invented labels.
 - `failedStage({ relevant, inPrompt, cited, answerCorrect })`: retrieval, generation or ok.
 - `chooseParams`, `validateParams` and `chatRequestFields`: read the parameter choice table for a task and model, reject invalid combinations (a temperature on a reasoning model, an effort the model doesn't accept, a cap above the model's limit), and build the Chat Completions fields.
-- `fitsTpmBudget` and `maxOutputForBudget`: check the worst case against the deployment's TPM, RPM and context window, and find the largest cap that fits.
+- `fitsTpmBudget` and `maxOutputForBudget`: check the charge at request time against the deployment's TPM, RPM and context window, and find the largest cap that fits.
 
 ## Recap and next
 

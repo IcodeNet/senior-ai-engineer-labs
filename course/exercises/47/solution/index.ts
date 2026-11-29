@@ -170,20 +170,20 @@ export function chatRequestFields(params: GenerationParams, model: ModelProfile)
 }
 
 /**
- * Does the planned traffic fit the deployment? Plan for the worst case: every request may use its whole prompt plus its
- * whole output cap. That total times the requests per minute must stay within TPM, the request rate within RPM, and one
- * request within the context window.
+ * Does the planned traffic fit the deployment? The TPM limit charges each request when it arrives: its prompt plus its
+ * whole output cap, whatever it later uses. That charge times the requests per minute must stay within TPM, the request
+ * rate within RPM, and one request within the context window.
  */
-export function fitsTpmBudget(plan: { promptTokens: number; maxOutputTokens: number; requestsPerMinute: number }, deployment: Deployment): { fits: boolean; worstCaseTpm: number; reasons: string[] } {
+export function fitsTpmBudget(plan: { promptTokens: number; maxOutputTokens: number; requestsPerMinute: number }, deployment: Deployment): { fits: boolean; chargedTpm: number; reasons: string[] } {
   const { promptTokens, maxOutputTokens, requestsPerMinute } = plan;
   for (const [name, value] of Object.entries(plan)) if (!(Number.isFinite(value) && value > 0)) throw new RangeError(`${name} must be positive`);
   const perRequest = promptTokens + maxOutputTokens;
-  const worstCaseTpm = perRequest * requestsPerMinute;
+  const chargedTpm = perRequest * requestsPerMinute;
   const reasons: string[] = [];
-  if (worstCaseTpm > deployment.tpm) reasons.push(`worst case ${worstCaseTpm} tokens per minute exceeds the deployment's ${deployment.tpm} TPM`);
+  if (chargedTpm > deployment.tpm) reasons.push(`${chargedTpm} tokens per minute charged exceeds the deployment's ${deployment.tpm} TPM`);
   if (requestsPerMinute > deployment.rpm) reasons.push(`${requestsPerMinute} requests per minute exceeds the deployment's ${deployment.rpm} RPM`);
   if (perRequest > deployment.model.contextWindow) reasons.push(`one request needs ${perRequest} tokens, more than the ${deployment.model.contextWindow}-token context window`);
-  return { fits: reasons.length === 0, worstCaseTpm, reasons };
+  return { fits: reasons.length === 0, chargedTpm, reasons };
 }
 
 /** The largest output cap that keeps the planned traffic within TPM (0 when even the prompts don't fit). */

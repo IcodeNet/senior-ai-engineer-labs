@@ -11,7 +11,7 @@ The repository contains two things:
 
 ## The course
 
-Runs on your own machine (laptop or desktop). Modules 0–2 and the advanced modules cost nothing: no cloud account or API key. Modules 3–5 add live Azure tests, paid while their resources exist.
+Runs on your own machine (laptop or desktop). Modules 0–2 and the advanced modules cost nothing: no cloud account or API key. Modules 3–6 add live Azure tests, paid while their resources exist.
 
 **Prerequisites:** Node.js 22.13 or later, Git.
 
@@ -31,7 +31,8 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries | 17–23 | authored |
 | 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | 25–28 | authored |
 | 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live) | 30–33 | authored |
-| 6–11 · Governance, evaluation, RAG API, React FAQ app, agent, operate | 36–66 | planned |
+| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 36–39 | authored |
+| 7–11 · Evaluation, RAG API, React FAQ app, agent, operate | 42–66 | planned |
 | Advanced A1 · Agent engineering and MCP | 71–78 | authored |
 | Advanced A2 · Production AI | 79–86 | authored |
 | Advanced A3 · Architecture and interview drills | 87–94 | authored |
@@ -73,7 +74,7 @@ pnpm --filter @labs/agent-factory test
 
 ## Status
 
-The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–5 (TypeScript) are authored; Modules 6–11 and the .NET and FastAPI tracks are planned. The live Azure steps (Modules 3–5) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
+The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–6 (TypeScript) are authored; Modules 7–11 and the .NET and FastAPI tracks are planned. The live Azure steps (Modules 3–6) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
 
 ## Rules for contributors and agents
 

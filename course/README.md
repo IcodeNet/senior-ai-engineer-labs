@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–5 have live Azure tests (steps 17–23, 27, 28, 32 and 33), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36 and 38), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -41,7 +41,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 17–23 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify |
 | 25–28 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
 | 30–33 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
-| 36–41 | 6 · Governance and security | planned | Server-side filters, security trimming, keyless RBAC, prompt injection in retrieved text |
+| 36–39 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
 | 42–46 | 7 · Evaluation | planned | Precision@5, Recall@5, NDCG, groundedness, held-out sets |
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
@@ -93,6 +93,15 @@ A red cost banner shows on every lesson while course resources exist or may exis
 Everything goes into one resource group, tagged `course=senior-ai-engineer-labs`, `owner` and `expiresAt`. `azure:down` refuses to delete a group without that tag, deletes the whole group, purges the soft-deleted Azure OpenAI account and removes `.azure/env.json`; `azure:verify` then checks the subscription for anything left with the course tag, including the storage account. Deleting the resource group is what stops the charges: stopping the workshop or your computer does not. Budget alerts in Azure notify you; they do not stop spending.
 
 Region and models are set in `azure/config.json` (default `swedencentral`). `azure:plan` refuses models that your region does not offer or that retire within a week; change the config if it does. List prices come from the public Azure Retail Prices API and may differ from your agreement.
+
+## Module 6 — governance and security (steps 36–39)
+
+**Objective:** make "only approved, in-date content, only for users allowed to see it" a property the server enforces and a reviewer can verify; call the service keyless with least-privilege roles; and treat retrieved text as data, never as instructions.
+
+- **Prerequisites:** Modules 2 and 3 (the Northbank schema and governance filter; the keyless service). The live tests need `.azure/env.json` from **Set up Azure**, and the Northbank index from step 18.
+- **Run and test:** open steps 36–39, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 36 and 38 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 37 and 39 are offline only.
+- **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (lesson 23). Private endpoints are taught in theory only and are never deployed.
+- **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 39's tests show.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

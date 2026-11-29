@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Per-user security trimming",
+  "description": "Trim results per user with a group-ids field and search.in built from validated token claims, handle overage, empty and spoofed groups, and check the native document-level permission schema and its user-token header.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Prompt injection inside retrieved text",
+  "description": "Neutralise instruction-like text in retrieved chunks, delimit and label evidence with a per-request boundary, keep tool authority on the server, and test adversarial chunks.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

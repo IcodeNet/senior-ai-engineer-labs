@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Vector search (TypeScript tab: filters, hybrid and semantic hybrid)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-vector",
+      "type": "quickstart",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "Runs k, filters with filterMode, hybrid and semantic hybrid queries with @azure/search-documents."
+    }
   ]
 }

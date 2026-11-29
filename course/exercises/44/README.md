@@ -36,6 +36,13 @@ Keep one metric per prompt, so a judge asked for groundedness isn't also grading
 
 **How sure is the score?** With 20 questions, one answer moves the mean by 5 points. A **bootstrap confidence interval** resamples the per-question scores with replacement thousands of times and reads the spread of the resampled means. It needs no distributional assumptions and works for any metric. Seed it, so the same scores always give the same interval in CI. A wide interval is information: it says to add questions before believing a small difference.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Measure and mitigate risks for a generative AI app in Azure AI Foundry](https://learn.microsoft.com/en-us/training/modules/measure-mitigate-risks-azure-ai-studio/) · module · about 60 min · to go deeper. A guided project that runs safety evaluations and mitigations on a real app.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

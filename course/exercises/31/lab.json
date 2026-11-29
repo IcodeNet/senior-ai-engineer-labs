@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Hybrid search using vectors and full-text search",
+      "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Explains why hybrid gives the best recall and how it runs both queries in one request."
+    }
   ]
 }

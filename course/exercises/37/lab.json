@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Secure an Azure AI Search service: document-level access control",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-security-best-practices",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Compares security filters with ACL and RBAC scopes, SharePoint permissions and sensitivity labels, so you can see when the course's filter pattern is the right one."
+    }
   ]
 }

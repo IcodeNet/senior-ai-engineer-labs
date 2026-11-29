@@ -37,6 +37,13 @@ Two consequences that surprise people. First, Owner, Contributor and Search Serv
 
 **Private endpoints, in theory.** A private endpoint gives the service an IP address in your virtual network. Clients reach it over Private Link, and with `publicNetworkAccess: Disabled` the public endpoint refuses everything. It needs Basic or higher, a private DNS zone (`privatelink.search.windows.net`), and a network path for every client, including CI and your laptop. It covers **inbound** traffic only. Outbound calls to storage or Azure OpenAI need shared private links, configured separately. **Cost:** Private Link is a separate billable service, charged per endpoint per hour plus data processed, with DNS and network infrastructure on top. It also adds operational cost: every developer and pipeline needs network access. Networking complements identity rather than replacing it: a caller inside the virtual network still needs a role. This course keeps the public endpoint so that you can run it from a laptop, and the validator reports that choice as information.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Connect to a search service with keyless authentication](https://learn.microsoft.com/en-us/azure/search/search-get-started-rbac) · quickstart · about 15 min · alongside this step. Assigns the search roles to your own identity and troubleshoots 401 errors.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -29,7 +29,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 
 The foundation reserves 70 IDs for about 33 planned steps; the advanced modules use 24.
 
-**The advanced recap exception.** The advanced blocks 71–78, 79–86 and 87–94 have no spare IDs, so each advanced module's recap lives in 95–97 and `course.json` lists it as the last step of its module. Renumbering the authored advanced steps to make room would change every folder reference in them, so the exception is cheaper. The review factory's ascending-order check skips recap steps (`"isRecap": true`), and course acceptance still requires each recap to be the single last step of its module.
+**The advanced recap exception.** The advanced blocks 71–78, 79–86 and 87–94 have no spare IDs, so each advanced module's recap lives in 95–97 and `course.json` lists it as the last step of its module. Giving the authored advanced steps new IDs would change every folder reference in them, so the recaps take new IDs instead. The review factory's ascending-order check skips recap steps (`"isRecap": true`), and course acceptance still requires each recap to be the single last step of its module.
 
 ## Modules 3, 4 and 5
 

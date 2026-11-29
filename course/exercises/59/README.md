@@ -100,7 +100,7 @@ The **live test** (skipped without `.azure/env.json`) needs the Northbank index 
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. That completes Module 10. **Next:** Module 11 sizes, monitors and shuts down the service, starting with capacity and cost in step 11.1 (Capacity and cost).
+You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.
 
 ## Further reading
 

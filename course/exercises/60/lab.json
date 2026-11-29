@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Conversation memory and threads",
+  "description": "Keep conversation memory per user in threads, budget it with a window and a summary, rewrite follow-ups for retrieval, and keep memory text from calling tools; offline with fakes.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

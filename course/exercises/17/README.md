@@ -103,13 +103,3 @@ When your offline tests pass, follow the runbook in [Set up Azure](../../azure-s
 ## Recap and next
 
 You know what a search unit is and that it bills by the hour, why Basic is the floor for keyless indexers, how the semantic ranker plans fail or bill, and how `main.bicep` creates everything with no keys. You can set up, check status, shut down and verify from the Actions tab. **Next:** step 3.2 (Create the Northbank index on Azure) creates the Northbank index on the live service and learns which schema changes Azure can apply in place and which need a rebuild.
-
-## Further reading
-
-- [Choose a pricing model and service tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
-- [Plan and manage costs](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs)
-- [Enable or disable semantic ranker billing](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-enable-disable)
-- [Connect to Azure Storage using a managed identity](https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage)
-- [Key Phrase Extraction skill (billing note)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-keyphrases)
-- [Get Service Statistics](https://learn.microsoft.com/en-us/rest/api/searchservice/get-service-statistics/get-service-statistics)
-- [Data plane REST API versions](https://learn.microsoft.com/en-us/rest/api/searchservice/search-service-api-versions)

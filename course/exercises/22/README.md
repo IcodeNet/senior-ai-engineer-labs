@@ -94,11 +94,3 @@ Implement in `index.ts` (offline; nothing is deployed):
 ## Recap and next
 
 You can describe table, object and file projections, write their enrichment-tree sources, explain projection groups, and say what a knowledge store costs after everything else is gone. **Next:** step 3.7 (Query the live index, then shut down) queries the live index the way the application will, with governance on every request, and ends Module 3 with shutdown and verification.
-
-## Further reading
-
-- [Knowledge store concepts](https://learn.microsoft.com/en-us/azure/search/knowledge-store-concept-intro)
-- [Knowledge store projections](https://learn.microsoft.com/en-us/azure/search/knowledge-store-projection-overview)
-- [Define projections (examples)](https://learn.microsoft.com/en-us/azure/search/knowledge-store-projections-examples)
-- [Shaper skill](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-shaper)
-- [Connect to Azure Storage using a managed identity (roles per task)](https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage)

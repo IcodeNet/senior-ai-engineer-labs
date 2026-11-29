@@ -120,3 +120,119 @@ export function authorizeToolCall(call: { name: string; args: Record<string, unk
   }
   return { allowed: true, reason: "granted" };
 }
+
+// Content filters (guardrails) on the model deployment: a second, independent layer next to the structure above.
+
+export type Severity = "Low" | "Medium" | "High";
+export type Source = "Prompt" | "Completion";
+/** One entry of a Microsoft.CognitiveServices/accounts/raiPolicies contentFilters list. */
+export interface ContentFilter {
+  name: string;
+  severityThreshold?: Severity;
+  blocking: boolean;
+  enabled: boolean;
+  source: Source;
+}
+export interface BlocklistConfig {
+  blocklistName: string;
+  blocking: boolean;
+  source: Source;
+}
+export interface RaiPolicy {
+  mode: string;
+  basePolicyName: string;
+  contentFilters: ContentFilter[];
+  customBlocklists: BlocklistConfig[];
+}
+
+export const HARM_CATEGORIES = ["Hate", "Sexual", "Violence", "Selfharm"] as const;
+/** How strict a threshold is: Low filters low, medium and high severity; High filters only high. */
+const STRICTNESS: Record<Severity, number> = { Low: 3, Medium: 2, High: 1 };
+
+/** The course policy: every harm category at Medium or stricter on both sides, Prompt Shields blocking, one blocklist. */
+export function northbankRaiPolicy(blocklistName: string): RaiPolicy {
+  const harms = (source: Source): ContentFilter[] => HARM_CATEGORIES.map((name) => ({ name, severityThreshold: "Medium", blocking: true, enabled: true, source }));
+  return {
+    mode: "Blocking",
+    basePolicyName: "Microsoft.DefaultV2",
+    contentFilters: [
+      ...harms("Prompt"),
+      { name: "Jailbreak", blocking: true, enabled: true, source: "Prompt" },
+      { name: "Indirect Attack", blocking: true, enabled: true, source: "Prompt" },
+      ...harms("Completion"),
+      { name: "Protected Material Text", blocking: true, enabled: true, source: "Completion" },
+    ],
+    customBlocklists: [
+      { blocklistName, blocking: true, source: "Prompt" },
+      { blocklistName, blocking: true, source: "Completion" },
+    ],
+  };
+}
+
+/** Everything in a policy that is weaker than the course policy. */
+export function validateRaiPolicy(policy: RaiPolicy): string[] {
+  const problems: string[] = [];
+  const find = (name: string, source: Source) => policy.contentFilters.find((f) => f.name === name && f.source === source);
+  for (const source of ["Prompt", "Completion"] as const)
+    for (const name of HARM_CATEGORIES) {
+      const f = find(name, source);
+      if (!f || !f.enabled || !f.blocking) problems.push(`${name} on ${source} must be enabled and blocking`);
+      else if (!f.severityThreshold || STRICTNESS[f.severityThreshold] < STRICTNESS.Medium)
+        problems.push(`${name} on ${source} filters only ${f.severityThreshold ?? "unknown"} severity; the course requires Medium or stricter`);
+    }
+  for (const name of ["Jailbreak", "Indirect Attack"]) {
+    const f = find(name, "Prompt");
+    if (!f || !f.enabled || !f.blocking) problems.push(`${name} (Prompt Shields) on Prompt must be enabled and blocking`);
+  }
+  for (const source of ["Prompt", "Completion"] as const)
+    if (!policy.customBlocklists.some((b) => b.source === source && b.blocking)) problems.push(`a blocking custom blocklist is required on ${source}`);
+  return problems;
+}
+
+export type ChatOutcome =
+  | { kind: "answer"; text: string; filtersRan: boolean }
+  | { kind: "filtered"; stage: "prompt" | "completion"; categories: string[]; blocklists: string[] }
+  | { kind: "upstream-error"; status: number };
+
+type FilterResults = Record<string, unknown> | undefined;
+/** Categories with filtered: true, and the ids of matched custom blocklists, from one content_filter_result(s) object. */
+export function filteredParts(results: FilterResults): { categories: string[]; blocklists: string[] } {
+  const categories: string[] = [];
+  let blocklists: string[] = [];
+  for (const [key, value] of Object.entries(results ?? {})) {
+    if (key === "custom_blocklists") {
+      const details = (value as { details?: { id?: string; filtered?: boolean }[] })?.details ?? [];
+      blocklists = details.filter((d) => d.filtered).map((d) => String(d.id));
+    } else if ((value as { filtered?: boolean })?.filtered === true) categories.push(key);
+  }
+  return { categories: categories.sort(), blocklists };
+}
+
+/** Read a chat completions response: a blocked prompt (400, content_filter), a filtered completion, or an answer. */
+export function interpretChat(response: { status: number; body: any }): ChatOutcome {
+  const { status, body } = response;
+  if (status === 400 && body?.error?.code === "content_filter")
+    return { kind: "filtered", stage: "prompt", ...filteredParts(body.error.innererror?.content_filter_result) };
+  if (status !== 200) return { kind: "upstream-error", status };
+  const choice = body?.choices?.[0];
+  if (choice?.finish_reason === "content_filter") return { kind: "filtered", stage: "completion", ...filteredParts(choice.content_filter_results) };
+  return { kind: "answer", text: String(choice?.message?.content ?? ""), filtersRan: choice?.content_filter_results?.error === undefined };
+}
+
+export const FILTERED_MESSAGE = "I can't help with that request. Please rephrase your question about Northbank's services.";
+
+/**
+ * What the API returns for a chat outcome. A filtered prompt or completion is a normal, safe abstention with a reason
+ * (HTTP 200), never a 500; the categories and blocklists go to the audit log, not to the user.
+ */
+export function toApiResponse(outcome: ChatOutcome): { status: number; body: { answer: string; abstained: boolean; reason?: string }; audit?: { categories: string[]; blocklists: string[] } } {
+  if (outcome.kind === "filtered")
+    return {
+      status: 200,
+      body: { answer: FILTERED_MESSAGE, abstained: true, reason: outcome.stage === "prompt" ? "content-filtered-prompt" : "content-filtered-completion" },
+      audit: { categories: outcome.categories, blocklists: outcome.blocklists },
+    };
+  if (outcome.kind === "upstream-error") return { status: 502, body: { answer: "The answer service is unavailable. Please try again later.", abstained: true, reason: "upstream-error" } };
+  if (!outcome.filtersRan) return { status: 200, body: { answer: FILTERED_MESSAGE, abstained: true, reason: "content-filters-did-not-run" } };
+  return { status: 200, body: { answer: outcome.text, abstained: false } };
+}

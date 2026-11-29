@@ -12,7 +12,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 05–09 | Module 1 · Search foundations | 05–07 authored |
 | 10–16 | Module 2 · Index design | 10–12 authored |
 | 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |
-| 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
+| 25–29 | Module 4 · Chunking and embeddings | 25–28 authored, 29 is the module recap |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored, 35 is the module recap |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
@@ -44,6 +44,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 26 | Embeddings: dot product, cosine, normalisation, Euclidean; model and dimensions must match | none |
 | 27 | Vector fields, HNSW parameters, profiles, exhaustive KNN and recall@k; embed and load real vectors | embed, merge vectors, vector query |
 | 28 | Integrated vectorization: Text Split, Azure OpenAI Embedding, index projections, vectorizer | chunk, embed and query in the service |
+| 29 | Recap: what each step solved, how, and what changes in production; the module's Further reading (no hands-on) | none |
 | 30 | Vector queries: k, exhaustive, weights; `preFilter` versus `postFilter` across shards | none |
 | 31 | Hybrid search: Reciprocal Rank Fusion with k = 60, vector weights, hybrid scores | none |
 | 32 | Semantic ranker: configuration, reranking of the top 50, captions, answers, limits and billing plans | add the configuration, semantic query |

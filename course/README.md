@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2, Module 7 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36 and 38), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, 7 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38, 50 and 59), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -43,7 +43,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 30–33 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
 | 36–39 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
 | 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
-| 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
+| 47–50 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
 | 57–59 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live) |
 | 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
@@ -111,6 +111,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
+
+## Module 8 — grounded answers, the RAG API (steps 47–50)
+
+**Objective:** answer Northbank questions only from governed evidence, with citations, and say "I don't know" when the evidence is missing or the model's reply fails a check.
+
+- **Prerequisites:** Modules 5–7. The live test needs `.azure/env.json`, the Northbank index (step 18) and its semantic configuration (step 32).
+- **Run and test:** open steps 47–50, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 49's schema starts as a TODO); every solution passes (8–10 tests per step). Step 50 has a **live test** that runs only when `.azure/env.json` exists.
+- **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (lesson 23).
+- **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 37 and 82–85 cover as patterns.
 
 ## Module 10 — agent (steps 57–59)
 

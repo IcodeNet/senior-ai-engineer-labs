@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Zod validates structure, not truth",
+  "description": "Validate the model's JSON with a strict zod schema and structured outputs, then check citations and numbers against the evidence that zod cannot see.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

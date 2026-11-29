@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Empty results and \"I don't know\"",
+  "description": "Abstain before the model on no or weak results, recognise the model's own abstention, and measure abstention recall, precision and over-refusal.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

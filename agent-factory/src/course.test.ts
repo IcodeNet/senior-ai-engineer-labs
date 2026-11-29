@@ -175,11 +175,11 @@ it('the repository course passes its own structural review', () => {
   expect(reviewCourse(repo)).toEqual([]);
 });
 
-it('the step-template rule covers every Module 3, 4, 5, 6, 7, 10 and 11 step and every Advanced A1–A3 step in the repository course', () => {
+it('the step-template rule covers every Module 3 to 8, 10 and 11 step and every Advanced A1–A3 step in the repository course', () => {
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const config = JSON.parse(readFileSync(join(repo, 'course/course.json'), 'utf8'));
   const covered = foundationSteps(config);
-  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '57', '58', '59', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
+  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '47', '48', '49', '50', '57', '58', '59', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
   for (const id of ['71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82', '83', '84', '85', '86', '87', '88', '89', '90', '91', '92', '93', '94']) expect(covered, `step ${id}`).toContain(id);
   expect(covered.some(id => Number(id) >= 95)).toBe(false);
 });
@@ -199,4 +199,6 @@ it('a live-module lesson without check questions is flagged like any foundation 
   expect(rules(m11)).toEqual(['course-check-questions course/exercises/65/README.md']);
   const m10 = course({ '58': step({ 'README.md': '# 58 · MCP\n\n## Interview question\n> Why?\n' }) }, ['58'], 'module-10-agent');
   expect(rules(m10)).toEqual(['course-lesson-template course/exercises/58/README.md']);
+  const m8 = course({ '47': step({ 'README.md': '# 47 · RAG\n\n## Interview question\n> Why?\n' }) }, ['47'], 'module-08-grounded-answers');
+  expect(rules(m8)).toEqual(['course-lesson-template course/exercises/47/README.md']);
 });

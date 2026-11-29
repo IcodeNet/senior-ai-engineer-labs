@@ -8,7 +8,7 @@ const POLICY: SamplingPolicy = { rate: 0.1, slowMs: 5000, minGroundedness: 3 };
 const PROVIDER = { provider: "azure.ai.openai" };
 
 /** One Northbank request: a root span, a retrieval span and a chat span, with prompt text where it must never be exported. */
-function request(id: string, options: { ms?: number; fail?: boolean; groundedness?: number; safe?: boolean } = {}): SpanRecord[] {
+function request(id: string, options: { ms?: number; fail?: boolean; groundedness?: number; safe?: boolean; resolved?: boolean } = {}): SpanRecord[] {
   let clock = 0;
   let n = 0;
   const tracer = createTracer({ now: () => clock, newId: () => (n++ === 0 ? id : `${id}-s${n}`) });
@@ -20,7 +20,7 @@ function request(id: string, options: { ms?: number; fail?: boolean; groundednes
   clock += (options.ms ?? 1200) - 80;
   if (options.fail) chat.recordError(new TypeError(`failed on: ${PROMPT}`));
   chat.end();
-  attachSignals(root, { groundedness: options.groundedness ?? 5, citationsResolved: true, safetyPassed: options.safe ?? true });
+  attachSignals(root, { groundedness: options.groundedness ?? 5, citationsResolved: options.resolved ?? true, safetyPassed: options.safe ?? true });
   root.end();
   return tracer.finished();
 }
@@ -69,6 +69,25 @@ describe("sampling", () => {
     assert.deepEqual(keepTrace(request("e3", { groundedness: 2 }), never), { keep: true, reason: "signal" });
     assert.deepEqual(keepTrace(request("e4", { safe: false }), never), { keep: true, reason: "signal" });
     assert.deepEqual(keepTrace(request("e5"), never), { keep: false, reason: "dropped" });
+  });
+
+  test("unresolved citations alone keep a trace, whatever its groundedness and safety", () => {
+    assert.deepEqual(keepTrace(request("c1", { resolved: false }), { ...POLICY, rate: 0 }), { keep: true, reason: "signal" });
+  });
+
+  test("a root span of exactly slowMs is slow; one millisecond less is not", () => {
+    const never = { ...POLICY, rate: 0 };
+    assert.deepEqual(keepTrace(request("s1", { ms: 5000 }), never), { keep: true, reason: "slow" });
+    assert.deepEqual(keepTrace(request("s2", { ms: 4999 }), never), { keep: false, reason: "dropped" });
+  });
+
+  test("an ordinary trace is kept when its ratio is below the rate, and dropped at or above it", () => {
+    for (const id of ["low", "mid", "high", "trace-7"]) {
+      const ratio = traceRatio(id);
+      assert.ok(ratio >= 0 && ratio < 1);
+      assert.equal(keepTrace(request(id), { ...POLICY, rate: Math.min(1, ratio + 1e-6) }).keep, true, `${id} at just above its ratio`);
+      assert.equal(keepTrace(request(id), { ...POLICY, rate: ratio }).keep, false, `${id} at its own ratio`);
+    }
   });
 
   test("the sample rate is honoured for ordinary traces, and the decision is the same every time", () => {

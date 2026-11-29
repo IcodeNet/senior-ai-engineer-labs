@@ -105,10 +105,3 @@ The tests size Northbank today, then add an SLA, more indexes, more load and a v
 ## Recap and next
 
 You can explain what tiers, replicas, partitions and search units control, why the SLA needs two or three replicas, why vectors can drive partitions, and how to turn a measured workload into a costed recommendation with reasons. **Next:** step 11.2 (Monitoring and operations) watches the service in operation: metrics, logs, alerts, indexer health and zero-downtime rebuilds.
-
-## Further reading
-
-- [Service limits (tiers, partitions, vector quotas, indexes)](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
-- [Estimate and manage capacity](https://learn.microsoft.com/en-us/azure/search/search-capacity-planning)
-- [Choose a pricing model and tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
-- [Reliability and the SLA](https://learn.microsoft.com/en-us/azure/reliability/reliability-foundry-iq)

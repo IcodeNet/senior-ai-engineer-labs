@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Perform search reranking with semantic ranking in Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/use-semantic-search/",
+      "type": "module",
+      "minutes": 40,
+      "relation": "alongside",
+      "why": "Practises the semantic ranker in a guided exercise."
+    },
+    {
+      "title": "Quickstart: Semantic ranking",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-semantic",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Adds a semantic configuration to an existing index without a rebuild."
+    }
   ]
 }

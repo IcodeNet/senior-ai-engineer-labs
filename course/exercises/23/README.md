@@ -42,6 +42,13 @@ Each result carries `@search.score`: BM25 relevance for full-text queries (step 
 
 **Failure modes.** A filter that references a field that does not exist (`approved eq true` against this schema) is a 400, not an empty result. Asking for a field that is not retrievable silently omits it. Asking `searchFields` for a non-searchable field is an error. Zero results with `count` 0 must reach the user as "no approved answer", never as a model's guess.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Maintain an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/maintain-azure-cognitive-search-solution/) · module · about 60 min · to go deeper. Covers security, performance, cost and monitoring, with an exercise on debugging search issues.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -48,6 +48,13 @@ Merge overwrites a field's value whole. A `Collection(Edm.String)` of `["budget"
 
 **When not to push.** If the data lives in a supported source (Blob, SQL, Cosmos DB…) and needs change tracking, scheduling or AI enrichment, an indexer (next step) does it for you. Push is right when the source is unsupported, when you need sub-second freshness, or when your own pipeline already prepares the documents, as Northbank's does.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Search data outside the Azure platform (push API unit and exercise)](https://learn.microsoft.com/en-us/training/modules/search-data-outside-azure-platform-cognitive-search/) · module · about 40 min · alongside this step. Practises loading an index through the push API, with a guided exercise.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

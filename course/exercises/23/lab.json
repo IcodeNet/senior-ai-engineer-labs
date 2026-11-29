@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Maintain an Azure AI Search solution",
+      "url": "https://learn.microsoft.com/en-us/training/modules/maintain-azure-cognitive-search-solution/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "deeper",
+      "why": "Covers security, performance, cost and monitoring, with an exercise on debugging search issues."
+    }
   ]
 }

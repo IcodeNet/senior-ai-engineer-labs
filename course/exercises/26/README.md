@@ -30,6 +30,13 @@ Why a senior engineer cares: embeddings make paraphrases findable ("am I charged
 
 **Cost.** Embedding is per token at indexing time for every chunk, and per query. Re-chunking or changing the model means re-embedding the corpus.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Perform vector search and retrieval in Azure AI Search](https://learn.microsoft.com/en-us/training/modules/improve-search-results-vector-search/) · module · about 45 min · alongside this step. Explains embeddings and runs vector queries in a REST exercise.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

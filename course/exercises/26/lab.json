@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Perform vector search and retrieval in Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/improve-search-results-vector-search/",
+      "type": "module",
+      "minutes": 45,
+      "relation": "alongside",
+      "why": "Explains embeddings and runs vector queries in a REST exercise."
+    }
   ]
 }

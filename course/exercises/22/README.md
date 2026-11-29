@@ -38,6 +38,13 @@ Why a senior engineer cares: it is the cheapest way to reuse paid enrichment out
 
 **When not to use one.** If the enrichments only serve search, map them into the index. Add a knowledge store when a named consumer needs them outside search.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Create a knowledge store with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/create-knowledge-store-azure-cognitive-search/) · module · about 40 min · alongside this step. Defines projections and checks them in storage, with an exercise.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

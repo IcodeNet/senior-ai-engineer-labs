@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Tutorial: Skillsets (REST tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/tutorial-skillset",
+      "type": "tutorial",
+      "minutes": 45,
+      "relation": "alongside",
+      "why": "Runs OCR, language detection, entity recognition and key phrases end to end over blob content."
+    },
+    {
+      "title": "Create a custom skill for Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/create-azure-ai-custom-skill/",
+      "type": "module",
+      "minutes": 45,
+      "relation": "deeper",
+      "why": "Adds your own enrichment through a custom Web API skill."
+    }
   ]
 }

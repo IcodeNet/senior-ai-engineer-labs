@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Search data outside the Azure platform (push API unit and exercise)",
+      "url": "https://learn.microsoft.com/en-us/training/modules/search-data-outside-azure-platform-cognitive-search/",
+      "type": "module",
+      "minutes": 40,
+      "relation": "alongside",
+      "why": "Practises loading an index through the push API, with a guided exercise."
+    }
   ]
 }

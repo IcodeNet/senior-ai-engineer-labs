@@ -73,4 +73,8 @@ explanation: >-
 - [Compress vectors using scalar or binary quantization](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization)
 - [Chunk and vectorize by document structure (Document Layout skill)](https://learn.microsoft.com/en-us/azure/search/search-how-to-semantic-chunking)
 
+**Microsoft Learn: training, credentials and guides**
+- [RAG generate embeddings phase](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-generate-embeddings) (Azure Architecture Center: choosing and evaluating an embedding model)
+- [RAG chunk enrichment phase](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-enrichment-phase) (Azure Architecture Center: cleaning chunks and adding metadata)
+
 **Next:** Module 5 compares retrieval modes on the same labelled questions: vector, hybrid with Reciprocal Rank Fusion, and the semantic ranker.

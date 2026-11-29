@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Connect to a search service with keyless authentication",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-rbac",
+      "type": "quickstart",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Sets up the same Entra roles the course template assigns, with troubleshooting for 401 errors."
+    },
+    {
+      "title": "Azure Verified Module for Search Service (Bicep)",
+      "url": "https://github.com/Azure/bicep-registry-modules/tree/main/avm/res/search/search-service",
+      "type": "sample",
+      "minutes": 15,
+      "relation": "deeper",
+      "why": "A maintained Bicep module for the same resource, to compare with the course template."
+    }
   ]
 }

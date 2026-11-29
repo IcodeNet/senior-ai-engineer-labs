@@ -16,7 +16,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
-| 47–52 | Module 8 · Grounded answers (RAG API) | planned |
+| 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | planned |
 | 57–62 | Module 10 · Agent | planned |
 | 63–66 | Module 11 · Operate and finish | planned |
@@ -66,6 +66,15 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 44 | Groundedness versus relevance, deterministic citation fidelity, LLM-as-judge with position and verbosity bias probes, bootstrap intervals | none |
 | 45 | A CI quality gate: minimums, tolerances, critical recall, paired bootstrap, regressed questions | none |
 
+## Module 8
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 47 | Retrieval versus generation; evidence selection within a budget; the evidence prompt with labelled sources and citations | none |
+| 48 | Empty and weak results: abstain before the model, the model's own abstention, abstention metrics | none |
+| 49 | Zod validates structure, not truth: a strict schema, structured outputs, citation and number checks | none |
+| 50 | The TypeScript answer API: injected search and chat, fail-closed checks, the HTTP contract, keyless Azure adapters | load, two questions through search and chat |
+
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and Module 7 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and 8 and the offline Module 7 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

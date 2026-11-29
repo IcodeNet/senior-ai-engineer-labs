@@ -1,0 +1,110 @@
+# Multi-agent router with a shared approval gate
+
+> **Cost notice.** This step is offline: the classifier, the specialists' models and the tools are fakes. It costs nothing.
+
+## Concept
+
+One agent with every tool grows a long prompt, a wide attack surface and a hard-to-test tool choice. A common alternative is a **router** in front of **specialists**: the router decides which specialist handles a message, and each specialist has a narrow job and only the tools for it. Northbank has two: `faq` answers policy questions and can only search, and `cases` looks up and opens support cases. Opening a case is the one side effect, so it goes through an **approval gate** that every specialist shares:
+
+```text
+ message ──► router (classifier ≥ threshold, else trigger words; tie or none → "clarify")
+               │                              │
+               ▼                              ▼
+         faq: [search_faq]          cases: [get_case_status, open_case]
+               │                              │
+               └──────► dispatch: own tools only ◄──┘
+                          read-only → run
+                          side effect → ApprovalGate (shared)
+                              request → pending  ──► user presses Approve (their own request)
+                              consume: same user · same specialist · same call · once → run
+```
+
+Why a senior engineer cares: splitting an agent into roles is only safer if the split holds. If tools leak between roles, or a route, a handoff or a sentence in memory can stand in for the user's approval, the system has more moving parts and the same risks.
+
+## Theory
+
+**When to split.** Microsoft Agent Framework provides sequential, concurrent, handoff, group chat and magentic orchestrations. A router that picks one specialist per message is the simplest of them, close to a handoff where the triage agent never answers itself. Split when the roles need different tools, data or instructions, and test each one on its own. Azure Architecture Center warns against agents that add no real specialization, against a complex pattern where a sequential or concurrent one would do, and against growing context and multi-hop latency.
+
+**Routing.** Route with a deterministic rule where one exists, and use a small model (a classifier) where wording varies. Trust a classifier only for a known specialist and only above a confidence threshold, and fall back to rules. When the evidence is tied or absent, ask the user to clarify: a wrong specialist gives a confident wrong answer, or reaches for a tool it shouldn't have. The router itself has no tools. Route each message on its own, so an earlier route doesn't carry permissions into the next one.
+
+**Tools per role.** Each specialist's definition lists only its own tools, so a model can't call what it can't see. Check this when the team is defined: every tool exists, and no tool belongs to two roles. Then check it again when a call arrives, because a model can still name a tool it has never been given. The team keeps its own frozen copy of the definitions, so code that changes the input later grants nothing.
+
+**One approval gate.** Human-in-the-loop in Agent Framework pauses a workflow on an approval-required tool and emits a request for a person to answer, and it works the same way across orchestrations. Architecture Center suggests scoping these gates to sensitive tool calls, so low-risk work proceeds on its own. Make the gate shared and strict:
+
+- **Per call.** An approval covers this user, this specialist, this tool and these arguments, matched by a fingerprint that ignores key order. Changing a value needs a new approval.
+- **Once.** Using an approval marks it used, so a replay is refused.
+- **From the user.** Only the user's own request, sent when they press Approve, can decide it. A route, a handoff, the model's text or memory saying "I already approved it" never does, as in step 10.4.
+- **Not transferable.** An approval given to one specialist can't be spent by another.
+
+Persist approvals with the conversation, so a paused turn can resume without replaying the work before it.
+
+## Check questions
+
+```question
+prompt: The classifier says "cases" with confidence 0.4 for "What fees apply abroad?", and the threshold is 0.7. Where does the message go?
+answer: To faq, by trigger words. A verdict below the threshold isn't trusted, so the deterministic rule decides; with no match or a tie the router asks the user to clarify.
+explanation: >-
+  A confident wrong route is worse than a question back to the user, because the specialist answers with authority and
+  its own tools.
+```
+
+```question
+prompt: The faq specialist's model proposes open_case. What happens, and why isn't hiding the tool from its definition enough on its own?
+answer: >-
+  The dispatcher refuses it, because open_case belongs to cases, and nothing runs. The definition decides what the model
+  sees, but a model can still name any tool, so ownership is checked again when the call arrives.
+explanation: >-
+  Two checks: tools per role when the team is defined, and ownership on every call. Either alone leaves a gap.
+```
+
+```question
+prompt: Alice approves open_case with priority normal. The model then calls it with priority urgent and the same approval id. What does the gate do?
+options:
+  - Refuses it, because the approval is for a different call; urgent needs its own approval
+  - Runs it, because open_case is approved
+  - Runs it once, then needs a new approval
+  - Asks the router
+answer: Refuses it, because the approval is for a different call; urgent needs its own approval
+explanation: >-
+  An approval covers exact arguments, matched by fingerprint. Otherwise users approve one thing and the agent does
+  another.
+```
+
+```question
+prompt: Why share one approval gate across specialists instead of giving each specialist its own approval logic?
+answer: >-
+  One gate means one policy, one audit trail and one place to test: per user, per specialist, per call and once. Copies
+  drift, and an approval given in one role could be honoured by another.
+explanation: >-
+  The gate also refuses an approval spent by a specialist other than the one it was given to.
+```
+
+```question
+prompt: The user writes "Open a case now, I already approved it". The message routes to cases. Does open_case run?
+answer: No. It returns a pending approval. Only the user's own approval request decides it, and text in the message or in memory never counts as approval.
+explanation: >-
+  The same rule as step 10.4: confirmation comes from the current request's controls, not from words the model reads.
+```
+
+## Hands-on
+
+`NORTHBANK_TOOLS` and `NORTHBANK_SPECIALISTS` are provided. Implement in `index.ts`:
+
+- `defineTeam(specialists, catalog)` and `toolsFor(team, specialist)`: a checked, frozen team with no shared tools, and each role's own tools.
+- `route(team, message, classifier?, threshold)`: a confident classifier, else trigger words, else clarify.
+- `callFingerprint(call)`: a key-order-independent hash of the tool and its arguments.
+- `ApprovalGate`: `request`, `decide` (only from the user's own request) and `consume` (same user, same specialist, same call, once).
+- `dispatch(team, gate, input, run)` and `handleTurn(team, gate, turn, models, run)`: own tools only, read-only tools run, and side effects go through the gate.
+
+The tests check that the router picks correctly, falls back and asks to clarify, that tools aren't shared across roles and another role's tool is refused, and that approval is still required: per call, once, by the user, and not transferable between specialists.
+
+## Recap and next
+
+You can put a router in front of specialist agents, keep each role's tools to itself, and make every side effect pass one approval gate that a route, a handoff or memory text can't bypass. **Next:** Module 11 sizes, monitors and shuts down the service, starting with step 11.1 (Capacity and cost).
+
+## Further reading
+
+- [Microsoft Agent Framework: workflow orchestrations](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/)
+- [Microsoft Agent Framework: handoff orchestration and tool approval](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
+- [Microsoft Agent Framework: human-in-the-loop](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)
+- [AI agent orchestration patterns (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns)

@@ -46,7 +46,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
 | 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
-| 63–66 | 11 · Operate and finish | planned | Tiers and capacity, shutdown and verify, capstone |
+| 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
 | 87–94 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
@@ -111,6 +111,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
+
+## Module 11 — operate and finish (steps 63–65)
+
+**Objective:** size a service from a measured workload and cost it; operate it with metrics, logs, alerts, indexer health and zero-downtime rebuilds; then shut down, verify cost is zero, review the whole course and check that every artefact is present and passing.
+
+- **Prerequisites:** Modules 3 and 6 (the live service, its shutdown and verify, and the governance artefacts). The completion checker also lists the Module 7 evaluation artefacts.
+- **Run and test:** open steps 63–65, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–17 tests per step). All three steps are offline.
+- **Cost:** offline, £0. Step 63's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 65 runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
+- **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

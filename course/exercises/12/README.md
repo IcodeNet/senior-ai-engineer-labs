@@ -100,15 +100,4 @@ explanation: >-
 
 ## Recap and next
 
-You can pick the parser a query needs, explain why `chem*` does not need full syntax, write typed OData filters, and build a governance filter that callers cannot widen or inject into. That completes Module 2. **Next:** Module 3 creates the real index on Azure (paid; steps 3.1–3.5 cover it today), loads Northbank content by push and by indexer, and queries it.
-
-## Further reading
-
-- [Lucene query syntax: Boolean operators, wildcard search and the effect of an analyzer](https://learn.microsoft.com/en-us/azure/search/query-lucene-syntax#boolean-operators)
-- [Simple query syntax](https://learn.microsoft.com/en-us/azure/search/query-simple-syntax)
-- [Lucene query syntax](https://learn.microsoft.com/en-us/azure/search/query-lucene-syntax)
-- [Partial term search and patterns](https://learn.microsoft.com/en-us/azure/search/search-query-partial-matching)
-- [OData language overview (constants and escaping)](https://learn.microsoft.com/en-us/azure/search/query-odata-filter-orderby-syntax)
-- [OData $filter syntax (operator precedence)](https://learn.microsoft.com/en-us/azure/search/search-query-odata-filter)
-- [OData comparison operators](https://learn.microsoft.com/en-us/azure/search/search-query-odata-comparison-operators)
-- [Security filters for trimming results](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
+You can pick the parser a query needs, explain why `chem*` does not need full syntax, write typed OData filters, and build a governance filter that callers cannot widen or inject into. That completes Module 2. **Next:** step 2.4 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 3 creates the real index on Azure (paid), loads Northbank content by push and by indexer, and queries it.

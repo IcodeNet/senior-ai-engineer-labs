@@ -36,6 +36,13 @@ One question (q10) scores 0 in every mode, because neither BM25 nor the vector q
 
 **Live runs.** The live bake-off sends the same governed requests to the service: BM25, vector (`k = 5`), hybrid (vector `k = 50`, `top = 5`) and hybrid plus semantic. Real numbers will differ from the fixtures: they depend on the embedding model and on how the service fuses and reranks. The method stays the same, and every hit is checked against governance, so a draft or retired answer stops the run.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Information retrieval (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval) · guide · about 30 min · alongside this step. Covers index configuration, search types, reranking and retrieval evaluation, the method behind the bake-off.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

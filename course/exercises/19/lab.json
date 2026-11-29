@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Data import in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-what-is-data-import",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Explains the push model, its batch limit of 1,000 documents or 16 MB, and the upload, merge, mergeOrUpload and delete actions."
+    }
   ]
 }

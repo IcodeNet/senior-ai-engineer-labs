@@ -42,6 +42,13 @@ Each result carries `@search.score`: BM25 relevance for full-text queries (step 
 
 **Failure modes.** A filter that references a field that does not exist (`approved eq true` against this schema) is a 400, not an empty result. Asking for a field that is not retrievable silently omits it. Asking `searchFields` for a non-searchable field is an error. Zero results with `count` 0 must reach the user as "no approved answer", never as a model's guess.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Plan and manage costs of a Foundry IQ (Azure AI Search) service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs) · doc · about 20 min · to go deeper. Explains what a search service bills for while it exists, and how to monitor and reduce that cost.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

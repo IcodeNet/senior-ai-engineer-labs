@@ -185,8 +185,6 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9 have one; recaps for the other modules are planned.
-
 ````markdown
 ```question
 prompt: Is semantic ranking the same as vector search?
@@ -201,5 +199,9 @@ source: handoff   # only for questions reconstructed from the study handoff
 ````
 
 The review factory checks both rules on every pull request.
+
+**Learn alongside.** A step can list 1–3 Microsoft Learn resources in its `lab.json` under `"learn"`: `title`, `url` (learn.microsoft.com, or a Microsoft GitHub organisation for samples), `type` (learning path, module, exercise, quickstart, tutorial, how-to, guide, sample, doc or credential), `minutes`, `relation` (`ahead`, `alongside` or `deeper`) and a one-sentence `why`. `npm run learn:write` renders the list as a callout before the check questions, and `npm run test:tools` checks that every list is valid and every lesson matches its list. Recaps don't have a box; they list Learn training, credentials and guides in their Further reading. The course home page ([`exercises/README.md`](exercises/README.md)) holds "Your Microsoft Learn path", with the credentials and the AI-103 skills table.
+
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9 have one; recaps for the other modules are planned.
 
 Tests are practice feedback that learners can read and edit; they are not tamper-resistant grading.

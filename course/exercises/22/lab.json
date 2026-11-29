@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Create a knowledge mining solution with Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "Its knowledge store unit and exercise persist enrichments to Azure Storage."
+    }
   ]
 }

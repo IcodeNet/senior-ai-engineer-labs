@@ -1,6 +1,6 @@
 # Foundry IQ knowledge bases and agentic retrieval
 
-> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 11.3, Shut down, verify and capstone).
+> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 11.3, Shut down, verify and capstone). The agent tests build the Foundry requests offline. Their optional live test runs only if you also set `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_KB_CONNECTION` and `FOUNDRY_MODEL` for a Foundry project you created yourself, because the course's Bicep doesn't create one. It creates the agent and deletes it without invoking it, so no model tokens are billed. Asking the agent questions bills the model's tokens, and the semantic ranker's allowance, per question.
 
 ## Concept
 
@@ -17,6 +17,13 @@ Step 10.2 (Azure AI Search as an MCP tool) built retrieval as an MCP tool by han
             │
             └── MCP: /knowledgebases/northbank-kb/mcp?api-version=2026-04-01  (tool: knowledge_base_retrieve)
                     → response (grounding chunks) · references · activity
+                         ▲
+ Foundry project ── connection "northbank-kb-mcp" (RemoteTool, preview · project managed identity)
+            │
+            └── POST {project}/agents/northbank-faq/versions?api-version=v1
+                    prompt agent · one mcp tool · allowed_tools [knowledge_base_retrieve]
+                    headers: x-ms-query-source-authorization = {{search_auth_token}} (required structured input)
+                 POST {project}/openai/v1/responses · agent_reference · structured_inputs { search_auth_token }
 ```
 
 Why a senior engineer cares: a managed retrieval layer removes orchestration code, but it doesn't remove your responsibilities. Governance, per-user permissions and treating results as data still have to be wired in correctly.
@@ -37,7 +44,15 @@ Checked on Microsoft Learn on 2026-11-29. Features marked *(preview)* are under 
 
 **The MCP endpoint.** Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. On the stable `2026-04-01` API it always runs minimal, extractive retrieval and returns grounding data. *(preview)* `2026-11-01-preview` can return synthesized answers and expose named retrieval tools. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 6.4's rules apply to it.
 
-**Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
+**A Foundry agent over the knowledge base.** Foundry Agent Service can call the knowledge base itself. Three requests set it up:
+
+1. **A project connection.** An Azure Resource Manager `PUT` on the project creates a `RemoteTool` connection *(preview)* whose `target` is the knowledge base's MCP endpoint. It uses `authType: ProjectManagedIdentity` and `audience: https://search.azure.com/`, so the agent reaches Search as the project's managed identity, which needs **Search Index Data Reader**.
+2. **The agent.** `POST {project endpoint}/agents/{name}/versions?api-version=v1` creates a version, and the first version creates the agent. The body holds a prompt definition: `model`, `instructions` and `tools`. The one tool is `type: mcp` with `server_url`, `project_connection_id`, `require_approval` and `allowed_tools: ["knowledge_base_retrieve"]`, the only tool Foundry supports for knowledge bases. Instructions that require the tool, demand citations and allow "I don't know" raise the tool invocation rate. The project endpoint is `https://<resource>.services.ai.azure.com/api/projects/<project>`, and calls to it use a token for `https://ai.azure.com/.default`.
+3. **A question.** `POST {project endpoint}/openai/v1/responses` with `agent_reference` and a `conversation` id.
+
+The user's token still has to reach the knowledge base. When the caller is the user, Agent Service can set `x-ms-query-source-authorization` from that user's context. When the application calls on the user's behalf, the tool's header is a placeholder such as `{{search_auth_token}}`, declared as a required **structured input**, and each request supplies the user's token in `structured_inputs`. Without the token, a permission-enabled source returns results unfiltered, so the application refuses to ask without it. Learn's structured-inputs page warns that logs or traces can capture structured input values, and recommends against passing credentials that way. Treat the token as sensitive in your traces, keep its lifetime short, and prefer the service setting it from the user's context, or OAuth identity passthrough, where that fits.
+
+**Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, an agent tool with an empty or wide `allowed_tools`, a user token stored in the agent definition instead of a placeholder, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
 
 ## Check questions
 
@@ -78,10 +93,15 @@ explanation: >-
 ```
 
 ```question
-prompt: Why allow only knowledge_base_retrieve in the agent's MCP tool definition?
-answer: Least privilege. The agent needs retrieval only, and restricting allowed tools keeps it from calling anything else the endpoint might expose.
+prompt: You create the Northbank agent with the knowledge base as its MCP tool. Which two settings keep it least-privileged and per-user?
+answer: >-
+  allowed_tools set to exactly ["knowledge_base_retrieve"], and the x-ms-query-source-authorization header as a
+  {{search_auth_token}} placeholder from a required structured input, so each request carries the signed-in user's
+  token instead of a token stored in the definition.
 explanation: >-
-  Approval settings, monitoring and the data-not-instructions rule still apply to what the tool returns.
+  The first stops the agent calling anything else the endpoint exposes. The second makes permission-enabled sources
+  filter for the user; without it they return results unfiltered. Approval settings, monitoring and the
+  data-not-instructions rule still apply.
 ```
 
 ## Hands-on
@@ -94,13 +114,20 @@ explanation: >-
 - `mcpTool(endpoint, kb)`: the MCP tool entry, with only `knowledge_base_retrieve` allowed and the user's token as a per-request placeholder, on the stable API.
 - `parseRetrieve(status, body)`: extractive chunks and references as data; `206` as partial with the activity's warnings; failures and malformed output as errors.
 
+For the agent (`agent.test.ts`):
+
+- `projectConnectionRequest(projectResourceId, name, mcpUrl, managementToken)`: the RemoteTool project connection *(preview)*.
+- `createAgentRequest(projectEndpoint, options)`: the agent version, with one MCP tool, `allowed_tools: ["knowledge_base_retrieve"]` and the user-token header as a required structured input.
+- `agentDefinitionProblems(body)`: extra tools, wide or empty `allowed_tools`, a missing connection or server, and a missing, stored or undeclared user token.
+- `agentResponseRequest(projectEndpoint, input)`: a question through the Responses endpoint that carries the user's token, refused without it.
+
 The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 3.2, 5.3 and 6.1 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 11.3, Shut down, verify and capstone).
 
 ## Recap and next
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.
+You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, create a Foundry agent with that tool through the project endpoint with the user's token per request, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.
 
 ## Further reading
 
@@ -109,3 +136,5 @@ You can describe knowledge sources and knowledge bases, choose reasoning effort 
 - [Create a knowledge base](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base)
 - [Create a search index knowledge source](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-search-index)
 - [Set the retrieval reasoning effort](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort)
+- [Connect a Foundry IQ (Azure AI Search) knowledge base to Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect)
+- [Customize agent behavior at runtime with structured inputs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/structured-inputs)

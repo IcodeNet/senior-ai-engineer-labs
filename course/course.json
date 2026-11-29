@@ -53,6 +53,13 @@
           "steps": [
             "07"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "09"
+          ]
         }
       ]
     },

@@ -109,11 +109,4 @@ source: handoff
 
 ## Recap and next
 
-You implemented BM25 and checked it against numbers worked out by hand. You can explain rank order from IDF, saturation and length normalisation, and you know why raw scores are not thresholds. That completes the search foundations. **Next:** Module 2 designs a real Azure AI Search index, starting with field attributes.
-
-## Further reading
-
-- [Relevance in keyword search (BM25 scoring)](https://learn.microsoft.com/en-us/azure/search/index-similarity-and-scoring)
-- [Configure BM25 relevance scoring](https://learn.microsoft.com/en-us/azure/search/index-ranking-similarity)
-- [Semantic ranking in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
-- [Hybrid search](https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview)
+You implemented BM25 and checked it against numbers worked out by hand. You can explain rank order from IDF, saturation and length normalisation, and you know why raw scores are not thresholds. That completes the search foundations. **Next:** step 1.4 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 2 designs a real Azure AI Search index, starting with field attributes.

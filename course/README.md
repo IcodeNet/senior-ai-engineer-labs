@@ -108,7 +108,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 **Objective:** measure retrieval and answers with numbers you can defend: the standard retrieval metrics, a labelled set that is valid, governed and free of leakage, groundedness kept separate from relevance, and a CI gate that blocks real regressions and not noise.
 
 - **Prerequisites:** Modules 5 and 6 (the retrieval modes and the governance rules the labels follow). **Setup:** none beyond `npm run setup`.
-- **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
+- **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–22 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
 

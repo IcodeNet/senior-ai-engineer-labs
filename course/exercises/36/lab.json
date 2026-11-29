@@ -10,12 +10,12 @@
   ],
   "learn": [
     {
-      "title": "Create an Azure AI Search solution (filtering and sorting unit)",
-      "url": "https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/",
-      "type": "module",
-      "minutes": 60,
+      "title": "Filters for keyword search in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-filters",
+      "type": "doc",
+      "minutes": 15,
       "relation": "alongside",
-      "why": "Practises filters and sorting on an index, with a search-solution exercise."
+      "why": "Explains how filters on filterable fields constrain a search, and the limits on a filter's size."
     }
   ]
 }

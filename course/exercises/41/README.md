@@ -77,7 +77,7 @@ explanation: >-
 
 **Microsoft Learn: training, credentials and guides**
 - [Defend against indirect prompt injection attacks](https://learn.microsoft.com/en-us/security/zero-trust/sfi/defend-indirect-prompt-injection) (Microsoft Zero Trust guidance: the layered defences behind step 6.4)
-- [Operationalize AI responsibly with Azure AI Foundry](https://learn.microsoft.com/en-us/training/paths/operationalize-ai-responsibly/) (learning path: guardrails, Content Safety and a guided risk project)
+- [Operationalize AI responsibly with Microsoft Foundry](https://learn.microsoft.com/en-us/training/paths/operationalize-ai-responsibly/) (learning path: guardrails, Content Safety and a guided risk project)
 - [Implement generative AI guardrails with Azure AI Content Safety](https://learn.microsoft.com/en-us/training/modules/moderate-content-detect-harm-azure-ai-content-safety/) (module with exercises on Prompt Shields and groundedness detection through the API)
 
 **Next:** Module 7 measures retrieval and answer quality: Precision@k, Recall@k, NDCG, groundedness and a CI quality gate.

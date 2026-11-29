@@ -32,7 +32,7 @@ Why a senior engineer cares: a governance filter that the client, the prompt or 
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Create an Azure AI Search solution (filtering and sorting unit)](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/) · module · about 60 min · alongside this step. Practises filters and sorting on an index, with a search-solution exercise.
+> - [Filters for keyword search in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-filters) · doc · about 15 min · alongside this step. Explains how filters on filterable fields constrain a search, and the limits on a filter's size.
 <!-- learn:end -->
 
 ## Check questions

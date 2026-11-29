@@ -1,12 +1,10 @@
-# 64 · Monitoring and operations
-
-*Module 11 · Operate and finish · step 2 of 3 · Track: TypeScript*
+# Monitoring and operations
 
 > **Cost notice.** This step is offline: it parses synthetic log records and costs nothing. In Azure, a diagnostic setting that sends logs to a Log Analytics workspace bills for the data ingested and retained; the course doesn't create one.
 
 ## Concept
 
-Capacity planning (step 63) is a forecast. Monitoring tells you whether the forecast holds: whether queries are being dropped, whether latency is drifting, whether the indexer that keeps Northbank fresh is actually succeeding, and whether you can rebuild the index without an outage.
+Capacity planning (step 11.1, Capacity and cost) is a forecast. Monitoring tells you whether the forecast holds: whether queries are being dropped, whether latency is drifting, whether the indexer that keeps Northbank fresh is actually succeeding, and whether you can rebuild the index without an outage.
 
 ```text
  search service ──► platform metrics (1-minute grain, 30 days)  ──► metric alerts: latency, throttled %
@@ -40,7 +38,7 @@ AzureDiagnostics
 
 **Indexer health.** Get Indexer Status (`GET /indexers('name')/search.status?api-version=2026-10-01`) returns an overall `status` and per-run results. Overall `running` means the indexer is set up and able to run. It doesn't mean runs succeed, so read `lastResult` and `executionHistory`. A run reports `success`, `inProgress`, `transientFailure` or `persistentFailure`, and a reset adds a `reset` entry. After repeated transient failures a scheduled indexer backs off. A persistent failure stops scheduled runs until you fix the cause and reset the indexer. A `success` run can still have failed items: each one has a document key and a message.
 
-**Index aliases for zero-downtime rebuilds.** Some schema changes need a new index (step 18). An alias is a second name for one index, and the app queries `/indexes/northbank/docs/search` through it. To rebuild, create `northbank-v3`, load it and check its count and a few governed queries, then `PUT /aliases/northbank` with `"indexes": ["northbank-v3"]`. The update can take up to 10 seconds to propagate, so wait before you delete `northbank-v2`. Deleting an index that an alias still maps to fails with 400. An alias can't be an indexer's `targetIndexName`, so the indexer always writes to a concrete index name. Old versions count against the tier's index limit until you delete them.
+**Index aliases for zero-downtime rebuilds.** Some schema changes need a new index (step 3.2, Create the Northbank index on Azure). An alias is a second name for one index, and the app queries `/indexes/northbank/docs/search` through it. To rebuild, create `northbank-v3`, load it and check its count and a few governed queries, then `PUT /aliases/northbank` with `"indexes": ["northbank-v3"]`. The update can take up to 10 seconds to propagate, so wait before you delete `northbank-v2`. Deleting an index that an alias still maps to fails with 400. An alias can't be an indexer's `targetIndexName`, so the indexer always writes to a concrete index name. Old versions count against the tier's index limit until you delete them.
 
 **Failure modes.** Watch for alerts on averages that miss the tail, latency percentiles that include instant 503s (which makes a throttled service look fast), dashboards that read "running" as healthy, and a swap to an index that is still loading.
 
@@ -102,7 +100,7 @@ explanation: >-
 
 ## Recap and next
 
-You can read the platform metrics and know their limits, turn resource logs into a throttling rate and p95 latency, set alerts that don't fire on noise, read indexer run history past the overall status, and rebuild an index behind an alias with no downtime. **Next:** step 65 shuts the course down, verifies cost is zero, and checks that everything you built is present and passing.
+You can read the platform metrics and know their limits, turn resource logs into a throttling rate and p95 latency, set alerts that don't fire on noise, read indexer run history past the overall status, and rebuild an index behind an alias with no downtime. **Next:** step 11.3 (Shut down, verify and capstone) shuts the course down, verifies cost is zero, and checks that everything you built is present and passing.
 
 ## Further reading
 

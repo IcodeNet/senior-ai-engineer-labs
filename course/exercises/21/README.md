@@ -1,8 +1,6 @@
-# 21 · Enrich with a skillset: language and key phrases
+# Enrich with a skillset: language and key phrases
 
-*Module 3 · Provision and load (live) · step 5 of 7 · Track: TypeScript*
-
-> **Cost notice.** The live test runs an enriching indexer on the billable search service that **Set up Azure** creates (lesson 17). The two built-in skills are free for 20 documents per indexer per day; the test enriches 12. Without Azure it is skipped and the offline tests still check your code.
+> **Cost notice.** The live test runs an enriching indexer on the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). The two built-in skills are free for 20 documents per indexer per day; the test enriches 12. Without Azure it is skipped and the offline tests still check your code.
 
 ## Concept
 
@@ -23,7 +21,7 @@ Why a senior engineer cares: enrichment turns raw text into filterable, facetabl
 
 **Skills and their types.** Built-in skills are named by `@odata.type`. This step uses `#Microsoft.Skills.Text.LanguageDetectionSkill` (outputs `languageCode`, `languageName`, `score`) and `#Microsoft.Skills.Text.KeyPhraseExtractionSkill` (inputs `text` and optional `languageCode`; parameters `defaultLanguageCode`, `maxKeyPhraseCount`; output `keyPhrases`, ordered by importance). Both are backed by Azure Language and limit a record to 50,000 characters; longer text needs the Text Split skill first.
 
-**Context, inputs and outputs.** A skill's `context` is the node it runs once per: `/document` runs once per document; `/document/pages/*` would run once per page (step 28). An input's `source` is a path into the tree. An output lands at `<context>/<targetName>`, or `<context>/<name>` without a target name. Paths are case-sensitive: `/document/keyphrases` is not `/document/keyPhrases`.
+**Context, inputs and outputs.** A skill's `context` is the node it runs once per: `/document` runs once per document; `/document/pages/*` would run once per page (step 4.4, Integrated vectorization). An input's `source` is a path into the tree. An output lands at `<context>/<targetName>`, or `<context>/<name>` without a target name. Paths are case-sensitive: `/document/keyphrases` is not `/document/keyPhrases`.
 
 **Execution order is a dependency graph.** The service runs a skill when the nodes it reads exist, not in the order the skills are listed. Independent skills can run in parallel. A skill that reads a path nothing produces, two skills writing the same node, or a cycle are design errors.
 
@@ -85,11 +83,11 @@ Implement in `index.ts`:
 - `applyOutputFieldMappings(tree, mappings, index)`: copy nodes into fields; a missing node is a warning; a target the index lacks is an error.
 - `enrichIndexerDefinition()`: a second indexer over the same data source into `northbank-faq-pull-v1`, with the skillset and two output field mappings.
 
-`pipeline.ts` is a working step 20. With Azure set up, the live test creates the skillset and indexer, runs it and checks that every document has `language` and `keyPhrases`.
+`pipeline.ts` is a working step 3.4 (Pull from Blob storage with an indexer). With Azure set up, the live test creates the skillset and indexer, runs it and checks that every document has `language` and `keyPhrases`.
 
 ## Recap and next
 
-You can define built-in skills by type, reason about the enrichment tree and dependency order, and persist enrichments with output field mappings, within the free allowance. **Next:** step 22 covers the knowledge store, which persists the same enrichment tree to Azure Storage instead of an index.
+You can define built-in skills by type, reason about the enrichment tree and dependency order, and persist enrichments with output field mappings, within the free allowance. **Next:** step 3.6 (Knowledge store) covers the knowledge store, which persists the same enrichment tree to Azure Storage instead of an index.
 
 ## Further reading
 

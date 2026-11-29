@@ -1,14 +1,12 @@
-# 74 · Planning vs reactive agents: an explicit state machine
-
-*Advanced A1 · Agent engineering and MCP · step 4 of 8 · Track: TypeScript*
+# Planning vs reactive agents: an explicit state machine
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
 ## Concept
 
-Step 72 is **reactive**: the model picks one action at a time after each observation. That adapts well but is hard to predict, review or bound — you only learn what it will do by watching it.
+Step A1.2 (The tool-calling loop with step limits) is **reactive**: the model picks one action at a time after each observation. That adapts well but is hard to predict, review or bound — you only learn what it will do by watching it.
 
-Why a senior engineer cares: a plan is data you can validate, review and approve before any side effect, which suits governed finance workflows. Step 57's "workflow" recommendation is the extreme case, where code owns the plan completely.
+Why a senior engineer cares: a plan is data you can validate, review and approve before any side effect, which suits governed finance workflows. Step 10.1's "workflow" recommendation is the extreme case, where code owns the plan completely.
 
 ## Theory
 
@@ -19,9 +17,9 @@ A **plan-and-execute** agent asks the model for the whole plan up front, as data
  { "id": "submit", "tool": "submit_expense", "args": { "converted": { "$from": "fx" } }, "dependsOn": ["fx"] }]
 ```
 
-Because the plan exists before any side effect, your code can **validate** it (known tools, size, dependencies, no cycles), show it to a human (step 75), and run it with a cheaper executor instead of a large model per step. The cost: plans are brittle when the world surprises them, so you need a **replan budget**.
+Because the plan exists before any side effect, your code can **validate** it (known tools, size, dependencies, no cycles), show it to a human (step A1.5, Human-in-the-loop approval for high-impact tools), and run it with a cheaper executor instead of a large model per step. The cost: plans are brittle when the world surprises them, so you need a **replan budget**.
 
-**Replanning must not repeat side effects.** If `notify_manager` fails after `submit_expense` succeeded, a naive replan runs the whole new plan again and submits the expense twice. Keep a record of completed steps (tool, resolved arguments, result) across replans and reuse a result when the new plan contains the *same* step — same ID, tool and **resolved** inputs. Comparing the raw `{ "$from": "fx" }` is not enough: if `fx` re-ran with a new amount, `submit` must run again with the new conversion. A step whose arguments changed is a new action and runs again, so side-effecting tools still need step 73's idempotency keys as the last line of defence.
+**Replanning must not repeat side effects.** If `notify_manager` fails after `submit_expense` succeeded, a naive replan runs the whole new plan again and submits the expense twice. Keep a record of completed steps (tool, resolved arguments, result) across replans and reuse a result when the new plan contains the *same* step — same ID, tool and **resolved** inputs. Comparing the raw `{ "$from": "fx" }` is not enough: if `fx` re-ran with a new amount, `submit` must run again with the new conversion. A step whose arguments changed is a new action and runs again, so side-effecting tools still need step A1.3's idempotency keys as the last line of defence.
 
 Whichever style you choose, make the control flow an **explicit state machine** — `planning → executing → done | failed` — with a pure reducer `transition(state, event)`. Every change goes through one function, so illegal moves (executing a step while planning, completing a step twice, acting after `done`) throw instead of silently corrupting state, every run can be replayed from its event log, and the states map directly to UI, traces and durable workflow engines.
 
@@ -38,7 +36,7 @@ Whichever style you choose, make the control flow an **explicit state machine** 
 
 ```question
 prompt: "When would you choose plan-and-execute over a reactive loop for a finance workflow, and how do you make either one resumable after a crash?"
-answer: "When the plan must be approved before anything acts and execution should be deterministic. Keep reactive sub-steps where observations change the next action. Make steps idempotent (step 73) and persist the event log, so a run replays to its last state."
+answer: "When the plan must be approved before anything acts and execution should be deterministic. Keep reactive sub-steps where observations change the next action. Make steps idempotent (step A1.3, Tool errors, retries and idempotency) and persist the event log, so a run replays to its last state."
 explanation: >-
   A hybrid is common: plan, approve, then a reactive sub-agent per step with its own budget.
 ```
@@ -83,4 +81,4 @@ Implement in `index.ts` (types, `initialState`, `reference` and `resolveArgs` ar
 
 ## Recap and next
 
-You can contrast reactive and plan-and-execute agents, validate a plan before acting, replan without repeating side effects, and drive a run through an explicit, replayable state machine. **Next:** step 75 puts a human approval gate in front of high-impact tools.
+You can contrast reactive and plan-and-execute agents, validate a plan before acting, replan without repeating side effects, and drive a run through an explicit, replayable state machine. **Next:** step A1.5 (Human-in-the-loop approval for high-impact tools) puts a human approval gate in front of high-impact tools.

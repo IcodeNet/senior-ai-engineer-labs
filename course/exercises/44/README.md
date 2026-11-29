@@ -1,6 +1,4 @@
-# 44 · Groundedness, relevance and citation fidelity
-
-*Module 7 · Evaluation · step 3 of 4 · Track: TypeScript*
+# Groundedness, relevance and citation fidelity
 
 > **Cost notice.** This step is offline. The judge is a deterministic fake model, so nothing is billed and nothing calls a network.
 
@@ -29,7 +27,7 @@ Why a senior engineer cares: users notice irrelevant answers and complain. Ungro
 
 - **Position bias.** In pairwise comparisons, judges favour whichever answer appears first (or second). Ask in both orders, and count only consistent verdicts. An inconsistent pair is a tie.
 - **Verbosity bias.** Longer answers tend to score higher. State in the rubric that length isn't quality, and probe it: pad a response with irrelevant text and check that the score doesn't rise.
-- **Self-preference and drift.** A judge may favour answers from its own model family, and changes when the judge model is updated. Pin the judge version and calibrate it against a human-labelled sample (the kappa from step 43).
+- **Self-preference and drift.** A judge may favour answers from its own model family, and changes when the judge model is updated. Pin the judge version and calibrate it against a human-labelled sample (the kappa from step 7.2 (Building a labelled evaluation set)).
 - **Format failures.** Ask for strict JSON and treat anything else as an error, never as a guessed score.
 
 Keep one metric per prompt, so a judge asked for groundedness isn't also grading relevance.
@@ -79,7 +77,7 @@ source: handoff
 
 ```question
 prompt: Groundedness is 0.82 on 20 questions, with a 95% bootstrap interval from 0.65 to 0.95. A change gives 0.86. Is it better?
-answer: You can't tell. The difference is well inside the interval, so it is consistent with noise; you need more questions or a paired comparison (step 45) before calling it an improvement.
+answer: You can't tell. The difference is well inside the interval, so it is consistent with noise; you need more questions or a paired comparison (step 7.4, Evaluation as a CI quality gate) before calling it an improvement.
 explanation: >-
   The interval turns "it went up" into "how much would it move by chance", which is the question that matters.
 ```
@@ -98,7 +96,7 @@ The tests use fake models: an overlap judge, a judge that always says FIRST, a j
 
 ## Recap and next
 
-You can tell groundedness from relevance, check citation fidelity deterministically, use an LLM judge while controlling its position and verbosity biases, and put a confidence interval on a score. **Next:** step 45 turns these numbers into a CI quality gate that blocks a regression and doesn't block noise.
+You can tell groundedness from relevance, check citation fidelity deterministically, use an LLM judge while controlling its position and verbosity biases, and put a confidence interval on a score. **Next:** step 7.4 (Evaluation as a CI quality gate) turns these numbers into a CI quality gate that blocks a regression and doesn't block noise.
 
 ## Further reading
 

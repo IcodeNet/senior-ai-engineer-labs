@@ -1,12 +1,10 @@
-# 38 · Keyless access and least privilege
+# Keyless access and least privilege
 
-*Module 6 · Governance and security · step 3 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test sends three read-only `servicestats` requests to the billable search service that **Set up Azure** creates (lesson 17). Nothing is created. Private endpoints are covered in theory only and are never deployed by this course. Without Azure, the live test is skipped.
+> **Cost notice.** The live test sends three read-only `servicestats` requests to the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Nothing is created. Private endpoints are covered in theory only and are never deployed by this course. Without Azure, the live test is skipped.
 
 ## Concept
 
-Steps 36 and 37 decide *which documents* a query may return. This step decides *who may call the service at all*, and with what powers. The Northbank design has no secrets to leak: API keys are disabled, every caller presents a Microsoft Entra ID token, and each workload holds the smallest role that does its job:
+Steps 6.1 and 6.2 decide *which documents* a query may return. This step decides *who may call the service at all*, and with what powers. The Northbank design has no secrets to leak: API keys are disabled, every caller presents a Microsoft Entra ID token, and each workload holds the smallest role that does its job:
 
 ```text
  FAQ API (managed identity) ── Search Index Data Reader ──────► query
@@ -96,7 +94,7 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can map workloads to Azure AI Search roles across the control and data planes, explain why key-reading roles are an escalation, make a service keyless with `disableLocalAuth`, use managed identities, and weigh private endpoints and their cost. **Next:** step 39 deals with the last untrusted input: instructions hidden in the retrieved text itself.
+You can map workloads to Azure AI Search roles across the control and data planes, explain why key-reading roles are an escalation, make a service keyless with `disableLocalAuth`, use managed identities, and weigh private endpoints and their cost. **Next:** step 6.4 (Prompt injection inside retrieved text) deals with the last untrusted input: instructions hidden in the retrieved text itself.
 
 ## Further reading
 

@@ -1,6 +1,4 @@
-# 87 · Capacity and token-throughput estimation for a RAG service
-
-*Advanced A3 · Architecture and interview drills · step 1 of 8 · Track: TypeScript*
+# Capacity and token-throughput estimation for a RAG service
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 "How many model deployments do we need?" is the first question in almost every AI system-design interview, and the first line of a real capacity plan. Model endpoints are rate-limited in **tokens per minute (TPM)** and **requests per minute (RPM)**, so capacity is a token problem, not just a request problem: a RAG prompt with five retrieved chunks is mostly context.
 
-Why a senior engineer cares: step 63 sizes the search service from QPS, storage and the SLA. The model side needs the same arithmetic in tokens per minute, because a RAG prompt is mostly retrieved context.
+Why a senior engineer cares: step 11.1 (Capacity and cost) sizes the search service from QPS, storage and the SLA. The model side needs the same arithmetic in tokens per minute, because a RAG prompt is mostly retrieved context.
 
 ## Theory
 
@@ -73,4 +71,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can turn a workload into tokens per request, peak TPM and RPM, concurrency and deployments with headroom, and name the cheapest levers. **Next:** step 88 composes latency budgets from stage percentiles.
+You can turn a workload into tokens per request, peak TPM and RPM, concurrency and deployments with headroom, and name the cheapest levers. **Next:** step A3.2 (Latency budgets and P95 composition) composes latency budgets from stage percentiles.

@@ -1,6 +1,4 @@
-# 84 · Semantic caching with invalidation and safety
-
-*Advanced A2 · Production AI · step 6 of 8 · Track: TypeScript*
+# Semantic caching with invalidation and safety
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,16 +6,16 @@
 
 Hundreds of staff ask the same policy questions in slightly different words. A **semantic cache** embeds the question and returns a stored answer when a new question is close enough, saving a full retrieve-and-generate round trip — often the biggest single cut in cost and P95 latency (Module 11).
 
-Why a senior engineer cares: a cache sits after governance and trimming, so it can undo them. Every hit must still respect step 79's access rules and Module 6's governance, and invalidation must follow document versions.
+Why a senior engineer cares: a cache sits after governance and trimming, so it can undo them. Every hit must still respect step A2.1's access rules and Module 6's governance, and invalidation must follow document versions.
 
 ## Theory
 
 It is also an easy way to build a data leak or serve wrong answers. A safe cache has:
 
-- **A security scope in the key, and re-authorization on every hit.** An answer is only reusable by someone who could have produced it. The key partitions by tenant, permission groups, **clearance** (step 79), model and prompt version — but step 79 also grants documents to **individual users**, and two colleagues with identical groups and clearance can still differ there. So a hit is only served after checking that the requesting user can read **every cited source** (step 79's `canRead`); otherwise it is a miss for them (and stays cached for those who can). Without this, an answer grounded in a document shared with one person is served to the whole team.
+- **A security scope in the key, and re-authorization on every hit.** An answer is only reusable by someone who could have produced it. The key partitions by tenant, permission groups, **clearance** (step A2.1, Tenant isolation and document ACLs), model and prompt version — but step A2.1 (Tenant isolation and document ACLs) also grants documents to **individual users**, and two colleagues with identical groups and clearance can still differ there. So a hit is only served after checking that the requesting user can read **every cited source** (step A2.1's `canRead`); otherwise it is a miss for them (and stays cached for those who can). Without this, an answer grounded in a document shared with one person is served to the whole team.
 - **A similarity threshold**, tuned on labelled pairs. Too low and "Can I fly business class?" returns the answer to "Can I expense business class?"; too high and the hit rate is near zero. Exact matches after normalisation always hit.
 - **Expiry (TTL)** as a backstop, and **invalidation** on change: each entry records the document IDs and versions it cited; a new version, a deletion or a revocation makes the entry stale.
-- **Things you never store**: answers that depend on the user (their limits, their accounts), answers without sources (abstentions, ungrounded text), and questions or answers that contain PII — raw or as step 80 placeholders. The cache keeps a **hash** of the normalised question for exact matches, not its text. The embedding stays, and embeddings can be partly inverted, so treat the cache store as sensitive data with its own retention.
+- **Things you never store**: answers that depend on the user (their limits, their accounts), answers without sources (abstentions, ungrounded text), and questions or answers that contain PII — raw or as step A2.2 (PII detection and redaction) placeholders. The cache keeps a **hash** of the normalised question for exact matches, not its text. The embedding stays, and embeddings can be partly inverted, so treat the cache store as sensitive data with its own retention.
 
 The embedding in the tests is a toy concept counter so the arithmetic is visible; in production you would reuse the query embedding you already compute for vector search.
 
@@ -64,4 +62,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can build a semantic cache with a security-scoped key, re-authorization on hits, a tuned threshold, version-based invalidation and a list of things never stored. **Next:** step 85 makes every request traceable without leaking what it contained.
+You can build a semantic cache with a security-scoped key, re-authorization on hits, a tuned threshold, version-based invalidation and a list of things never stored. **Next:** step A2.7 (Observability: traces, token attributes and safe logs) makes every request traceable without leaking what it contained.

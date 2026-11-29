@@ -1,12 +1,10 @@
-# 55 · The FAQ screen: states and accessibility
-
-*Module 9 · React FAQ app · step 3 of 3 · Track: TypeScript*
+# The FAQ screen: states and accessibility
 
 > **Cost notice.** This step is offline. The component tests and the preview use `fake.ts`, an answer service that streams canned, already-checked answers. Nothing calls Azure.
 
 ## Concept
 
-This step puts steps 53 and 54 together into one React component, `FaqApp`. It is the whole screen a Northbank customer uses: a labelled question box, progress while the API searches and checks, the answer streaming in, its sources, a clear "I don't know", and errors that the user can recover from:
+This step puts steps 9.1 and 9.2 together into one React component, `FaqApp`. It is the whole screen a Northbank customer uses: a labelled question box, progress while the API searches and checks, the answer streaming in, its sources, a clear "I don't know", and errors that the user can recover from:
 
 ```text
  idle ──Ask──► loading ("Searching approved answers…", "Checking the answer…")  ← role="status", aria-live="polite"
@@ -20,9 +18,9 @@ Why a senior engineer cares: most of what goes wrong in production UIs isn't the
 
 ## Theory
 
-**Inject the transport.** `FaqApp` takes `fetchFn`. Tests pass a fake that streams canned answers, or one whose lines the test releases one at a time, so the loading and streaming states can be checked exactly. The preview passes the same fake with a delay. In production it is `window.fetch` pointed at the step 50 API, served with the NDJSON stream from step 53.
+**Inject the transport.** `FaqApp` takes `fetchFn`. Tests pass a fake that streams canned answers, or one whose lines the test releases one at a time, so the loading and streaming states can be checked exactly. The preview passes the same fake with a delay. In production it is `window.fetch` pointed at the step 8.4 (The grounded answer API) API, served with the NDJSON stream from step 9.1 (Streaming a checked answer).
 
-**States, not spinners.** The reducer from step 53 drives everything. Loading shows the current stage. Streaming shows the text so far, with citation markers left as plain text until the answer is complete, because a source list for half an answer would mislead. Answered shows the sources. Abstained has its own heading and a next step, and is never styled as an error. Error shows the client's own message and a **Try again** that re-asks the same question. A new question aborts the old request, and Ask is disabled while an answer is in flight, so a double click can't race two streams.
+**States, not spinners.** The reducer from step 9.1 (Streaming a checked answer) drives everything. Loading shows the current stage. Streaming shows the text so far, with citation markers left as plain text until the answer is complete, because a source list for half an answer would mislead. Answered shows the sources. Abstained has its own heading and a next step, and is never styled as an error. Error shows the client's own message and a **Try again** that re-asks the same question. A new question aborts the old request, and Ask is disabled while an answer is in flight, so a double click can't race two streams.
 
 **Accessibility basics.**
 
@@ -80,7 +78,7 @@ explanation: >-
 
 ## Hands-on
 
-`stream.ts` (step 53), `citations.tsx` (step 54) and `fake.ts` are provided. Implement `FaqApp` in `FaqApp.tsx`: the form, the states, the live region, the alert with **Try again**, the answer and abstention sections, abort on a new question or unmount, and focus on completion.
+`stream.ts` (step 9.1, Streaming a checked answer), `citations.tsx` (step 9.2, Rendering answers and citations safely) and `fake.ts` are provided. Implement `FaqApp` in `FaqApp.tsx`: the form, the states, the live region, the alert with **Try again**, the answer and abstention sections, abort on a new question or unmount, and focus on completion.
 
 The component tests (testing-library in jsdom) ask real questions of the fake service. They hold the stream to check each loading and streaming state, and they check that a 502 never shows the server's text, that retry works, and that an interrupted stream is an error. Open the **Preview** to try the screen with the fake service.
 

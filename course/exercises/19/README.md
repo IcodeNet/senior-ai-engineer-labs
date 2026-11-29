@@ -1,12 +1,10 @@
-# 19 · Load the index with the push API
+# Load the index with the push API
 
-*Module 3 · Provision and load (live) · step 3 of 7 · Track: TypeScript*
-
-> **Cost notice.** The live test writes to the billable search service that **Set up Azure** creates (lesson 17). Without it the test is skipped and the offline tests still check your code.
+> **Cost notice.** The live test writes to the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without it the test is skipped and the offline tests still check your code.
 
 ## Concept
 
-There are two ways to get content into an index. **Push**: your code sends JSON documents to `POST /indexes/<name>/docs/index`. **Pull**: an indexer fetches from a data source on a schedule (steps 20–21). Push works with any source, gives you full control of timing and shape, and makes every failure your code's problem.
+There are two ways to get content into an index. **Push**: your code sends JSON documents to `POST /indexes/<name>/docs/index`. **Pull**: an indexer fetches from a data source on a schedule (steps 3.4–3.5). Push works with any source, gives you full control of timing and shape, and makes every failure your code's problem.
 
 ```json
 { "value": [
@@ -30,7 +28,7 @@ Why a senior engineer cares: "the overnight load succeeded" while 3% of document
 
 Merge overwrites a field's value whole. A `Collection(Edm.String)` of `["budget"]` merged with `["economy", "pool"]` becomes `["economy", "pool"]`, not three values. To clear a field, merge it to `null`. Deleted documents are removed physically by a background process, so counts lag for a few minutes.
 
-**Keys.** Every action is identified by the case-sensitive key field. The Northbank key is a stable encoding of `sourceUri#chunkIndex` (step 11), so reloading a source overwrites its chunks instead of duplicating them. A key identifies a record; it does not authorise a writer.
+**Keys.** Every action is identified by the case-sensitive key field. The Northbank key is a stable encoding of `sourceUri#chunkIndex` (step 2.2, The Northbank schema), so reloading a source overwrites its chunks instead of duplicating them. A key identifies a record; it does not authorise a writer.
 
 **Batching.** One request may carry up to **1,000 documents or about 16 MB**, whichever comes first; over that, the service answers 413. Batching improves throughput a lot, but bigger is not always faster: Microsoft's guidance is to test batch sizes against your documents. There is **no ordering guarantee** within a request, and Microsoft advises against several merges for one document in one request, so a robust batcher starts a new request when a key repeats.
 
@@ -107,7 +105,7 @@ With Azure set up, the live test loads all of `NORTHBANK_DOCUMENTS` (including t
 
 ## Recap and next
 
-You can load an index the way production code must: batched within the limits, one action per key per request, 207 read per document, retries only where they help. **Next:** step 20 builds the pull pipeline: a Blob data source and an indexer that parses a JSON array file into one search document per element.
+You can load an index the way production code must: batched within the limits, one action per key per request, 207 read per document, retries only where they help. **Next:** step 3.4 (Pull from Blob storage with an indexer) builds the pull pipeline: a Blob data source and an indexer that parses a JSON array file into one search document per element.
 
 ## Further reading
 

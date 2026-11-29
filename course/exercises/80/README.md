@@ -1,6 +1,4 @@
-# 80 · PII detection and redaction
-
-*Advanced A2 · Production AI · step 2 of 8 · Track: TypeScript*
+# PII detection and redaction
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 Support agents paste customer emails, card numbers and account details into the assistant. Each copy that leaves your boundary — to a model provider, a prompt log, a trace, an evaluation dataset, a cache — is a new place personal data must be governed, retained and deleted under GDPR and PCI DSS. The cheapest control is to **not send it**: detect PII before the prompt is built and before anything is logged.
 
-Why a senior engineer cares: Northbank's governance stops unapproved content reaching the model. PII redaction stops customer data reaching it, and stops it reaching every log, trace and cache along the way (steps 84 and 85).
+Why a senior engineer cares: Northbank's governance stops unapproved content reaching the model. PII redaction stops customer data reaching it, and stops it reaching every log, trace and cache along the way (steps A2.6 and A2.7).
 
 ## Theory
 
@@ -65,4 +63,4 @@ Implement in `index.ts` (the regexes in `PATTERNS` and the card window generator
 
 ## Recap and next
 
-You can detect PII with patterns, windows and checksums, resolve overlaps, redact with reversible typed placeholders and state the limits honestly. **Next:** step 81 defends against prompt injection and measures what gets through.
+You can detect PII with patterns, windows and checksums, resolve overlaps, redact with reversible typed placeholders and state the limits honestly. **Next:** step A2.3 (Prompt-injection defences and a red-team harness) defends against prompt injection and measures what gets through.

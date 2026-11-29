@@ -1,12 +1,10 @@
-# 42 · Retrieval metrics: Precision@k, Recall@k, MRR and NDCG
-
-*Module 7 · Evaluation · step 1 of 4 · Track: TypeScript*
+# Retrieval metrics: Precision@k, Recall@k, MRR and NDCG
 
 > **Cost notice.** This step is offline: it makes no Azure or model calls and costs nothing.
 
 ## Concept
 
-Step 33 compared retrieval modes with one number, MRR@5. A senior engineer needs a small vocabulary of metrics, each of which answers a different question about the top k results:
+Step 5.4 (The retrieval bake-off) compared retrieval modes with one number, MRR@5. A senior engineer needs a small vocabulary of metrics, each of which answers a different question about the top k results:
 
 ```text
  ranked results (top 5)      a   b   c   d   e        labels: a = 3 (the answer), c = 2, x = 1 (never retrieved)
@@ -27,9 +25,9 @@ Why a senior engineer cares: in RAG, retrieval is where most wrong answers start
 
 **MRR** (mean reciprocal rank) is 1 divided by the rank of the first relevant result, averaged over questions. It suits FAQ-style questions with one right answer, where the first good hit is what matters.
 
-**NDCG@k** (normalised discounted cumulative gain) uses **graded** relevance. Each result contributes a gain of 2^grade − 1, discounted by log2(position + 1). Dividing by the DCG of the ideal ordering of every labelled document gives a score from 0 to 1. NDCG separates "the exact answer first" from "a partly relevant page first", which binary precision can't. Its weakness is that the grades are judgements, and the scale must be defined and used consistently (step 43).
+**NDCG@k** (normalised discounted cumulative gain) uses **graded** relevance. Each result contributes a gain of 2^grade − 1, discounted by log2(position + 1). Dividing by the DCG of the ideal ordering of every labelled document gives a score from 0 to 1. NDCG separates "the exact answer first" from "a partly relevant page first", which binary precision can't. Its weakness is that the grades are judgements, and the scale must be defined and used consistently (step 7.2, Building a labelled evaluation set).
 
-**Choosing k and reading means.** Start at k = 5, the number of chunks a typical answer prompt carries, then compare k = 10 and k = 20 to see whether a reranker or a bigger prompt would help. A mean hides the distribution: report per-question results too, because one question at 0 can matter more than an average of 0.8. The confidence interval in step 44 says how much a mean over a few dozen questions can be trusted.
+**Choosing k and reading means.** Start at k = 5, the number of chunks a typical answer prompt carries, then compare k = 10 and k = 20 to see whether a reranker or a bigger prompt would help. A mean hides the distribution: report per-question results too, because one question at 0 can matter more than an average of 0.8. The confidence interval in step 7.3 (Groundedness, relevance and citation fidelity) says how much a mean over a few dozen questions can be trusted.
 
 **Azure and Foundry.** Microsoft Foundry's **Document Retrieval** evaluator computes NDCG, XDCG, Fidelity, Max Relevance and Holes (unlabelled documents) from your labels without a model. Its **Retrieval** evaluator instead uses an LLM judge to score context relevance on a 1–5 scale. Implementing the metrics yourself first means you can check what any tool reports.
 
@@ -77,7 +75,7 @@ explanation: >-
 prompt: Mean Recall@5 is 0.85 across 40 questions. Why still read the per-question results?
 answer: A mean hides failures. Six questions at 0 recall mean six topics where the answer cannot be grounded at all, which matters more than the average, and the fix is usually specific (an analyzer, a missing chunk, a filter).
 explanation: >-
-  Report the distribution and the worst questions next to the mean, and a confidence interval (step 44) for how much
+  Report the distribution and the worst questions next to the mean, and a confidence interval (step 7.3, Groundedness, relevance and citation fidelity) for how much
   the mean itself can be trusted.
 ```
 
@@ -94,9 +92,9 @@ The tests check every metric against the hand-worked example in the diagram, whi
 
 ## Recap and next
 
-You can compute and explain Precision@k, Recall@k, MRR and NDCG, say which needs complete labels, and choose k for a RAG prompt. **Next:** step 43 builds the labelled set that these metrics depend on, and keeps it honest.
+You can compute and explain Precision@k, Recall@k, MRR and NDCG, say which needs complete labels, and choose k for a RAG prompt. **Next:** step 7.2 (Building a labelled evaluation set) builds the labelled set that these metrics depend on, and keeps it honest.
 
 ## Further reading
 
 - [Foundry RAG evaluators: Document Retrieval (NDCG, XDCG, Fidelity, holes) and Retrieval](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
-- [Hybrid search ranking with RRF (what the metrics measure in step 33)](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)
+- [Hybrid search ranking with RRF (what the metrics measure in step 5.4 (The retrieval bake-off))](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)

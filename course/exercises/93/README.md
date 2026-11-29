@@ -1,6 +1,4 @@
-# 93 · Build vs buy and model selection scorecards
-
-*Advanced A3 · Architecture and interview drills · step 7 of 8 · Track: TypeScript*
+# Build vs buy and model selection scorecards
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 "Which model (or vendor, or self-hosted stack) should we use?" gets decided in meetings by whoever argues loudest — unless someone brings a **weighted scorecard** and shows how robust the answer is.
 
-Why a senior engineer cares: step 57 picks the simplest design that meets the need. A model choice needs the same discipline: non-negotiables first, then weighted criteria measured on your own labelled set (Module 7), with cost and latency from steps 89 and 88.
+Why a senior engineer cares: step 10.1 (RAG or agent) picks the simplest design that meets the need. A model choice needs the same discipline: non-negotiables first, then weighted criteria measured on your own labelled set (Module 7), with cost and latency from steps A3.3 and A3.2.
 
 ## Theory
 
@@ -52,7 +50,7 @@ explanation: >-
 ## Model answer outline
 
 - Gate on non-negotiables: data residency and processing terms, security review, availability in the required region, licence.
-- Criteria from requirements: task quality on *our* labelled set, cost at forecast volume (step 89), P95 latency (step 88), operability (on-call, upgrades, GPUs), vendor lock-in and exit cost.
+- Criteria from requirements: task quality on *our* labelled set, cost at forecast volume (step A3.3, Cost models: RAG vs fine-tuning vs long context), P95 latency (step A3.2, Latency budgets and P95 composition), operability (on-call, upgrades, GPUs), vendor lock-in and exit cost.
 - Weighted scorecard with agreed weights; show raw values next to normalised ones so the numbers are auditable.
 - Sensitivity analysis: name the weight changes that flip the winner; if the decision is fragile, gather better data on that criterion (bigger eval set, real latency tests).
 - Build vs buy: buying wins on time-to-value and operations; building wins when control, residency or unit cost at scale dominate. Revisit at a set date; design an abstraction so switching is cheap.
@@ -71,4 +69,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity and frame build-or-buy with an exit plan. **Next:** step 94 reviews a full design for missing controls.
+You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.

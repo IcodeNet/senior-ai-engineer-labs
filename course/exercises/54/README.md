@@ -1,6 +1,4 @@
-# 54 · Rendering answers and citations safely
-
-*Module 9 · React FAQ app · step 2 of 3 · Track: TypeScript*
+# Rendering answers and citations safely
 
 > **Cost notice.** This step is offline: component tests run in jsdom, with no network and no cost.
 
@@ -15,7 +13,7 @@ The answer text and every source title and URL started as model output or indexe
                                └─ refused  ─► title as text + "(link not shown: not an approved Northbank address)"
 ```
 
-Why a senior engineer cares: a RAG UI is an XSS and phishing surface fed by your own index. Step 39 showed how retrieved text can carry an exfiltration link. The UI is the last place to stop it.
+Why a senior engineer cares: a RAG UI is an XSS and phishing surface fed by your own index. Step 6.4 (Prompt injection inside retrieved text) showed how retrieved text can carry an exfiltration link. The UI is the last place to stop it.
 
 ## Theory
 
@@ -61,7 +59,7 @@ explanation: >-
 prompt: Why give each citation marker an aria-label such as "Source 1"?
 answer: A superscript "1" read aloud is meaningless; the accessible name tells screen-reader users that it is a link to a source, and the target id takes them to it.
 explanation: >-
-  Accessibility basics continue in step 55: labels, live regions, alerts and focus.
+  Accessibility basics continue in step 9.3 (The FAQ screen: states and accessibility): labels, live regions, alerts and focus.
 ```
 
 ```question
@@ -84,7 +82,7 @@ The component tests use testing-library in jsdom. Hostile HTML in an answer must
 
 ## Recap and next
 
-You can render model and index output in React without XSS, turn citations into accessible links, and allow-list source URLs properly. **Next:** step 55 builds the whole FAQ screen: asking, streaming, "I don't know", loading and errors.
+You can render model and index output in React without XSS, turn citations into accessible links, and allow-list source URLs properly. **Next:** step 9.3 (The FAQ screen: states and accessibility) builds the whole FAQ screen: asking, streaming, "I don't know", loading and errors.
 
 ## Further reading
 

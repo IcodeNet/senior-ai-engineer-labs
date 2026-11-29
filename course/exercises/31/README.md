@@ -1,10 +1,8 @@
-# 31 · Hybrid search and Reciprocal Rank Fusion
-
-*Module 5 · Retrieval modes · step 2 of 4 · Track: TypeScript*
+# Hybrid search and Reciprocal Rank Fusion
 
 ## Concept
 
-BM25 (step 07) finds exact words: product names, codes, phone numbers. Vectors (step 30) find meaning: "my card has gone missing" matches "lost or stolen card". Each misses what the other finds. **Hybrid search** runs both in one request, in parallel, and merges the two ranked lists into one with **Reciprocal Rank Fusion (RRF)**:
+BM25 (step 1.3, BM25 ranking) finds exact words: product names, codes, phone numbers. Vectors (step 5.1, Vector queries: k, filters and weights) find meaning: "my card has gone missing" matches "lost or stolen card". Each misses what the other finds. **Hybrid search** runs both in one request, in parallel, and merges the two ranked lists into one with **Reciprocal Rank Fusion (RRF)**:
 
 ```text
 "Am I charged if a payment takes me over my limit?"
@@ -67,7 +65,7 @@ prompt: Hybrid search returns better candidates than either retriever alone. Has
 answer: No. Hybrid search is retrieval plus rank fusion; semantic ranking is an optional second stage that reranks the fused top 50 with a language model.
 explanation: >-
   BM25, vector and hybrid decide which documents are candidates and in what order. Semantic ranker runs after RRF,
-  adds @search.rerankerScore, and can be combined with hybrid. That combination is what step 32 builds.
+  adds @search.rerankerScore, and can be combined with hybrid. That combination is what step 5.3 (Semantic ranker: reranking, captions and answers) builds.
 source: handoff
 ```
 
@@ -89,11 +87,11 @@ Implement in `index.ts`:
 - `maxRrfScore(weights, k)`: the best possible fused score, which explains why hybrid scores are small.
 - `hybridRequest(text, vector, asOf, { k, top, weight, filter })`: a governed hybrid request with `search`, `searchFields`, one weighted vector query and the governance filter.
 
-The tests check the rules that Microsoft Learn documents: the k = 60 constant, sums across lists, weights as multipliers, agreement beating a single first place, and a maximum of about 0.033 for two lists. This step is offline only. Step 33 runs hybrid queries on the live index.
+The tests check the rules that Microsoft Learn documents: the k = 60 constant, sums across lists, weights as multipliers, agreement beating a single first place, and a maximum of about 0.033 for two lists. This step is offline only. Step 5.4 (The retrieval bake-off) runs hybrid queries on the live index.
 
 ## Recap and next
 
-You implemented RRF yourself and can explain Azure's hybrid scores, the role of the k = 60 constant, and what vector weights change. **Next:** step 32 adds the semantic ranker, a second stage that reranks the fused top 50 and returns captions and answers.
+You implemented RRF yourself and can explain Azure's hybrid scores, the role of the k = 60 constant, and what vector weights change. **Next:** step 5.3 (Semantic ranker: reranking, captions and answers) adds the semantic ranker, a second stage that reranks the fused top 50 and returns captions and answers.
 
 ## Further reading
 

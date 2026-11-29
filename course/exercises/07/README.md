@@ -1,6 +1,4 @@
-# 07 · BM25 ranking, by hand and in code
-
-*Module 1 · Search foundations · step 3 of 3 · Track: TypeScript*
+# BM25 ranking, by hand and in code
 
 ## Concept
 
@@ -102,7 +100,7 @@ source: handoff
 
 ## Hands-on
 
-`inverted.ts` contains your working step 06. Implement in `index.ts`:
+`inverted.ts` contains your working step 1.2 (Analyzers and the inverted index). Implement in `index.ts`:
 
 - `idf(N, df)`: the formula above; throw when `df` is outside `0..N`.
 - `termWeight(tf, len, avgLen, idf, k1 = 1.2, b = 0.75)`: one term's contribution; `0` when `tf` is 0.

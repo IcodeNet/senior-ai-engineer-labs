@@ -1,6 +1,4 @@
-# 71 · Tool schemas and argument validation
-
-*Advanced A1 · Agent engineering and MCP · step 1 of 8 · Track: TypeScript*
+# Tool schemas and argument validation
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 Advanced A1 builds an **expenses assistant** for a fictional firm: it looks up policy, converts currencies and submits or refunds claims. Every capability is a **tool** the model can ask to call. A tool definition has three parts — a name, a description and a JSON Schema for its input — and all three are **prompt**: the model chooses tools and fills arguments from them. Vague descriptions and loose schemas produce wrong calls.
 
-Why a senior engineer cares: the same rule runs through the Search foundation. Module 6 accepts only structured caller clauses and builds the governance filter on the server (step 36), and Module 10's MCP server rejects a `filter` argument with a strict schema (step 58). Here you build that validator yourself.
+Why a senior engineer cares: the same rule runs through the Search foundation. Module 6 accepts only structured caller clauses and builds the governance filter on the server (step 6.1, Approved-only and in-date, enforced on the server), and Module 10's MCP server rejects a `filter` argument with a strict schema (step 10.2, Azure AI Search as an MCP tool). Here you build that validator yourself.
 
 ## Theory
 
@@ -18,7 +16,7 @@ Function calling does not make a model's output trustworthy. It returns a name a
 2. **Return errors the model can fix.** "`$.amount: must be >= 0.01`" lets the next turn correct itself; a stack trace or a silent failure does not.
 3. **Lint the definitions.** Tool names must match `^[a-zA-Z0-9_-]{1,64}$` for the major APIs; every property needs a description.
 
-Validation is a guard, not authorisation: who may submit or refund is decided by your backend (steps 75 and 78), never by the schema or the model.
+Validation is a guard, not authorisation: who may submit or refund is decided by your backend (steps A1.5 and A1.8), never by the schema or the model.
 
 **In production.** In production use a full validator (Ajv, or Zod with JSON Schema export) rather than a subset, and compare your schemas with the provider's strict-mode rules. Count invalid calls per tool: a rising rate after a model upgrade is a regression signal.
 
@@ -66,4 +64,4 @@ Implement in `index.ts` (the types and `formatErrors` are provided):
 
 ## Recap and next
 
-You can design tool definitions that guide the model, validate arguments against a schema in code (own keys only, reserved names refused, no extra properties), return errors the model can fix, and lint definitions before you ship them. **Next:** step 72 runs those tools in a bounded loop.
+You can design tool definitions that guide the model, validate arguments against a schema in code (own keys only, reserved names refused, no extra properties), return errors the model can fix, and lint definitions before you ship them. **Next:** step A1.2 (The tool-calling loop with step limits) runs those tools in a bounded loop.

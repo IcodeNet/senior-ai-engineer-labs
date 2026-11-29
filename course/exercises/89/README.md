@@ -1,6 +1,4 @@
-# 89 · Cost models: RAG vs fine-tuning vs long context
-
-*Advanced A3 · Architecture and interview drills · step 3 of 8 · Track: TypeScript*
+# Cost models: RAG vs fine-tuning vs long context
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -12,7 +10,7 @@
 - **Fine-tuning**: a one-off training cost (amortised until the next retrain because knowledge goes stale) and often hourly hosting for the tuned model, but short prompts per query.
 - **Long context**: no fixed infrastructure, but tens of thousands of input tokens per query; prompt caching makes repeated context cheaper, not free.
 
-Why a senior engineer cares: the Search foundation has a cost model already. A search service bills per search unit per hour (steps 17 and 63), and tokens bill per call. Comparing designs means putting fixed and variable costs on one chart.
+Why a senior engineer cares: the Search foundation has a cost model already. A search service bills per search unit per hour (steps 3.1 and 11.1), and tokens bill per call. Comparing designs means putting fixed and variable costs on one chart.
 
 ## Theory
 
@@ -73,4 +71,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can build fixed-plus-variable cost models for RAG, fine-tuning and long context, include the hidden costs, and find the break-even and the sensitive assumptions. **Next:** step 90 chooses a retrieval strategy from requirements.
+You can build fixed-plus-variable cost models for RAG, fine-tuning and long context, include the hidden costs, and find the break-even and the sensitive assumptions. **Next:** step A3.4 (Retrieval design) chooses a retrieval strategy from requirements.

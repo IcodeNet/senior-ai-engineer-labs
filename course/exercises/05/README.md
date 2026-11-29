@@ -1,6 +1,4 @@
-# 05 · Why retrieval for AI
-
-*Module 1 · Search foundations · step 1 of 3 · Track: TypeScript*
+# Why retrieval for AI
 
 ## Concept
 
@@ -26,7 +24,7 @@ Why a senior engineer cares: retrieval is where you control **what the model is 
 
 **Filter before you rank.** If you rank first and filter afterwards, ineligible passages can take the top-k slots and push eligible ones out, so you return fewer good results or none. In Azure AI Search the filter runs as part of the query, so it narrows the candidates before ranking. In Module 4 and 5 you will meet vector queries, where Microsoft documents pre-filtering and post-filtering modes and their trade-offs.
 
-**A naive retriever shows why the next steps exist.** Counting shared words finds "card replacement" but misses "when do I get my money back" for the refund answer: no word overlaps. Steps 06–07 make lexical search precise and ranked (analyzers, inverted index, BM25). Modules 4–5 add embeddings and hybrid search for paraphrases.
+**A naive retriever shows why the next steps exist.** Counting shared words finds "card replacement" but misses "when do I get my money back" for the refund answer: no word overlaps. Steps 1.2–1.3 make lexical search precise and ranked (analyzers, inverted index, BM25). Modules 4–5 add embeddings and hybrid search for paraphrases.
 
 **When not to use retrieval.** If the answer is a fixed, small set (opening hours, a single policy), a lookup table or a deterministic workflow is cheaper, safer and testable. Use RAG when the corpus is large, changes, and must be cited.
 
@@ -65,7 +63,7 @@ explanation: >-
 prompt: 'The question "When do I get my money back?" finds nothing with word overlap, although a refund answer exists. What does this show?'
 answer: Lexical matching needs shared tokens; paraphrases need either analysis (stemming, synonyms) or semantic retrieval such as vectors.
 explanation: >-
-  This is the vocabulary mismatch problem. Steps 06–07 improve lexical search but it still matches tokens.
+  This is the vocabulary mismatch problem. Steps 1.2–1.3 improve lexical search but it still matches tokens.
   Embeddings in Module 4 and hybrid retrieval in Module 5 address paraphrases, and evaluation in Module 7 measures
   whether they actually help.
 ```
@@ -84,7 +82,7 @@ One test asserts that the naive retriever **misses** a paraphrase. That is inten
 
 ## Recap and next
 
-Retrieval exists to give the model permitted, relevant evidence within a budget. Governance comes first, ranking second, packing third. **Next:** step 06 builds what real lexical search runs on: tokenizers, analyzers and the inverted index.
+Retrieval exists to give the model permitted, relevant evidence within a budget. Governance comes first, ranking second, packing third. **Next:** step 1.2 (Analyzers and the inverted index) builds what real lexical search runs on: tokenizers, analyzers and the inverted index.
 
 ## Further reading
 

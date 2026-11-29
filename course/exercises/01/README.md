@@ -1,6 +1,4 @@
-# 01 · Welcome: what you'll build and how this course works
-
-*Module 0 · Welcome · step 1 of 2 · Track: TypeScript*
+# Welcome: what you'll build and how this course works
 
 ## Concept
 
@@ -28,7 +26,7 @@ Why a senior engineer cares: most "RAG" failures are retrieval and governance fa
 
 The tests are practice feedback, not grading. You can read them, and you should: they are the specification. They are not tamper-proof and do not need to be.
 
-**Actions and the cost banner.** The **Actions** tab runs course scripts, such as planning, set-up, status, shutdown and verification for the paid steps. Destructive actions are marked and ask you to type a confirmation. A red **cost banner** appears on every lesson while paid Azure resources exist, may exist, or cannot be ruled out. Step 02 explains exactly when it appears and what clears it. Nothing in Modules 0–2 creates anything in Azure. Live Azure is used in Modules 3–6, 8 and 10.
+**Actions and the cost banner.** The **Actions** tab runs course scripts, such as planning, set-up, status, shutdown and verification for the paid steps. Destructive actions are marked and ask you to type a confirmation. A red **cost banner** appears on every lesson while paid Azure resources exist, may exist, or cannot be ruled out. Step 0.2 (Costs, setup and shutdown) explains exactly when it appears and what clears it. Nothing in Modules 0–2 creates anything in Azure. Live Azure is used in Modules 3–6, 8 and 10.
 
 **Tracks.** Concepts, theory and check questions are shared. The hands-on code is per track. TypeScript with Vitest is available now; .NET and FastAPI tracks are planned and will use their own languages and test runners.
 
@@ -93,7 +91,7 @@ Then compare with the real thing: in a terminal in `course/`, run `npm run docto
 
 ## Recap and next
 
-You know what you will build, why governance comes first, how lessons, tests, actions and the cost banner work, and you have written a testable readiness check. **Next:** step 02 explains what the paid steps cost, how set-up and shutdown work, and exactly when the cost banner may be cleared, before anything is created.
+You know what you will build, why governance comes first, how lessons, tests, actions and the cost banner work, and you have written a testable readiness check. **Next:** step 0.2 (Costs, setup and shutdown) explains what the paid steps cost, how set-up and shutdown work, and exactly when the cost banner may be cleared, before anything is created.
 
 ## Further reading
 

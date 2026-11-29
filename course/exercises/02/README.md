@@ -1,6 +1,4 @@
-# 02 · Costs, setup and shutdown before anything is created
-
-*Module 0 · Welcome · step 2 of 2 · Track: TypeScript*
+# Costs, setup and shutdown before anything is created
 
 ## Concept
 
@@ -116,4 +114,4 @@ You can estimate what the paid steps cost, you know that only deletion stops the
 - [Try Azure AI Search for free](https://learn.microsoft.com/en-us/azure/search/search-try-for-free)
 - [Service limits in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
 - [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
-- Lesson 17 (real Azure set-up), in this course
+- Step 3.1 (real Azure set-up), in this course

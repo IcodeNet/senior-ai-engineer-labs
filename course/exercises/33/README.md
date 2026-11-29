@@ -1,12 +1,10 @@
-# 33 · The retrieval bake-off
+# The retrieval bake-off
 
-*Module 5 · Retrieval modes · step 4 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test embeds the 12 Northbank chunks and 10 questions with the Azure OpenAI deployment (a fraction of a cent of tokens). It sends 40 queries to the billable search service that **Set up Azure** creates (lesson 17), and 10 of them use the semantic ranker's free monthly allowance. Without Azure, the live test is skipped and the offline bake-off runs from fixtures.
+> **Cost notice.** The live test embeds the 12 Northbank chunks and 10 questions with the Azure OpenAI deployment (a fraction of a cent of tokens). It sends 40 queries to the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep), and 10 of them use the semantic ranker's free monthly allowance. Without Azure, the live test is skipped and the offline bake-off runs from fixtures.
 
 ## Concept
 
-Steps 30–32 built four ways to retrieve evidence. Which one should Northbank Support use? You don't decide that from a demo query. You run a **bake-off**: the same labelled questions through every mode, scored with the same metric.
+Steps 5.1–5.3 built four ways to retrieve evidence. Which one should Northbank Support use? You don't decide that from a demo query. You run a **bake-off**: the same labelled questions through every mode, scored with the same metric.
 
 ```text
 10 labelled questions ──► BM25 ──────────────┐
@@ -92,7 +90,7 @@ explanation: >-
 
 ## Hands-on
 
-`bakeoff.ts` holds the labelled questions and the fixtures. `retrieval.ts` provides RRF, reranking, embeddings, the four governed request bodies and a search call from steps 27, 31 and 32. Implement in `index.ts`:
+`bakeoff.ts` holds the labelled questions and the fixtures. `retrieval.ts` provides RRF, reranking, embeddings, the four governed request bodies and a search call from steps 4.3, 5.2 and 5.3. Implement in `index.ts`:
 
 - `slugOf(keyOrUri)` and `reciprocalRankAtK(ranked, relevant, k)`.
 - `fixtureRankings(run)`: BM25 and vector as given, hybrid by RRF, then hybrid plus semantic by reranking the fused list.

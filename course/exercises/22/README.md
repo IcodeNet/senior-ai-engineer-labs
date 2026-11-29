@@ -1,12 +1,10 @@
-# 22 · Knowledge store: projections of the enrichment tree
-
-*Module 3 · Provision and load (live) · step 6 of 7 · Track: TypeScript*
+# Knowledge store: projections of the enrichment tree
 
 > **No Azure in this step.** The knowledge store is taught as theory with an offline model. Nothing here creates or writes Azure resources.
 
 ## Concept
 
-Step 21's enrichments went into a search index through output field mappings. A **knowledge store** sends the same enrichment tree somewhere else: tables, JSON objects and image files in Azure Storage, for analytics, data science or downstream apps that are not search.
+Step 3.5's enrichments went into a search index through output field mappings. A **knowledge store** sends the same enrichment tree somewhere else: tables, JSON objects and image files in Azure Storage, for analytics, data science or downstream apps that are not search.
 
 ```text
 enrichment tree                                   Azure Storage
@@ -95,7 +93,7 @@ Implement in `index.ts` (offline; nothing is deployed):
 
 ## Recap and next
 
-You can describe table, object and file projections, write their enrichment-tree sources, explain projection groups, and say what a knowledge store costs after everything else is gone. **Next:** step 23 queries the live index the way the application will, with governance on every request, and ends Module 3 with shutdown and verification.
+You can describe table, object and file projections, write their enrichment-tree sources, explain projection groups, and say what a knowledge store costs after everything else is gone. **Next:** step 3.7 (Query the live index, then shut down) queries the live index the way the application will, with governance on every request, and ends Module 3 with shutdown and verification.
 
 ## Further reading
 

@@ -1,6 +1,4 @@
-# 86 · Release safety: canary, shadow and rollback
-
-*Advanced A2 · Production AI · step 8 of 8 · Track: TypeScript*
+# Release safety: canary, shadow and rollback
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 A new prompt, model version or retriever passed the offline evaluation and the CI gate (Module 7). Production traffic is still different: new phrasings, peak load, provider behaviour. Release safety limits how many users a bad change can hurt and makes rollback a **decision from metrics**, not an argument in a channel.
 
-Why a senior engineer cares: Module 7's CI gate decides whether a change may ship. Release safety decides how many users it can hurt if the gate was wrong, and the alias swap in step 64 is the index-side version of the same idea.
+Why a senior engineer cares: Module 7's CI gate decides whether a change may ship. Release safety decides how many users it can hurt if the gate was wrong, and the alias swap in step 11.2 (Monitoring and operations) is the index-side version of the same idea.
 
 ## Theory
 

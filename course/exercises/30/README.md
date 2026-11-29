@@ -1,6 +1,4 @@
-# 30 · Vector queries: k, filters and weights
-
-*Module 5 · Retrieval modes · step 1 of 4 · Track: TypeScript*
+# Vector queries: k, filters and weights
 
 ## Concept
 
@@ -23,7 +21,7 @@ Why a senior engineer cares: `k`, the filter mode and `exhaustive` decide whethe
 
 **k and top.** `k` is how many nearest neighbours the vector query returns. A vector search always returns its k neighbours, even when they are poor matches. `top` limits the response. Keep `top` at or below `k` for a pure vector query, or the extra slots stay empty.
 
-**Exhaustive versus approximate.** Without `exhaustive`, the query uses the field's algorithm: HNSW, which is approximate (step 27). Setting `"exhaustive": true` on a single query compares the query vector with every vector in the field. That gives exact results and a baseline for recall, and it is slow on large indexes. Microsoft Learn also suggests it when a filter is very selective, because then only a few vectors remain to compare.
+**Exhaustive versus approximate.** Without `exhaustive`, the query uses the field's algorithm: HNSW, which is approximate (step 4.3, Vector fields, HNSW and profiles). Setting `"exhaustive": true` on a single query compares the query vector with every vector in the field. That gives exact results and a baseline for recall, and it is slow on large indexes. Microsoft Learn also suggests it when a filter is very selective, because then only a few vectors remain to compare.
 
 **Filters with vectors.** Vector fields are not filterable. Filters apply to the filterable non-vector fields of the same document, such as `status` and the two dates. `vectorFilterMode` decides when the filter runs:
 
@@ -37,7 +35,7 @@ With governance, the difference matters. If the nearest chunks are drafts, `post
 
 **Shards.** An index is split across shards, and each shard finds its own top k before the results are merged. With `postFilter`, every shard filters its own short list, so the number of results depends on where documents happen to live. The hands-on model makes this visible.
 
-**Vector weighting.** `weight` (default 1.0, must be greater than zero) scales one vector query's contribution when several result lists are fused: two vector queries, or the vector part of a hybrid query. The text query keeps an implicit weight of 1.0. Weights act on rank-based fusion scores (step 31), not on cosine similarities.
+**Vector weighting.** `weight` (default 1.0, must be greater than zero) scales one vector query's contribution when several result lists are fused: two vector queries, or the vector part of a hybrid query. The text query keeps an implicit weight of 1.0. Weights act on rank-based fusion scores (step 5.2, Hybrid search and Reciprocal Rank Fusion), not on cosine similarities.
 
 **Multiple vector queries.** One request can hold several vector queries (for example, a title vector and a chunk vector), or one query over several fields. Each one is a separate execution whose results are fused. That is the same mechanism hybrid search uses.
 
@@ -80,7 +78,7 @@ prompt: Is a vector query with a semantic-sounding question the same thing as se
 answer: No. A vector query retrieves nearest neighbours in embedding space; semantic ranking is a separate reranking stage over results that a query has already found.
 explanation: >-
   Both work with meaning, which is why they are confused. Vector search is retrieval: it decides which documents are
-  candidates. Semantic ranker (step 32) only reorders the top 50 candidates of a BM25 or RRF result and adds captions
+  candidates. Semantic ranker (step 5.3, Semantic ranker: reranking, captions and answers) only reorders the top 50 candidates of a BM25 or RRF result and adds captions
   and answers.
 source: handoff
 ```
@@ -98,7 +96,7 @@ The tests use eight chunks where the four nearest to the query are drafts. They 
 
 ## Recap and next
 
-You can build vector queries with the right `k`, choose exhaustive search on purpose, explain why `preFilter` is the governed default and when `postFilter` loses results, and say what a weight does. **Next:** step 31 runs a BM25 query and a vector query together and fuses them with Reciprocal Rank Fusion, which you implement yourself.
+You can build vector queries with the right `k`, choose exhaustive search on purpose, explain why `preFilter` is the governed default and when `postFilter` loses results, and say what a weight does. **Next:** step 5.2 (Hybrid search and Reciprocal Rank Fusion) runs a BM25 query and a vector query together and fuses them with Reciprocal Rank Fusion, which you implement yourself.
 
 ## Further reading
 

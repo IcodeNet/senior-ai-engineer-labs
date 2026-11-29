@@ -1,12 +1,10 @@
-# 28 · Integrated vectorization: chunk and embed in the service
+# Integrated vectorization: chunk and embed in the service
 
-*Module 4 · Chunking and embeddings · step 4 of 4 · Track: TypeScript*
-
-> **Cost notice.** The live test runs an indexer that calls the Azure OpenAI embedding deployment for about ten chunks, and queries the billable search service that **Set up Azure** creates (lesson 17). Without Azure it is skipped and the offline tests still check your code. When you finish, shut down and verify (end of this lesson).
+> **Cost notice.** The live test runs an indexer that calls the Azure OpenAI embedding deployment for about ten chunks, and queries the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). Without Azure it is skipped and the offline tests still check your code. When you finish, shut down and verify (end of this lesson).
 
 ## Concept
 
-Steps 25–27 chunked and embedded in your own code, then pushed vectors. **Integrated vectorization** moves both into the search service: the indexer's skillset splits each document and calls the embedding model; **index projections** turn every chunk into its own search document; and a **vectorizer** on the index embeds text queries with the same model at query time.
+Steps 4.1–4.3 chunked and embedded in your own code, then pushed vectors. **Integrated vectorization** moves both into the search service: the indexer's skillset splits each document and calls the embedding model; **index projections** turn every chunk into its own search document; and a **vectorizer** on the index embeds text queries with the same model at query time.
 
 ```text
 guides/northbank-guides.json ─► indexer (jsonArray: one guide per element)
@@ -29,11 +27,11 @@ Why a senior engineer cares: one configuration does the work of a chunking job, 
 
 **Index projections.** A skillset's `indexProjections.selectors` maps each element of `sourceContext` (`/document/pages/*`) to a document in `targetIndexName`. You map **every** field explicitly, including the parent's governance fields, so filters work on every chunk; you do **not** map the key (the indexer generates it; the key field needs the `keyword` analyzer) or the parent key field (`parent_id`, a filterable string), because that would break change tracking. `projectionMode: "skipIndexingParentDocuments"` keeps whole-guide documents with empty chunk fields out of the index.
 
-**Vectorizer.** `vectorSearch.vectorizers` declares an `azureOpenAI` vectorizer (`resourceUri`, `deploymentId`, `modelName`); a profile references it; the vector field references the profile. A query with `"kind": "text"` is embedded by the service. The vectorizer must match the embedding skill's model, or queries and chunks live in different spaces (step 26). Microsoft suggests separate deployments for indexing and querying in production, to separate their rate limits; the course shares one.
+**Vectorizer.** `vectorSearch.vectorizers` declares an `azureOpenAI` vectorizer (`resourceUri`, `deploymentId`, `modelName`); a profile references it; the vector field references the profile. A query with `"kind": "text"` is embedded by the service. The vectorizer must match the embedding skill's model, or queries and chunks live in different spaces (step 4.2, Embeddings and similarity). Microsoft suggests separate deployments for indexing and querying in production, to separate their rate limits; the course shares one.
 
 **Operations.** Built-in retries handle embedding throttling (429) within limits; Microsoft recommends scheduling the indexer (for example every five minutes) so throttled documents are picked up later. Changes in the source flow through to the chunks; a shortened document deletes its extra chunks. Changing the model is a migration: a new field or index and a full re-run.
 
-**When not to use it.** When you need a chunker or model the skills do not offer, or full control of batching and retries, keep your own pipeline (steps 25–27) and push. Many teams mix: integrated vectorization for the bulk of content, push for special cases.
+**When not to use it.** When you need a chunker or model the skills do not offer, or full control of batching and retries, keep your own pipeline (steps 4.1–4.3) and push. Many teams mix: integrated vectorization for the bulk of content, push for special cases.
 
 ## Check questions
 
@@ -83,11 +81,11 @@ Implement in `index.ts`:
 - `reviewIntegratedVectorization(index, skillset)`: one problem per rule broken: `split`, `context`, `model`, `deployment`, `resource`, `keyless`, `dimensions`, `key` and `projection`.
 - `textVectorQuery(text, k, asOf)`: a governed `kind: "text"` vector query.
 
-`pipeline.ts` (step 20) provides the upload, data source and indexer helpers; the guides go to the `guides/` folder with their own data source. With Azure set up, the live test uploads the guides, runs the pipeline and checks that "Am I charged when a payment would take me past my limit?" finds the overdraft guide.
+`pipeline.ts` (step 3.4, Pull from Blob storage with an indexer) provides the upload, data source and indexer helpers; the guides go to the `guides/` folder with their own data source. With Azure set up, the live test uploads the guides, runs the pipeline and checks that "Am I charged when a payment would take me past my limit?" finds the overdraft guide.
 
 ### Shut down
 
-Module 5 uses Azure again; if you are pausing, shut down now. Run **Shut down Azure**, then **Verify cost is zero** (Actions tab, group **Module 3 · Azure**; lesson 23 explains every step and what to do if Verify finds leftovers). Shutdown deletes this step's index, data source, skillset and indexer with the search service, and the guides blob with the storage account.
+Module 5 uses Azure again; if you are pausing, shut down now. Run **Shut down Azure**, then **Verify cost is zero** (Actions tab, group **Module 3 · Azure**; step 3.7 (Query the live index, then shut down) explains every step and what to do if Verify finds leftovers). Shutdown deletes this step's index, data source, skillset and indexer with the search service, and the guides blob with the storage account.
 
 ## Recap and next
 

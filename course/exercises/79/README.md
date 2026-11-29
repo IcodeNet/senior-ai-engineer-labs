@@ -1,6 +1,4 @@
-# 79 · Tenant isolation and document ACLs
-
-*Advanced A2 · Production AI · step 1 of 8 · Track: TypeScript*
+# Tenant isolation and document ACLs
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 Advanced A2 hardens the RAG service from the foundation modules (governed retrieval, grounded answers, evaluation) for production. The first rule: **a model can only leak what retrieval gave it.** If a credit analyst at one bank can retrieve another bank's documents, no prompt will stop the answer from containing them. Authorization belongs in the backend, never in the prompt.
 
-Why a senior engineer cares: this is Module 6 at multi-tenant scale. Step 37 trims by group with `search.in` from validated claims, and step 36 checks every hit. Here you add tenants, user grants and clearance, and keep both layers.
+Why a senior engineer cares: this is Module 6 at multi-tenant scale. Step 6.2 (Per-user security trimming) trims by group with `search.in` from validated claims, and step 6.1 (Approved-only and in-date, enforced on the server) checks every hit. Here you add tenants, user grants and clearance, and keep both layers.
 
 ## Theory
 
@@ -20,7 +18,7 @@ In a multi-tenant assistant every document carries:
 
 **Deny by default**: a document with no ACL is readable by nobody, not everybody, and a classification your code does not recognise is treated as unreadable, not as unclassified. A sync bug that drops ACLs then hides documents instead of publishing them.
 
-Apply the rules twice (defence in depth, as Module 6 does in steps 36 and 37):
+Apply the rules twice (defence in depth, as Module 6 does in steps 6.1 and 6.2):
 
 1. **In the search filter**, so the index never returns what the user cannot read — and ranking, counts and facets do not leak either. In Azure AI Search this is an OData `$filter` over collection fields such as `aclGroups/any(g: g eq 'treasury')`.
 2. **In code, on the results**, so a stale index, a missing filter or a provider bug is caught and audited before anything reaches the prompt.
@@ -35,7 +33,7 @@ All tenants, users and documents here are synthetic.
 
 ```question
 prompt: "A customer reports that the assistant summarised a document from another business unit. How do you find the cause, contain it, and prove it can't happen again?"
-answer: "Check where authorization is enforced: the search filter and the result check. Look at ACL sync lag and caches (step 84), and use the logs of retrieved and dropped document ids to find the path. Contain it by fixing the filter or purging the cache, then add a regression test for every tenant boundary."
+answer: "Check where authorization is enforced: the search filter and the result check. Look at ACL sync lag and caches (step A2.6, Semantic caching with invalidation and safety), and use the logs of retrieved and dropped document ids to find the path. Contain it by fixing the filter or purging the cache, then add a regression test for every tenant boundary."
 explanation: >-
   If retrieval never returns the document, the model can't leak it. Prove it with tests at the boundary, not with a prompt.
 source: handoff
@@ -70,4 +68,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can enforce tenant, ACL and clearance rules deny-by-default, in the search filter and again in code, with escaped OData values. **Next:** step 80 keeps personal data out of prompts and logs.
+You can enforce tenant, ACL and clearance rules deny-by-default, in the search filter and again in code, with escaped OData values. **Next:** step A2.2 (PII detection and redaction) keeps personal data out of prompts and logs.

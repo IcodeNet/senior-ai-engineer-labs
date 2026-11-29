@@ -1,6 +1,4 @@
-# 94 · System-design review: find the missing controls
-
-*Advanced A3 · Architecture and interview drills · step 8 of 8 · Track: TypeScript*
+# System-design review: find the missing controls
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 The last question in a senior AI design interview — and the first in a real architecture review board — is "what is missing?". Reviewers check the same controls every time, so a structured design spec can be checked mechanically before people spend time on the interesting trade-offs.
 
-Why a senior engineer cares: this review uses the whole course. Governance and trimming (Module 6), authorized and audited tools (step 58), approvals (step 75), PII (step 80), SLOs (step 91), the FMEA (step 92), and cost shutdown and verify (step 65).
+Why a senior engineer cares: this review uses the whole course. Governance and trimming (Module 6), authorized and audited tools (step 10.2, Azure AI Search as an MCP tool), approvals (step A1.5, Human-in-the-loop approval for high-impact tools), PII (step A2.2, PII detection and redaction), SLOs (step A3.5, SLOs and error budgets for AI features), the FMEA (step A3.6, Failure-mode and effects analysis for an AI pipeline), and cost shutdown and verify (step 11.3, Shut down, verify and capstone).
 
 ## Theory
 
@@ -43,14 +41,14 @@ options:
   - "A content filter"
 answer: "Server-side authorization of the tool for this user, plus the adviser's approval bound to the exact message"
 explanation: >-
-  Actions are authorized by the application, never by the model or by text it read (steps 58 and 75).
+  Actions are authorized by the application, never by the model or by text it read (steps 10.2 and A1.5).
 ```
 
 ```question
 prompt: "Why does data residency apply to logs, caches and evaluation datasets, not just the model call?"
 answer: "Each holds copies of client data. A compliant model call with logs or caches in another region still moves the data out of region."
 explanation: >-
-  Inventory every place derived data lands, and redact before it gets there (step 80).
+  Inventory every place derived data lands, and redact before it gets there (step A2.2, PII detection and redaction).
 ```
 
 ## Model answer outline
@@ -60,7 +58,7 @@ explanation: >-
 - Residency and processing: every component in-region, including logs, caches and evaluation pipelines; check model provider data-processing terms.
 - Auditability: log prompts (redacted), retrieved sources, tool calls, approvals and model/version; retention per policy; tamper-evident storage.
 - Cost and abuse: per-request token limits, per-user rate limits, an enforced spend cap at the gateway, alerts as a second line.
-- Close with residual risks and an FMEA (step 92), plus SLOs (step 91) and evaluation gates (Module 7) for launch.
+- Close with residual risks and an FMEA (step A3.6, Failure-mode and effects analysis for an AI pipeline), plus SLOs (step A3.5, SLOs and error budgets for AI features) and evaluation gates (Module 7) for launch.
 
 ## Hands-on
 

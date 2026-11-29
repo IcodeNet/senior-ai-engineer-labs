@@ -1,6 +1,4 @@
-# 90 · Choosing a retrieval strategy from requirements
-
-*Advanced A3 · Architecture and interview drills · step 4 of 8 · Track: TypeScript*
+# Choosing a retrieval strategy from requirements
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 "Use a vector database" is not a design. A senior engineer derives the retrieval strategy from requirements and can say **why**.
 
-Why a senior engineer cares: this is the whole Search foundation as one design decision. BM25 (step 7), vectors (step 30), RRF with k = 60 (step 31), semantic reranking of the top 50 (step 32), trimming (step 37) and labelled evaluation (Module 7).
+Why a senior engineer cares: this is the whole Search foundation as one design decision. BM25 (step 7), vectors (step 5.1, Vector queries: k, filters and weights), RRF with k = 60 (step 5.2, Hybrid search and Reciprocal Rank Fusion), semantic reranking of the top 50 (step 5.3, Semantic ranker: reranking, captions and answers), trimming (step 6.2, Per-user security trimming) and labelled evaluation (Module 7).
 
 ## Theory
 
@@ -17,7 +15,7 @@ Why a senior engineer cares: this is the whole Search foundation as one design d
 - **Keyword queries and exact identifiers** (ISINs, error codes, ticket numbers) need lexical matching: BM25 finds `GB00B03MLX29`, embeddings blur it.
 - **Natural-language and multilingual questions** need semantic matching: vectors.
 - **Both** → **hybrid** with fusion (Module 5).
-- **Precision-critical** answers benefit from a reranker — *if* search time plus rerank time fits the retrieval budget: they run one after the other, so their times add (step 88).
+- **Precision-critical** answers benefit from a reranker — *if* search time plus rerank time fits the retrieval budget: they run one after the other, so their times add (step A3.2, Latency budgets and P95 composition).
 - **Per-document permissions** need security trimming in the backend query (Module 6), and **freshness under an hour** needs incremental indexing, not nightly rebuilds.
 
 Returning **reason codes** alongside the decision makes it reviewable: the design document can quote them, and a test pins each rule.
@@ -80,4 +78,4 @@ Throw `RangeError` for negative or non-finite numeric requirements.
 
 ## Recap and next
 
-You can derive a retrieval design from requirements (hybrid, fusion, reranking, trimming, routing) and validate it per query type. **Next:** step 91 defines SLOs and error budgets for AI features.
+You can derive a retrieval design from requirements (hybrid, fusion, reranking, trimming, routing) and validate it per query type. **Next:** step A3.5 (SLOs and error budgets for AI features) defines SLOs and error budgets for AI features.

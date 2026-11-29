@@ -1,6 +1,4 @@
-# 49 · Zod validates structure, not truth
-
-*Module 8 · Grounded answers (RAG API) · step 3 of 4 · Track: TypeScript*
+# Zod validates structure, not truth
 
 > **Cost notice.** This step is offline: it parses fixed model replies and costs nothing.
 
@@ -24,9 +22,9 @@ Why a senior engineer cares: "the response passed schema validation" is often re
 
 **Structured outputs.** Azure OpenAI's structured outputs (`response_format` with `type: "json_schema"` and `strict: true`, supported by deployments such as `gpt-5-mini`) make the model follow a JSON Schema. That reduces malformed replies a lot, but keep validating in code. The cross-field rules aren't in the JSON Schema, and the contract is yours to enforce whatever the model or its settings do. The service makes the model follow the schema. It says nothing about whether the values are true.
 
-**What zod can't prove.** That the citations refer to sources the prompt contained, which needs the prompt's labels. That the text cites what the `citations` list says. That a number in the answer matches its source, which needs the evidence: 29.9% instead of 39.9% is valid JSON. That the content is current, which comes from governance in retrieval, not from parsing. Each needs a check that knows the evidence. The deterministic ones here are cheap enough to run on every request. Meaning-level checks (groundedness, relevance) use the judges of step 44, offline or sampled.
+**What zod can't prove.** That the citations refer to sources the prompt contained, which needs the prompt's labels. That the text cites what the `citations` list says. That a number in the answer matches its source, which needs the evidence: 29.9% instead of 39.9% is valid JSON. That the content is current, which comes from governance in retrieval, not from parsing. Each needs a check that knows the evidence. The deterministic ones here are cheap enough to run on every request. Meaning-level checks (groundedness, relevance) use the judges of step 7.3 (Groundedness, relevance and citation fidelity), offline or sampled.
 
-**Fail closed.** If any check fails, the API returns an abstention with a reason, such as `invalid-model-output` or `unsupported-claims`, rather than the doubtful answer. Step 50 wires this in. Count those reasons in monitoring: a rise means a model, prompt or corpus change needs attention.
+**Fail closed.** If any check fails, the API returns an abstention with a reason, such as `invalid-model-output` or `unsupported-claims`, rather than the doubtful answer. Step 8.4 (The grounded answer API) wires this in. Count those reasons in monitoring: a rise means a model, prompt or corpus change needs attention.
 
 ## Check questions
 
@@ -85,7 +83,7 @@ The tests show schema-valid answers that cite a source the prompt never had, lea
 
 ## Recap and next
 
-You can validate a model's JSON with zod, use structured outputs, and explain exactly what that does and doesn't establish, with checks against the evidence for the rest. **Next:** step 50 assembles the whole answer API, offline with a fake model and live on Azure.
+You can validate a model's JSON with zod, use structured outputs, and explain exactly what that does and doesn't establish, with checks against the evidence for the rest. **Next:** step 8.4 (The grounded answer API) assembles the whole answer API, offline with a fake model and live on Azure.
 
 ## Further reading
 

@@ -1,6 +1,4 @@
-# 45 · Evaluation as a CI quality gate
-
-*Module 7 · Evaluation · step 4 of 4 · Track: TypeScript*
+# Evaluation as a CI quality gate
 
 > **Cost notice.** This step is offline: it compares stored per-question scores and costs nothing. A gate that runs a live evaluation in CI pays for every query and judge call it makes. Count that cost per pull request before you turn it on.
 
@@ -25,7 +23,7 @@ Why a senior engineer cares: a tweak that raises answer fluency but quietly drop
 
 **Significance with a paired bootstrap.** Both runs score the same questions, so compare them *per question*. Resample questions with replacement and average the candidate − baseline differences. The spread of those averages is the interval. Pairing cancels question difficulty: a hard question is hard in both runs, so only the change remains. A drop is **significant** when the whole interval is below zero. A drop whose interval includes zero is consistent with noise, so warn and show the regressed questions instead of blocking. Seed the resampling, so the same scores always give the same verdict.
 
-**Making it work in practice.** Gate on the **held-out set** (step 43) and tune on the development set. Pin everything that isn't under test: corpus snapshot, index definition, judge model and version, and temperature 0 for any model call. Otherwise the gate measures drift. Store per-question scores as a CI artifact next to the verdict, and print the largest regressions, because a reviewer needs "e03 lost its answer" more than "recall −0.08". Re-baseline only by merging to `main`, never by editing thresholds in the pull request that fails them. Watch the cost too: a live gate on 50 questions with three judge metrics is 150 judge calls per run.
+**Making it work in practice.** Gate on the **held-out set** (step 7.2, Building a labelled evaluation set) and tune on the development set. Pin everything that isn't under test: corpus snapshot, index definition, judge model and version, and temperature 0 for any model call. Otherwise the gate measures drift. Store per-question scores as a CI artifact next to the verdict, and print the largest regressions, because a reviewer needs "e03 lost its answer" more than "recall −0.08". Re-baseline only by merging to `main`, never by editing thresholds in the pull request that fails them. Watch the cost too: a live gate on 50 questions with three judge metrics is 150 judge calls per run.
 
 **Foundry.** Microsoft Foundry's evaluation GitHub Action (**preview**) runs agent evaluations in a workflow, compares several agent versions against a baseline, and reports confidence intervals and significance tests. Foundry also describes automated quality gates in CI/CD as part of observability. Knowing how the comparison works lets you read those reports critically, and gate on your own metrics where the built-in evaluators don't fit.
 

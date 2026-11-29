@@ -1,6 +1,4 @@
-# 91 · SLOs and error budgets for AI features
-
-*Advanced A3 · Architecture and interview drills · step 5 of 8 · Track: TypeScript*
+# SLOs and error budgets for AI features
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 An AI feature can be "up" and still useless: it answers fast, with confident, ungrounded text. So an AI service needs the classic **availability** and **latency** SLOs *and* a **quality SLO** measured on a sample of traffic (groundedness, citation validity, judge pass rate — Module 7).
 
-Why a senior engineer cares: step 64 alerts on throttling and p95 latency for the search service. An AI feature also needs a quality SLI, measured on samples with calibrated judges (Module 7), with an error-budget policy agreed in advance.
+Why a senior engineer cares: step 11.2 (Monitoring and operations) alerts on throttling and p95 latency for the search service. An AI feature also needs a quality SLI, measured on samples with calibrated judges (Module 7), with an error-budget policy agreed in advance.
 
 ## Theory
 
@@ -72,4 +70,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can define availability, latency and quality SLIs, measure quality with sampled and calibrated judges, compute error budgets and act on burn rate. **Next:** step 92 risk-assesses the pipeline with an FMEA.
+You can define availability, latency and quality SLIs, measure quality with sampled and calibrated judges, compute error budgets and act on burn rate. **Next:** step A3.6 (Failure-mode and effects analysis for an AI pipeline) risk-assesses the pipeline with an FMEA.

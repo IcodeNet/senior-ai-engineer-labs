@@ -1,6 +1,4 @@
-# 75 · Human-in-the-loop approval for high-impact tools
-
-*Advanced A1 · Agent engineering and MCP · step 5 of 8 · Track: TypeScript*
+# Human-in-the-loop approval for high-impact tools
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 
@@ -8,7 +6,7 @@
 
 Some actions must not depend on a model being right: refunds, payments, deleting records, emailing clients. Prompt rules ("always ask before refunding") are not a control — an injected document or a confused plan can bypass them. The control has to live **in code, between the agent and the tool**.
 
-Why a senior engineer cares: Module 10's `flag_answer_for_review` (step 58) needs an approval bound to one user and one source, and it is single-use. This step builds the general gate: impact classes, cumulative thresholds, four-eyes, expiry and audit.
+Why a senior engineer cares: Module 10's `flag_answer_for_review` (step 10.2, Azure AI Search as an MCP tool) needs an approval bound to one user and one source, and it is single-use. This step builds the general gate: impact classes, cumulative thresholds, four-eyes, expiry and audit.
 
 ## Theory
 
@@ -59,7 +57,7 @@ explanation: >-
 
 ## Hands-on
 
-Implement in `index.ts` (`argsHash`, `principalOf`, the types and the gate's `audit`, `request`, `record`, `find`, `alreadySpent` and `reserve` helpers are provided; `support.ts` has `stableStringify` from step 73). Like step 74 this step has many exact rules; read the list once before you start.
+Implement in `index.ts` (`argsHash`, `principalOf`, the types and the gate's `audit`, `request`, `record`, `find`, `alreadySpent` and `reserve` helpers are provided; `support.ts` has `stableStringify` from step A1.3 (Tool errors, retries and idempotency)). Like step A1.4 (Planning vs reactive agents: an explicit state machine) this step has many exact rules; read the list once before you start.
 
 - `needsApproval(policy, args, alreadySpent = 0)` → `true` for an unknown tool (`policy` undefined) or `irreversible`; `false` for `read`; for `write`, `true` without a threshold, or when `args[field]` is not a positive safe integer (minor units), or when `args[field] + alreadySpent >= amount`.
 - `ApprovalGate#invoke(tool, args, requestedBy)`:
@@ -71,4 +69,4 @@ Implement in `index.ts` (`argsHash`, `principalOf`, the types and the gate's `au
 
 ## Recap and next
 
-You can classify tools by impact, enforce cumulative thresholds safely, suspend high-impact calls as pending requests, bind approvals to exact arguments and independent principals, and audit outcomes. **Next:** step 76 moves tools behind the Model Context Protocol.
+You can classify tools by impact, enforce cumulative thresholds safely, suspend high-impact calls as pending requests, bind approvals to exact arguments and independent principals, and audit outcomes. **Next:** step A1.6 (Building an MCP server: tools, resources and prompts) moves tools behind the Model Context Protocol.

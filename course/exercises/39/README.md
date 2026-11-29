@@ -1,6 +1,4 @@
-# 39 · Prompt injection inside retrieved text
-
-*Module 6 · Governance and security · step 4 of 4 · Track: TypeScript*
+# Prompt injection inside retrieved text
 
 > **Cost notice.** This step is offline: it makes no Azure or model calls and costs nothing.
 
@@ -26,7 +24,7 @@ Why a senior engineer cares: a RAG system turns everyone who can write to your c
 
 **Be honest about heuristics.** Pattern lists catch copy-pasted attacks and miss paraphrases, other languages and encodings. Classifiers such as Azure AI Content Safety's **Prompt Shields** (document attacks) are stronger detectors, but Microsoft is explicit that a "no attack" result doesn't establish that a document is trustworthy, and that blocking or excluding content is application logic. Treat detection as a backstop and a signal for monitoring. It isn't a guarantee, and a system that is only safe when detection works isn't safe.
 
-**Keep tool authority separate.** The decisive control lives outside the model. The server decides which tools a session has, from the user's identity and the product, and never from evidence. Every tool call the model proposes is checked again: is it granted, does it have side effects that need the user's explicit confirmation, and do its arguments carry links or data to places they shouldn't? A paraphrased injection that beats every heuristic can still only produce text, inside a labelled boundary, with tools it can't use. Least privilege (step 38) limits the blast radius further: the FAQ API's identity can only query.
+**Keep tool authority separate.** The decisive control lives outside the model. The server decides which tools a session has, from the user's identity and the product, and never from evidence. Every tool call the model proposes is checked again: is it granted, does it have side effects that need the user's explicit confirmation, and do its arguments carry links or data to places they shouldn't? A paraphrased injection that beats every heuristic can still only produce text, inside a labelled boundary, with tools it can't use. Least privilege (step 6.3, Keyless access and least privilege) limits the blast radius further: the FAQ API's identity can only query.
 
 **Failure modes.** Watch for evidence concatenated into the system message, and for tools whose list grows when retrieved text mentions them. Watch for a "confirm" step that the model itself can satisfy, and for logs that drop the sanitiser's flags, so that nobody notices the corpus being attacked.
 

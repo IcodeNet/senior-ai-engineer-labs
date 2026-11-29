@@ -1,12 +1,10 @@
-# 37 · Per-user security trimming
-
-*Module 6 · Governance and security · step 2 of 4 · Track: TypeScript*
+# Per-user security trimming
 
 > **Cost notice.** This step is offline: it makes no Azure calls and costs nothing.
 
 ## Concept
 
-Governance answers "may anyone see this?". Security trimming answers "may *this user* see this?". Northbank's FAQ is mostly public. The mortgage answer is for mortgage customers, though, and the fraud-escalation playbook is for the fraud team only. Both are approved and in date, so step 36's filter lets them through. A second filter, built from the caller's identity on the server, removes them for everyone else:
+Governance answers "may anyone see this?". Security trimming answers "may *this user* see this?". Northbank's FAQ is mostly public. The mortgage answer is for mortgage customers, though, and the fraud-escalation playbook is for the fraud team only. Both are approved and in date, so step 6.1's filter lets them through. A second filter, built from the caller's identity on the server, removes them for everyone else:
 
 ```text
  validated token ──► identity { oid, groups } ──► (governance) and (groupIds/any(g: search.in(g, 'public|grp-…', '|')))
@@ -26,7 +24,7 @@ Why a senior engineer cares: a RAG system that retrieves a document the user can
 
 **Native document-level permissions.** Azure AI Search can also store ACLs and enforce them itself. You mark fields with `permissionFilter` (`userIds` and `groupIds` on `Collection(Edm.String)` fields, `rbacScope` on an `Edm.String` field; at most one of each) and set the index's `permissionFilterOption` to `enabled`. Queries then send the signed-in user's own token in `x-ms-query-source-authorization`, next to the app's token in `Authorization`. The service resolves the user's groups (on-behalf-of) and appends the security filter itself. If the user token is missing, ACL-protected content isn't returned. Microsoft's guidance is to fail the request safely: never retry without the token, or with **elevated read** (`x-ms-enable-elevated-read`, which ignores permissions for debugging and needs Search Index Data Contributor). Each `userIds` or `groupIds` field holds at most 1,000 values per document.
 
-**Status (checked on Microsoft Learn, November 2026).** With REST API `2026-10-01`, the ACL/RBAC schema, push ingestion and query-time enforcement are **generally available**. So are ADLS Gen2 ACLs and RBAC scopes, Blob container RBAC scopes and SharePoint ACLs. Push ACL ingestion is generally available in `2026-10-01` too; check each source's article for its own requirements before you build. **Microsoft Purview sensitivity labels** and **OneLake** source permissions are **preview**. Permission refresh isn't instant revocation: the index reflects the ACLs last ingested. Native permissions also need a supported source or the push API, and they need standard parsing, so the `jsonArray` indexer of step 20 doesn't qualify. That's why this course teaches both patterns.
+**Status (checked on Microsoft Learn, November 2026).** With REST API `2026-10-01`, the ACL/RBAC schema, push ingestion and query-time enforcement are **generally available**. So are ADLS Gen2 ACLs and RBAC scopes, Blob container RBAC scopes and SharePoint ACLs. Push ACL ingestion is generally available in `2026-10-01` too; check each source's article for its own requirements before you build. **Microsoft Purview sensitivity labels** and **OneLake** source permissions are **preview**. Permission refresh isn't instant revocation: the index reflects the ACLs last ingested. Native permissions also need a supported source or the push API, and they need standard parsing, so the `jsonArray` indexer of step 3.4 (Pull from Blob storage with an indexer) doesn't qualify. That's why this course teaches both patterns.
 
 **Relevance is unchanged.** Trimming limits what is returned and counted, but BM25 statistics come from the whole index. Scores are the same with or without a trimming filter.
 
@@ -89,7 +87,7 @@ The tests cover no groups, too many groups, overage claims, spoofed groups in th
 
 ## Recap and next
 
-You can build per-user trimming with a group-ids field and `search.in`, take identity only from a validated token, handle overage and empty groups without leaking, and explain when Azure AI Search's native document-level permissions apply and what is preview. **Next:** step 38 secures the calls themselves: keyless access, data-plane roles and least privilege.
+You can build per-user trimming with a group-ids field and `search.in`, take identity only from a validated token, handle overage and empty groups without leaking, and explain when Azure AI Search's native document-level permissions apply and what is preview. **Next:** step 6.3 (Keyless access and least privilege) secures the calls themselves: keyless access, data-plane roles and least privilege.
 
 ## Further reading
 

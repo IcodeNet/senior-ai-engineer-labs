@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Monitoring and operations",
+  "description": "Parse diagnostic log records, compute throttling rate and p95 latency, flag alert conditions, read indexer run history and plan an alias swap for a zero-downtime rebuild.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

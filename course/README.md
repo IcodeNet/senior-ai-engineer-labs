@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2, Module 7 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 and 8 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38 and 50), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, 7 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 and 8 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38 and 50), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -46,7 +46,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 47–50 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
 | 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
-| 63–66 | 11 · Operate and finish | planned | Tiers and capacity, shutdown and verify, capstone |
+| 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
 | 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
 | 87–94 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
@@ -120,6 +120,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 47–50, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 49's schema starts as a TODO); every solution passes (8–10 tests per step). Step 50 has a **live test** that runs only when `.azure/env.json` exists.
 - **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (lesson 23).
 - **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 37 and 82–85 cover as patterns.
+
+## Module 11 — operate and finish (steps 63–65)
+
+**Objective:** size a service from a measured workload and cost it; operate it with metrics, logs, alerts, indexer health and zero-downtime rebuilds; then shut down, verify cost is zero, review the whole course and check that every artefact is present and passing.
+
+- **Prerequisites:** Modules 3 and 6 (the live service, its shutdown and verify, and the governance artefacts). The completion checker also lists the Module 7 evaluation artefacts.
+- **Run and test:** open steps 63–65, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–17 tests per step). All three steps are offline.
+- **Cost:** offline, £0. Step 63's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 65 runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
+- **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

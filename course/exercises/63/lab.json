@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Capacity and cost",
+  "description": "Size a service from a measured workload: tier, replicas for load and SLA, partitions for storage and vectors, search units and a monthly cost from supplied prices.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

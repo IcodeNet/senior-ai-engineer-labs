@@ -35,6 +35,12 @@ describe("PDFs with OCR", () => {
     const skillset = ocrSkillset();
     const ocr = skillset.skills.find((s) => s["@odata.type"] === OCR_SKILL)!;
     assert.equal(ocr.context, "/document/normalized_images/*");
+    const merge = skillset.skills.find((s) => s["@odata.type"] === MERGE_SKILL)!;
+    assert.deepEqual(merge.inputs, [
+      { name: "text", source: "/document/content" },
+      { name: "itemsToInsert", source: "/document/normalized_images/*/text" },
+      { name: "offsets", source: "/document/normalized_images/*/contentOffset" },
+    ]);
     assert.deepEqual(executionOrder(skillset, crackedFields(pdfIndexerConfiguration("ocr"))), ["ocr", "merge-ocr-text", "split-pages"]);
     assert.deepEqual(pdfPipelineProblems(pdfIndexerConfiguration("ocr"), skillset, chunkIndex), []);
   });
@@ -64,6 +70,19 @@ describe("PDFs with OCR", () => {
     assert.match(problems, /no parent key field parent_id/);
     assert.match(problems, /no field title/);
   });
+
+  test("a projection to another index, from a context or path nothing produces, is caught", () => {
+    const skillset = ocrSkillset();
+    const selector = skillset.indexProjections.selectors[0];
+    selector.targetIndexName = "northbank-faq-v1";
+    selector.sourceContext = "/document/chunks/*";
+    selector.mappings = [...selector.mappings, { name: "title", source: "/document/metadata_title" }];
+    const problems = pdfPipelineProblems(pdfIndexerConfiguration("ocr"), skillset, chunkIndex).join("\n");
+    assert.match(problems, /projection targets northbank-faq-v1, not northbank-pdf-chunks-v1/);
+    assert.match(problems, /projection source context \/document\/chunks\/\* is not produced by any skill/);
+    assert.match(problems, /projection mapping title reads \/document\/metadata_title, which nothing produces/);
+    assert.doesNotMatch(problems, /reads \/document\/metadata_storage_name/);
+  });
 });
 
 describe("PDFs with Document Layout", () => {
@@ -91,6 +110,8 @@ describe("a custom Web API skill's contract", () => {
     assert.deepEqual(webApiSkillProblems(skill), []);
     const bad = { ...skill, uri: "http://x", timeout: "PT300S", batchSize: 0, degreeOfParallelism: 11, httpHeaders: { Host: "evil" } };
     assert.equal(webApiSkillProblems(bad).length, 5);
+    for (const [timeout, ok] of [["PT0S", false], ["PT1S", true], ["PT230S", true], ["PT231S", false], ["30", false]] as const)
+      assert.equal(webApiSkillProblems({ ...skill, timeout }).length === 0, ok, `timeout ${timeout}`);
   });
 
   test("each request record has a unique recordId and its inputs as data", () => {
@@ -117,5 +138,22 @@ describe("a custom Web API skill's contract", () => {
     assert.deepEqual(enriched, {});
     for (const expected of [/4 records for 3 sent/, /record 0 needs errors and warnings/, /record 1 has no output codes/, /record 9 was not sent/, /record 2 failed: upstream timeout/]) assert.match(problems.join("\n"), expected);
     assert.deepEqual(readWebApiResponse(request, { value: [] }, ["codes"]).problems, ["response has no values array"]);
+  });
+
+  test("a duplicated recordId is dropped and not enriched; the other records still are", () => {
+    const request = webApiRequest([{ text: "a" }, { text: "b" }]);
+    const ok = (recordId: string) => ({ recordId, data: { codes: [recordId] }, errors: null, warnings: null });
+    const { enriched, problems } = readWebApiResponse(request, { values: [ok("0"), ok("0"), ok("1")] }, ["codes"]);
+    assert.deepEqual(enriched, { "1": { codes: ["1"] } });
+    assert.ok(problems.includes("record 0 appears twice"));
+  });
+
+  test("a response with the right count can still omit a sent record", () => {
+    const request = webApiRequest([{ text: "a" }, { text: "b" }]);
+    const ok = (recordId: string) => ({ recordId, data: { codes: [] }, errors: null, warnings: null });
+    const { enriched, problems } = readWebApiResponse(request, { values: [ok("0"), ok("0")] }, ["codes"]);
+    assert.deepEqual(enriched, {});
+    assert.ok(!problems.some((p) => /records for/.test(p)), "the count matches");
+    assert.ok(problems.includes("record 1 is missing from the response"));
   });
 });

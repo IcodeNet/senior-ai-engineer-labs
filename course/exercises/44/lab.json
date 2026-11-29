@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Groundedness, relevance and citation fidelity",
+  "description": "Check citation fidelity deterministically, build an LLM-as-judge harness with fake models that exposes position and verbosity bias, and put a bootstrap confidence interval on a score.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

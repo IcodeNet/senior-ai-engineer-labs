@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Evaluation as a CI quality gate",
+  "description": "Gate a candidate run against the baseline with thresholds, tolerances, a critical recall metric and a paired bootstrap interval, and report the regressed questions.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

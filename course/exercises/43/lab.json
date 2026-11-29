@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Building a labelled evaluation set",
+  "description": "Validate a labelled Northbank set against governance, measure judge agreement with Cohen's kappa, and split it by intent group into development and held-out sets without leakage.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

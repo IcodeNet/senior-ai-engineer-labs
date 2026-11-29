@@ -15,7 +15,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
-| 42–46 | Module 7 · Evaluation | planned |
+| 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
 | 47–52 | Module 8 · Grounded answers (RAG API) | planned |
 | 53–56 | Module 9 · React FAQ app | planned |
 | 57–62 | Module 10 · Agent | planned |
@@ -57,6 +57,15 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 38 | Keyless access and least privilege: data- and control-plane roles, `disableLocalAuth`, managed identity, private endpoints (theory and cost); access-plan validator | `servicestats` with a token, a key and no credentials |
 | 39 | Prompt injection inside retrieved text: neutralise, delimit and label evidence, tool authority on the server | none |
 
+## Module 7
+
+| Step | Teaches | Live Azure |
+|---|---|---|
+| 42 | Precision@k, Recall@k (needs complete labels), MRR and NDCG with graded relevance, against a hand-worked example | none |
+| 43 | A labelled set: sources, a written grading scale, governed labels, Cohen's kappa, split by intent group, leakage checks | none |
+| 44 | Groundedness versus relevance, deterministic citation fidelity, LLM-as-judge with position and verbosity bias probes, bootstrap intervals | none |
+| 45 | A CI quality gate: minimums, tolerances, critical recall, paired bootstrap, regressed questions | none |
+
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6 and Module 7 included. The advanced modules (`advanced-a1-…`, `advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.

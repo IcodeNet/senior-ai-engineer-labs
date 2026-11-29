@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36 and 38), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, Module 7 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36 and 38), paid while the resources exist; their offline tests are free. See below and step 02.
 
 ## Setup and run
 
@@ -42,7 +42,7 @@ Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course
 | 25–28 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
 | 30–33 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
 | 36–39 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
-| 42–46 | 7 · Evaluation | planned | Precision@5, Recall@5, NDCG, groundedness, held-out sets |
+| 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
 | 47–52 | 8 · Grounded answers (RAG API) | planned | Answer API with citations and abstention |
 | 53–56 | 9 · React FAQ app | planned | FAQ UI with citations and safe rendering |
 | 57–62 | 10 · Agent | planned | Search as an MCP tool, authorized actions, agentic retrieval |
@@ -102,6 +102,15 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Run and test:** open steps 36–39, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 36 and 38 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 37 and 39 are offline only.
 - **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (lesson 23). Private endpoints are taught in theory only and are never deployed.
 - **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 39's tests show.
+
+## Module 7 — evaluation (local, free; steps 42–45)
+
+**Objective:** measure retrieval and answers with numbers you can defend: the standard retrieval metrics, a labelled set that is valid, governed and free of leakage, groundedness kept separate from relevance, and a CI gate that blocks real regressions and not noise.
+
+- **Prerequisites:** Modules 5 and 6 (the retrieval modes and the governance rules the labels follow). **Setup:** none beyond `npm run setup`.
+- **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–14 tests per step).
+- **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
+- **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
 
 ## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
 

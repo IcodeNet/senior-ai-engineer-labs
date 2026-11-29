@@ -173,11 +173,11 @@ it('the repository course passes its own structural review', () => {
   expect(reviewCourse(repo)).toEqual([]);
 });
 
-it('the step-template rule covers every Module 3, 4, 5 and 6 step in the repository course', () => {
+it('the step-template rule covers every Module 3, 4, 5, 6 and 7 step in the repository course', () => {
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const config = JSON.parse(readFileSync(join(repo, 'course/course.json'), 'utf8'));
   const covered = foundationSteps(config);
-  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39']) expect(covered, `step ${id}`).toContain(id);
+  for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45']) expect(covered, `step ${id}`).toContain(id);
   expect(covered.some(id => Number(id) >= 71)).toBe(false);
 });
 
@@ -190,4 +190,6 @@ it('a live-module lesson without check questions is flagged like any foundation 
   expect(rules(m5)).toEqual(['course-lesson-template course/exercises/32/README.md']);
   const m6 = course({ '36': step({ 'README.md': '# 36 · Governance\n\n## Interview question\n> Why?\n' }) }, ['36'], 'module-06-governance-and-security');
   expect(rules(m6)).toEqual(['course-lesson-template course/exercises/36/README.md']);
+  const m7 = course({ '42': step({ 'README.md': '# 42 · Metrics\n\n## Interview question\n> Why?\n' }) }, ['42'], 'module-07-evaluation');
+  expect(rules(m7)).toEqual(['course-lesson-template course/exercises/42/README.md']);
 });

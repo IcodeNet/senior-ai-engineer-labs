@@ -90,10 +90,4 @@ The adversarial tests cover direct instructions, zero-width and full-width evasi
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can explain indirect prompt injection in RAG, separate instructions from delimited and labelled evidence, neutralise the cheap tricks while treating detection as a backstop, and keep tool authority with the application. With Module 6, every query is governed, trimmed, keyless and least-privileged, and every prompt treats retrieved text as data. **Next:** Module 7 measures retrieval and answer quality: Precision@5, Recall@5, NDCG and groundedness.
-
-## Further reading
-
-- [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
-- [Safety system messages, and why they are one layer](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
-- [Query-time ACL and RBAC enforcement (fail safely)](https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement)
+You can explain indirect prompt injection in RAG, separate instructions from delimited and labelled evidence, neutralise the cheap tricks while treating detection as a backstop, and keep tool authority with the application. With Module 6, every query is governed, trimmed, keyless and least-privileged, and every prompt treats retrieved text as data. **Next:** step 6.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 7 measures retrieval and answer quality: Precision@5, Recall@5, NDCG and groundedness.

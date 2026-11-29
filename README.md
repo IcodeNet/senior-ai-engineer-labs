@@ -25,21 +25,21 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 
 | Module | Steps | Status |
 |---|---|---|
-| 0 · Welcome: what you'll build, how this course works, costs and shutdown before anything is created | 01–02 | authored |
-| 1 · Search foundations: why retrieval, analyzers and the inverted index, BM25 | 05–07 | authored |
-| 2 · Index design: field attributes, the Northbank schema, query syntax and OData filters | 10–12 | authored |
-| 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries | 17–23 | authored |
-| 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | 25–28 | authored |
-| 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live) | 30–33 | authored |
-| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 36–39 | authored |
-| 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate | 42–45 | authored |
-| 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live) | 47–50 | authored |
-| 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview | 53–55 | authored |
-| 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval | 57–59 | authored |
-| 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review | 63–65 | authored |
-| Advanced A1 · Agent engineering and MCP | 71–78 | authored |
-| Advanced A2 · Production AI | 79–86 | authored |
-| Advanced A3 · Architecture and interview drills | 87–94 | authored |
+| 0 · Welcome: what you'll build, how this course works, costs and shutdown before anything is created | 0.1–0.2 | authored |
+| 1 · Search foundations: why retrieval, analyzers and the inverted index, BM25 | 1.1–1.3 | authored |
+| 2 · Index design: field attributes, the Northbank schema, query syntax and OData filters | 2.1–2.3 | authored |
+| 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries | 3.1–3.7 | authored |
+| 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | 4.1–4.4 | authored |
+| 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live) | 5.1–5.4 | authored |
+| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 6.1–6.4 | authored |
+| 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate | 7.1–7.4 | authored |
+| 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live) | 8.1–8.4 | authored |
+| 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview | 9.1–9.3 | authored |
+| 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval | 10.1–10.3 | authored |
+| 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review | 11.1–11.3 | authored |
+| Advanced A1 · Agent engineering and MCP | A1.1–A1.8 | authored |
+| Advanced A2 · Production AI | A2.1–A2.8 | authored |
+| Advanced A3 · Architecture and interview drills | A3.1–A3.8 | authored |
 
 **Tracks:** TypeScript now; .NET and FastAPI planned (shared lessons, per-track hands-on). The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
 

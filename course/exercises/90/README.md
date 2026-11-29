@@ -1,4 +1,4 @@
-# Choosing a retrieval strategy from requirements
+# Retrieval design
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 

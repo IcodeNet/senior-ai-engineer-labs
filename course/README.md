@@ -9,7 +9,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
 
-Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 17–23, 27, 28, 32, 33, 36, 38, 50 and 59), paid while the resources exist; their offline tests are free. See below and step 02.
+Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 3.1–3.7, 4.3, 4.4, 5.3, 5.4, 6.1, 6.3, 8.4 and 10.3), paid while the resources exist; their offline tests are free. See below and step 0.2 (Costs, setup and shutdown).
 
 ## Setup and run
 
@@ -31,25 +31,25 @@ Concepts, theory and check questions are shared; hands-on code is per track. **T
 
 ## Module map
 
-Step IDs are reserved in blocks per module, so there are gaps; see [`docs/course-step-map.md`](../docs/course-step-map.md). Until the engine renders quizzes, check questions show as `question` YAML blocks.
+The workshop numbers steps within each module (step 3.1, step 3.2, …); the folder IDs behind them are reserved in blocks per module, so they have gaps (see [`docs/course-step-map.md`](../docs/course-step-map.md)). Check questions are interactive in the workshop.
 
 | Steps | Module | Status | You build |
 |---|---|---|---|
-| 01–02 | **0 · Welcome** | authored | Course readiness check; cost estimate, cost-banner and verify-to-clear rules |
-| 05–07 | **1 · Search foundations** | authored | Governed naive retrieval under a token budget; tokenizer, analyzer and inverted index; BM25 checked against a hand-worked example |
-| 10–12 | **2 · Index design** | authored | Index-definition validator (attributes, types, vectors, names); the Northbank schema, document keys and governance review; query-parser choice and OData governance filters with schema checking |
-| 17–23 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify |
-| 25–28 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
-| 30–33 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
-| 36–39 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
-| 42–45 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
-| 47–50 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
-| 53–55 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
-| 57–59 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live) |
-| 63–65 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
-| 71–78 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
-| 79–86 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
-| 87–94 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
+| 0.1–0.2 | **0 · Welcome** | authored | Course readiness check; cost estimate, cost-banner and verify-to-clear rules |
+| 1.1–1.3 | **1 · Search foundations** | authored | Governed naive retrieval under a token budget; tokenizer, analyzer and inverted index; BM25 checked against a hand-worked example |
+| 2.1–2.3 | **2 · Index design** | authored | Index-definition validator (attributes, types, vectors, names); the Northbank schema, document keys and governance review; query-parser choice and OData governance filters with schema checking |
+| 3.1–3.7 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify |
+| 4.1–4.4 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live) |
+| 5.1–5.4 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live) |
+| 6.1–6.4 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server |
+| 7.1–7.4 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs |
+| 8.1–8.4 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live |
+| 9.1–9.3 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
+| 10.1–10.3 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live) |
+| 11.1–11.3 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
+| A1.1–A1.8 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
+| A2.1–A2.8 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
+| A3.1–A3.8 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
 
 Every advanced module uses the step template (concept, theory, check questions, hands-on, recap). A3's lessons also keep a model answer outline after the check questions.
 
@@ -57,8 +57,8 @@ Every advanced module uses the step template (concept, theory, check questions, 
 
 **Objective:** understand what the course builds and what it costs before anything exists; build lexical search from the inside (analyzer, inverted index, BM25); design and validate the governed Northbank index and the filters that enforce governance.
 
-- **Setup:** `npm run setup`. **Run and test:** open steps 01–12, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (7–9 tests per step).
-- **Cost:** £0. No cloud resources, API keys or network calls; data is synthetic (`corpus.ts`). Nothing to clean up. Step 02 explains the paid steps' costs and shutdown before they are reached.
+- **Setup:** `npm run setup`. **Run and test:** open steps 0.1–2.3, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (7–9 tests per step).
+- **Cost:** £0. No cloud resources, API keys or network calls; data is synthetic (`corpus.ts`). Nothing to clean up. Step 0.2 (Costs, setup and shutdown) explains the paid steps' costs and shutdown before they are reached.
 - **Limitations:** the tokenizer is a simplified standard tokenizer; BM25 scores will not equal Azure's `@search.score` (Azure computes per-shard statistics); the index validator and OData checker model a documented subset (common EDM types; no complex types, geography, `any`/`all` or functions). The service remains the authority.
 
 ## Modules 3–5 — provision and load, chunking and embeddings, retrieval modes (live Azure, paid while running; Modules 6, 8 and 10 reuse the same resources)
@@ -66,10 +66,10 @@ Every advanced module uses the step template (concept, theory, check questions, 
 **Objective:** run the Northbank index on a real, keyless Azure AI Search service: provision it with Bicep, load it by push and by pull (Blob, `jsonArray`, skillset), query it with governance on every request, chunk and embed content yourself and with integrated vectorization, then compare vector, hybrid and semantic retrieval on labelled questions.
 
 - **Extra prerequisites:** an Azure subscription; permission to create resource groups and role assignments in it (Owner, or Contributor plus User Access Administrator, at subscription scope); the [Azure CLI](https://aka.ms/azure-cli), signed in with `az login`. Step 3.1 and the [Set up Azure](azure-setup.md) runbook cover all of it, including region and model configuration.
-- **Run and test:** open steps 17–33, or `npm test`. Every step has **offline tests** (exact REST requests against a fake transport, always run) and, for 17–21, 23, 27, 28, 32 and 33, **live tests** that run only when `.azure/env.json` exists. Steps 22, 25, 26, 30 and 31 are offline only. The semantic-ranker tests (32 and 33) use the service's free semantic plan, whose monthly allowance fails rather than bills when it runs out. Course acceptance and CI never call Azure (`ICODE_AZURE_LIVE=0`).
-- **Limitations:** the indexer, enrichment-tree and knowledge-store functions in steps 20–22, the filter-mode model in step 30, the reranking model in step 32 and the bake-off fixtures in step 33 are offline models for reasoning, not emulations of the service; the live runs on a real subscription are the evidence for service behaviour.
+- **Run and test:** open steps 3.1–5.4, or `npm test`. Every step has **offline tests** (exact REST requests against a fake transport, always run) and, for 3.1–3.5, 3.7, 4.3, 4.4, 5.3 and 5.4, **live tests** that run only when `.azure/env.json` exists. Steps 3.6, 4.1, 4.2, 5.1 and 5.2 are offline only. The semantic-ranker tests (32 and 33) use the service's free semantic plan, whose monthly allowance fails rather than bills when it runs out. Course acceptance and CI never call Azure (`ICODE_AZURE_LIVE=0`).
+- **Limitations:** the indexer, enrichment-tree and knowledge-store functions in steps 3.4–3.6, the filter-mode model in step 5.1 (Vector queries: k, filters and weights), the reranking model in step 5.3 (Semantic ranker: reranking, captions and answers) and the bake-off fixtures in step 5.4 (The retrieval bake-off) are offline models for reasoning, not emulations of the service; the live runs on a real subscription are the evidence for service behaviour.
 
-Run every Azure action from the workshop's **Actions** tab (group **Module 3 · Azure**). Set-up and shutdown ask you to type a confirmation in an Icode dialog. Each action is also an npm script you can run from a terminal in `course/`, where the same confirmation is a prompt. Confirmations guard against accidental and automated answers (piped or early input), not against a program on your machine that deliberately imitates Icode; see lesson 17.
+Run every Azure action from the workshop's **Actions** tab (group **Module 3 · Azure**). Set-up and shutdown ask you to type a confirmation in an Icode dialog. Each action is also an npm script you can run from a terminal in `course/`, where the same confirmation is a prompt. Confirmations guard against accidental and automated answers (piped or early input), not against a program on your machine that deliberately imitates Icode; see step 3.1 (Provision Azure AI Search with Bicep).
 
 ```sh
 npm run azure:prices   # live list prices for the configured region; no sign-in, creates nothing
@@ -80,7 +80,7 @@ npm run azure:down     # deletes the course resource group after you type its na
 npm run azure:verify   # confirms nothing from the course remains; only this clears the cost banner
 ```
 
-A red cost banner shows on every lesson while course resources exist or may exist, and **"Cost status unknown"** when a check could not read the subscription. It is driven by marker files in `course/.azure/`. A copy of the record outside the course folder, watched by the `azure-cost-watch` sidecar, brings the banner back if `course/.azure/` is deleted. Only `azure:verify`, sweeping the recorded subscription by the course tag, clears it (lessons 17 and 23).
+A red cost banner shows on every lesson while course resources exist or may exist, and **"Cost status unknown"** when a check could not read the subscription. It is driven by marker files in `course/.azure/`. A copy of the record outside the course folder, watched by the `azure-cost-watch` sidecar, brings the banner back if `course/.azure/` is deleted. Only `azure:verify`, sweeping the recorded subscription by the course tag, clears it (steps 3.1 and 3.7).
 
 | What `azure:up` creates | How it is charged |
 |---|---|
@@ -94,76 +94,76 @@ Everything goes into one resource group, tagged `course=senior-ai-engineer-labs`
 
 Region and models are set in `azure/config.json` (default `swedencentral`). `azure:plan` refuses models that your region does not offer or that retire within a week; change the config if it does. List prices come from the public Azure Retail Prices API and may differ from your agreement.
 
-## Module 6 — governance and security (steps 36–39)
+## Module 6 — governance and security (steps 6.1–6.4)
 
 **Objective:** make "only approved, in-date content, only for users allowed to see it" a property the server enforces and a reviewer can verify; call the service keyless with least-privilege roles; and treat retrieved text as data, never as instructions.
 
-- **Prerequisites:** Modules 2 and 3 (the Northbank schema and governance filter; the keyless service). The live tests need `.azure/env.json` from **Set up Azure**, and the Northbank index from step 18.
-- **Run and test:** open steps 36–39, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 36 and 38 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 37 and 39 are offline only.
-- **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (lesson 23). Private endpoints are taught in theory only and are never deployed.
-- **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 39's tests show.
+- **Prerequisites:** Modules 2 and 3 (the Northbank schema and governance filter; the keyless service). The live tests need `.azure/env.json` from **Set up Azure**, and the Northbank index from step 3.2 (Create the Northbank index on Azure).
+- **Run and test:** open steps 6.1–6.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–15 tests per step). Steps 6.1 and 6.3 have **live tests** (a governed query on the loaded index; `servicestats` with a token, a fake key and no credentials) that run only when `.azure/env.json` exists. Steps 6.2 and 6.4 are offline only.
+- **Cost:** offline, £0. The live tests send a few queries to the search service that Module 3 creates and create nothing; the service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down). Private endpoints are taught in theory only and are never deployed.
+- **Limitations:** the send gate checks the shape this builder produces, not arbitrary OData; the trimming and native-permission functions model documented rules offline, and the course does not deploy a permission-enabled index; the injection heuristics are a backstop that paraphrases evade, which step 6.4's tests show.
 
-## Module 7 — evaluation (local, free; steps 42–45)
+## Module 7 — evaluation (local, free; steps 7.1–7.4)
 
 **Objective:** measure retrieval and answers with numbers you can defend: the standard retrieval metrics, a labelled set that is valid, governed and free of leakage, groundedness kept separate from relevance, and a CI gate that blocks real regressions and not noise.
 
 - **Prerequisites:** Modules 5 and 6 (the retrieval modes and the governance rules the labels follow). **Setup:** none beyond `npm run setup`.
-- **Run and test:** open steps 42–45, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
+- **Run and test:** open steps 7.1–7.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (11–15 tests per step).
 - **Cost:** £0. No cloud resources, API keys or network calls: judges are deterministic fake models and the bootstrap is seeded. Nothing to clean up.
 - **Limitations:** the citation-fidelity checker uses word and number overlap, so it misses paraphrased support and cannot see a flipped negation; the fake judges model biases and do not measure a real judge model; the labelled set is synthetic and small, which the confidence intervals make visible.
 
-## Module 8 — grounded answers, the RAG API (steps 47–50)
+## Module 8 — grounded answers, the RAG API (steps 8.1–8.4)
 
 **Objective:** answer Northbank questions only from governed evidence, with citations, and say "I don't know" when the evidence is missing or the model's reply fails a check.
 
-- **Prerequisites:** Modules 5–7. The live test needs `.azure/env.json`, the Northbank index (step 18) and its semantic configuration (step 32).
-- **Run and test:** open steps 47–50, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 49's schema starts as a TODO); every solution passes (8–10 tests per step). Step 50 has a **live test** that runs only when `.azure/env.json` exists.
-- **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (lesson 23).
-- **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 37 and 82–85 cover as patterns.
+- **Prerequisites:** Modules 5–7. The live test needs `.azure/env.json`, the Northbank index (step 3.2, Create the Northbank index on Azure) and its semantic configuration (step 5.3, Semantic ranker: reranking, captions and answers).
+- **Run and test:** open steps 8.1–8.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 8.3's schema starts as a TODO); every solution passes (8–10 tests per step). Step 8.4 (The grounded answer API) has a **live test** that runs only when `.azure/env.json` exists.
+- **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down).
+- **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 6.2 and A2.4–A2.7 cover as patterns.
 
-## Module 9 — the React FAQ app (local, free; steps 53–55)
+## Module 9 — the React FAQ app (local, free; steps 9.1–9.3)
 
 **Objective:** put the grounded answer API in front of customers: stream progress and the checked answer, render answers and sources safely, and handle every state, including "I don't know", accessibly.
 
 - **Prerequisites and setup:** Module 8. `npm run setup` installs the React and test dependencies, pinned exactly in `package.json`: `react` and `react-dom` 19.3.1 (with their types), `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2 and `jsdom` 28.1.0 for component tests.
-- **Run and test:** open steps 53–55, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (6–11 tests per step). Step 55's **Preview** shows the FAQ screen on an offline fake answer service.
+- **Run and test:** open steps 9.1–9.3, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (6–11 tests per step). Step 9.3's **Preview** shows the FAQ screen on an offline fake answer service.
 - **Cost:** £0. No cloud resources or network calls: the answer service is a fake `fetch` that streams canned, checked answers. Nothing to clean up.
-- **Limitations:** the component tests check structure (labels, roles, live regions, focus), not a real screen-reader experience; the preview uses the fake service, and wiring the screen to a running step 50 API is left to your own app.
+- **Limitations:** the component tests check structure (labels, roles, live regions, focus), not a real screen-reader experience; the preview uses the fake service, and wiring the screen to a running step 8.4 (The grounded answer API) API is left to your own app.
 
-## Module 10 — agent (steps 57–59)
+## Module 10 — agent (steps 10.1–10.3)
 
 **Objective:** decide when an agent is the right design, build Northbank search as an MCP tool that is governed and trimmed on the server with one authorized and audited action, and use a Foundry IQ knowledge base with per-user authorization.
 
-- **Prerequisites:** Module 6 (the governed and trimmed query builder, and retrieved text as data). The live test of step 59 needs `.azure/env.json` from **Set up Azure** and the live tests of steps 18, 32 and 36 (index, semantic configuration and documents).
-- **Run and test:** open steps 57–59, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (9–14 tests per step). Step 58 runs a real MCP client and server from `@modelcontextprotocol/sdk` over the in-memory transport. Step 59 has one **live test** that runs only when `.azure/env.json` exists.
-- **Cost:** offline, £0. Step 59's live test creates a knowledge source and a model-free knowledge base on the course service, makes one retrieve call (semantic ranker on the free plan) and deletes both; the service bills by the hour until shutdown and verify (step 65).
+- **Prerequisites:** Module 6 (the governed and trimmed query builder, and retrieved text as data). The live test of step 10.3 (Foundry IQ knowledge bases and agentic retrieval) needs `.azure/env.json` from **Set up Azure** and the live tests of steps 3.2, 5.3 and 6.1 (index, semantic configuration and documents).
+- **Run and test:** open steps 10.1–10.3, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (9–14 tests per step). Step 10.2 (Azure AI Search as an MCP tool) runs a real MCP client and server from `@modelcontextprotocol/sdk` over the in-memory transport. Step 10.3 (Foundry IQ knowledge bases and agentic retrieval) has one **live test** that runs only when `.azure/env.json` exists.
+- **Cost:** offline, £0. Step 10.3's live test creates a knowledge source and a model-free knowledge base on the course service, makes one retrieve call (semantic ranker on the free plan) and deletes both; the service bills by the hour until shutdown and verify (step 11.3, Shut down, verify and capstone).
 - **Limitations:** the MCP server's search backend is a fake in the tests; approvals are an in-memory list standing in for the application's own approval UI; the knowledge base MCP endpoint uses the stable `2026-04-01` API, which returns extractive grounding only; per-user permission filtering is modelled, and the course index has no permission fields.
 
-## Module 11 — operate and finish (steps 63–65)
+## Module 11 — operate and finish (steps 11.1–11.3)
 
 **Objective:** size a service from a measured workload and cost it; operate it with metrics, logs, alerts, indexer health and zero-downtime rebuilds; then shut down, verify cost is zero, review the whole course and check that every artefact is present and passing.
 
 - **Prerequisites:** Modules 3 and 6 (the live service, its shutdown and verify, and the governance artefacts). The completion checker also lists the Module 7 evaluation artefacts.
-- **Run and test:** open steps 63–65, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–17 tests per step). All three steps are offline.
-- **Cost:** offline, £0. Step 63's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 65 runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
+- **Run and test:** open steps 11.1–11.3, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (13–17 tests per step). All three steps are offline.
+- **Cost:** offline, £0. Step 11.1's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 11.3 (Shut down, verify and capstone) runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
 - **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
-## Advanced A1 — agent engineering and MCP (local, free; steps 71–78)
+## Advanced A1 — agent engineering and MCP (local, free; steps A1.1–A1.8)
 
 **Objective:** build a tool-using expenses assistant the way you would ship one — validated tool calls, a bounded loop, safe retries, explicit control flow, human approval for high-impact actions, MCP on both sides, and an evaluation suite that includes prompt injection through tool outputs.
 
-- **Prerequisites and setup:** `npm run setup`. A1 adds two development dependencies, both pinned exactly in `package.json`: the official MCP TypeScript SDK, `@modelcontextprotocol/sdk` 1.32.2, and `zod` 4.6.7, which steps 76 and 77 import directly for tool schemas (the SDK also depends on it; declaring it avoids relying on a transitive install). The SDK is not small: it adds 93 packages to `package-lock.json` (Express, Hono, Ajv, jose and others for its HTTP transports and auth), although the lab uses only its in-memory transport.
-- **Run and test:** open steps 71–78 in the workshop, or `npm test` for the whole course. Expected: every starter fails on `Not implemented`, every solution passes (8–11 tests per step).
+- **Prerequisites and setup:** `npm run setup`. A1 adds two development dependencies, both pinned exactly in `package.json`: the official MCP TypeScript SDK, `@modelcontextprotocol/sdk` 1.32.2, and `zod` 4.6.7, which steps A1.6 and A1.7 import directly for tool schemas (the SDK also depends on it; declaring it avoids relying on a transitive install). The SDK is not small: it adds 93 packages to `package-lock.json` (Express, Hono, Ajv, jose and others for its HTTP transports and auth), although the lab uses only its in-memory transport.
+- **Run and test:** open steps A1.1–A1.8 in the workshop, or `npm test` for the whole course. Expected: every starter fails on `Not implemented`, every solution passes (8–11 tests per step).
 - **Cost:** £0. Models are scripted fakes; MCP servers and clients talk over the SDK's `InMemoryTransport` (no process, port or network). No cloud resources are created, so there is nothing to clean up or verify afterwards.
-- **Limitations:** no real model is called, so the lab proves the control code around a model, not a model's behaviour; the injection heuristics in step 78 are a teaching aid that paraphrased attacks will evade; step 77's client covers the handshake, capabilities, pagination and tool calls, not notifications, cancellation, sampling or HTTP transports.
+- **Limitations:** no real model is called, so the lab proves the control code around a model, not a model's behaviour; the injection heuristics in step A1.8 (Agent evaluation and prompt injection) are a teaching aid that paraphrased attacks will evade; step A1.7's client covers the handshake, capabilities, pagination and tool calls, not notifications, cancellation, sampling or HTTP transports.
 
-## Advanced A2 — production AI (local; steps 79–86)
+## Advanced A2 — production AI (local; steps A2.1–A2.8)
 
 **Objective:** harden a RAG service for production in a regulated firm: enforce access in retrieval, keep PII out of prompts and logs, resist prompt injection and measure it, survive provider failures, share capacity fairly, cache safely, observe every request, and release changes behind metrics-driven rollback.
 
 **Prerequisites:** the foundation modules; it references grounded prompts, orchestration and evaluation gates, which Modules 7–8 cover (planned). **Setup:** none beyond `npm run setup`. **Cost:** £0 — no cloud resources, API keys or network calls; models, embeddings, clocks, IDs and randomness are injected fakes, so results are deterministic. Nothing is provisioned, so there is nothing to clean up.
 
-**Run and check:** open steps 79–86 with `npm start`, or run `npm test`; each solution prints its Vitest summary (60 tests across the 8 steps) and each starter fails on `Not implemented`.
+**Run and check:** open steps A2.1–A2.8 with `npm start`, or run `npm test`; each solution prints its Vitest summary (60 tests across the 8 steps) and each starter fails on `Not implemented`.
 
 **Limitations:** the components are in-memory, single-process teaching implementations. Regex PII detection misses names and addresses, and placeholders can collide with user text that already looks like one; the injection scanner is a bypassable heuristic (the red-team suite shows a case it misses); rate limits and caches would need a shared store across instances; the tracer is a stand-in for OpenTelemetry. No results from real models or traffic are claimed.
 

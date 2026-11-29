@@ -1,4 +1,4 @@
-# Enrich with a skillset: language and key phrases
+# Enrich with a skillset
 
 > **Cost notice.** The live test runs an enriching indexer on the billable search service that **Set up Azure** creates (step 3.1, Provision Azure AI Search with Bicep). The two built-in skills are free for 20 documents per indexer per day; the test enriches 12. Without Azure it is skipped and the offline tests still check your code.
 

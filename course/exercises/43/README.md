@@ -26,6 +26,13 @@ Why a senior engineer cares: a team that tunes on its test questions reports num
 
 **Keeping it honest over time.** Version the set with the corpus. When an answer is retired, its labels must change, and the validator catches it. Track coverage, so that every governed answer has at least one question. Size matters too: with 18 questions, one question is 5.6% of the mean, which is why step 7.3 (Groundedness, relevance and citation fidelity) puts a confidence interval on every score.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [RAG preparation phase (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-preparation-phase) · guide · about 20 min · alongside this step. Covers gathering representative documents and test queries, including the queries your content doesn't answer.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

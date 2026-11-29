@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Streaming a checked answer",
+  "description": "Stream progress and the checked answer as NDJSON, parse it across chunk boundaries, drive the UI from a state machine, and turn failures into friendly errors.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

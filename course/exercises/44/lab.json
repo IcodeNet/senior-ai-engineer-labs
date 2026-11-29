@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Measure and mitigate risks for a generative AI app in Azure AI Foundry",
+      "url": "https://learn.microsoft.com/en-us/training/modules/measure-mitigate-risks-azure-ai-studio/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "deeper",
+      "why": "A guided project that runs safety evaluations and mitigations on a real app."
+    }
   ]
 }

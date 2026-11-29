@@ -30,6 +30,13 @@ Why a senior engineer cares: an index is a physical structure. Some changes are 
 
 **When not to do this.** During early design, dropping and recreating a small index is fine and quicker. The plan-and-alias discipline matters once anything depends on the index.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text) · quickstart · about 20 min · alongside this step. Creates, loads and queries an index on a live service with the SDK this course uses.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

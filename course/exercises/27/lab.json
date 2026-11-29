@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Vector search (TypeScript tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-vector",
+      "type": "quickstart",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "Defines vector fields, an HNSW profile and vector queries in the course's language."
+    },
+    {
+      "title": "quickstart-vector-ts sample",
+      "url": "https://github.com/Azure-Samples/azure-search-javascript-samples/tree/main/quickstart-vector-ts",
+      "type": "sample",
+      "minutes": 15,
+      "relation": "deeper",
+      "why": "The runnable TypeScript code behind the quickstart."
+    }
   ]
 }

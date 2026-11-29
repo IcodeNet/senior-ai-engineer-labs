@@ -66,4 +66,8 @@ explanation: >-
 - [Enable or disable semantic ranker billing (free and standard plans)](https://learn.microsoft.com/en-us/azure/search/semantic-how-to-enable-disable)
 - [Service limits: semantic ranker throttling](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
 
+**Microsoft Learn: training, credentials and guides**
+- [Design and develop a RAG solution](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide) (Azure Architecture Center: the phase-by-phase series this module's experiments follow)
+- [RAG experiment accelerator](https://github.com/microsoft/rag-experiment-accelerator) (Microsoft's tool for running and comparing retrieval experiments at scale)
+
 **Next:** Module 6 makes governance unbreakable: approved-only and effective-date filters enforced on the server, per-user security trimming, and prompt injection inside retrieved text.

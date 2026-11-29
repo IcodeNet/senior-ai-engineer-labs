@@ -28,6 +28,13 @@ Why a senior engineer cares: a RAG system that retrieves a document the user can
 
 **Relevance is unchanged.** Trimming limits what is returned and counted, but BM25 statistics come from the whole index. Scores are the same with or without a trimming filter.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Secure an Azure AI Search service: document-level access control](https://learn.microsoft.com/en-us/azure/search/search-security-best-practices) · doc · about 20 min · alongside this step. Compares security filters with ACL and RBAC scopes, SharePoint permissions and sensitivity labels, so you can see when the course's filter pattern is the right one.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

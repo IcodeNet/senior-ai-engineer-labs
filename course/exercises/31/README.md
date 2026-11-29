@@ -30,6 +30,13 @@ Why a senior engineer cares: hybrid is the usual default retrieval mode for RAG.
 
 **Failure modes.** If vector results dominate, check that the text query is meaningful. If text results dominate, check that the query vector comes from the same embedding model as the documents. Filters apply to both sides of the query: governance is enforced once, in the top-level `filter`.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Hybrid search using vectors and full-text search](https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview) · doc · about 15 min · alongside this step. Explains why hybrid gives the best recall and how it runs both queries in one request.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

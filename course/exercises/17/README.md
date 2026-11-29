@@ -42,6 +42,14 @@ Why a senior engineer cares: the tier decides features, limits and the bill, and
 
 **When not to do this.** If you only need to try queries once, the Azure portal's import wizard is faster. Use Bicep when the environment must be reviewed, repeated and torn down with confidence.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Connect to a search service with keyless authentication](https://learn.microsoft.com/en-us/azure/search/search-get-started-rbac) · quickstart · about 15 min · alongside this step. Sets up the same Entra roles the course template assigns, with troubleshooting for 401 errors.
+> - [Azure Verified Module for Search Service (Bicep)](https://github.com/Azure/bicep-registry-modules/tree/main/avm/res/search/search-service) · sample · about 15 min · to go deeper. A maintained Bicep module for the same resource, to compare with the course template.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

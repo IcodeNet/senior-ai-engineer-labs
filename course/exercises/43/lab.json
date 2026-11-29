@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "RAG preparation phase (Azure Architecture Center)",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-preparation-phase",
+      "type": "guide",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Covers gathering representative documents and test queries, including the queries your content doesn't answer."
+    }
   ]
 }

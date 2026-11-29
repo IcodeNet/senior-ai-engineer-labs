@@ -31,6 +31,13 @@ Why a senior engineer cares: in RAG, retrieval is where most wrong answers start
 
 **Azure and Foundry.** Microsoft Foundry's **Document Retrieval** evaluator computes NDCG, XDCG, Fidelity, Max Relevance and Holes (unlabelled documents) from your labels without a model. Its **Retrieval** evaluator instead uses an LLM judge to score context relevance on a 1–5 scale. Implementing the metrics yourself first means you can check what any tool reports.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Evaluation in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-overview) · doc · about 15 min · before this step. Shows where retrieval metrics sit among Foundry's evaluation workflows.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

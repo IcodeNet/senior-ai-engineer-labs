@@ -33,6 +33,14 @@ Why a senior engineer cares: one configuration does the work of a chunking job, 
 
 **When not to use it.** When you need a chunker or model the skills do not offer, or full control of batching and retries, keep your own pipeline (steps 4.1–4.3) and push. Many teams mix: integrated vectorization for the bulk of content, push for special cases.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Set up integrated vectorization using REST](https://learn.microsoft.com/en-us/azure/search/search-how-to-integrated-vectorization) · how-to · about 40 min · alongside this step. Wires Text Split, an embedding skill and a query vectorizer, the same pipeline as this step.
+> - [Quickstart: Vector search in the Azure portal](https://learn.microsoft.com/en-us/azure/search/search-get-started-portal-import-vectors) · quickstart · about 30 min · to go deeper. Builds the same pipeline with the Import data wizard, to compare with the code.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

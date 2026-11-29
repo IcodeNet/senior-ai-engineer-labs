@@ -10,7 +10,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 
 - **The problem.** Capacity is the largest line on a search bill and it is fixed: a dedicated service that idles at night costs as much as one at peak, so a guess at replicas and partitions is either an outage or wasted money.
 - **Our approach.** Tiers, replicas and partitions, search units as replicas × partitions billed per hour, two replicas for the read SLA and three for read-write, storage and vector quotas that can drive partitions, and a planner that turns a measured workload and fixture prices into a costed recommendation with its reasons.
-- **In production?** Yes, with real measurements: load-test with production-like queries (hybrid, semantic, filters) to find queries per second per replica, and size vector partitions from the quota with compression applied, since quantization (Module 4) can save a partition. Revisit the plan when traffic or content grows, and check whether the Serverless tier, which has a read-write SLA built in and no compute charge when idle, fits the workload better.
+- **In production?** Yes, with real measurements: load-test with production-like queries (hybrid, semantic, filters) to find queries per second per replica, and size vector partitions from the quota with compression applied, since quantization (Module 4) can save a partition. Revisit the plan when traffic or content grows, and check whether the Serverless tier, which has a read-write SLA built in and no compute charge when idle, fits the workload better. Serverless can't migrate to or from the other tiers, so choosing it means a new service and a reload, not a tier change.
 
 ### 11.2 · Monitoring and operations
 

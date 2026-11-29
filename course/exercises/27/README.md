@@ -42,6 +42,14 @@ HNSW's memory overhead is between about 1% and 20% of the raw vectors (number of
 
 **Filters still apply.** A vector query is just another query: the governance filter goes with it. By default filters are applied before the vector search on new indexes (`vectorFilterMode` `preFilter`), so the k results are k approved ones.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Vector search (TypeScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-vector) · quickstart · about 30 min · alongside this step. Defines vector fields, an HNSW profile and vector queries in the course's language.
+> - [quickstart-vector-ts sample](https://github.com/Azure-Samples/azure-search-javascript-samples/tree/main/quickstart-vector-ts) · sample · about 15 min · to go deeper. The runnable TypeScript code behind the quickstart.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

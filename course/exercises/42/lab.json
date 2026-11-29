@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Evaluation in Microsoft Foundry",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-overview",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "ahead",
+      "why": "Shows where retrieval metrics sit among Foundry's evaluation workflows."
+    }
   ]
 }

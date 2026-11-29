@@ -29,6 +29,13 @@ describe("the deployment's content-filter policy", () => {
     assert.deepEqual(tweak((p) => (p.contentFilters.find((f) => f.name === "Indirect Attack")!.enabled = false)), ["Indirect Attack (Prompt Shields) on Prompt must be enabled and blocking"]);
     assert.deepEqual(tweak((p) => (p.customBlocklists = p.customBlocklists.filter((b) => b.source !== "Completion"))), ["a blocking custom blocklist is required on Completion"]);
   });
+
+  test("enabled and blocking are both required: one without the other is rejected", () => {
+    assert.deepEqual(tweak((p) => (p.contentFilters.find((f) => f.name === "Violence" && f.source === "Prompt")!.enabled = false)), ["Violence on Prompt must be enabled and blocking"]);
+    assert.deepEqual(tweak((p) => (p.contentFilters.find((f) => f.name === "Jailbreak")!.blocking = false)), ["Jailbreak (Prompt Shields) on Prompt must be enabled and blocking"]);
+    assert.deepEqual(tweak((p) => (p.contentFilters.find((f) => f.name === "Indirect Attack")!.blocking = false)), ["Indirect Attack (Prompt Shields) on Prompt must be enabled and blocking"]);
+    assert.deepEqual(tweak((p) => (p.customBlocklists = p.customBlocklists.map((b) => ({ ...b, blocking: false })))), ["a blocking custom blocklist is required on Prompt", "a blocking custom blocklist is required on Completion"]);
+  });
 });
 
 describe("handling filter results", () => {
@@ -58,6 +65,11 @@ describe("handling filter results", () => {
       body: { answer: FILTERED_MESSAGE, abstained: true, reason: "content-filtered-prompt" },
       audit: { categories: ["jailbreak"], blocklists: ["northbank-competitors"] },
     });
+  });
+
+  test("only blocklist entries that the filter result marks as filtered are reported", () => {
+    const result = { hate: { filtered: false, severity: "safe" }, custom_blocklists: { filtered: true, details: [{ filtered: true, id: "northbank-competitors" }, { filtered: false, id: "other-list" }] } };
+    assert.deepEqual(interpretChat({ status: 400, body: { error: { code: "content_filter", innererror: { content_filter_result: result } } } }), { kind: "filtered", stage: "prompt", categories: [], blocklists: ["northbank-competitors"] });
   });
 
   test('a completion with finish_reason "content_filter" is a safe abstention with its reason', () => {

@@ -15,7 +15,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
-| 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
+| 42–46 | Module 7 · Evaluation | 42–45 authored, 46 is the module recap |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
 | 57–62 | Module 10 · Agent | 57–60 authored (61–62 spare) |
@@ -66,6 +66,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 43 | A labelled set: sources, a written grading scale, governed labels, Cohen's kappa, split by intent group, leakage checks | none |
 | 44 | Groundedness versus relevance, deterministic citation fidelity, LLM-as-judge with position and verbosity bias probes, bootstrap intervals | none |
 | 45 | A CI quality gate: minimums, tolerances, critical recall, paired bootstrap, regressed questions | none |
+| 46 | Recap: what each step solved, how, and what changes in production; the module's Further reading (no hands-on) | none |
 
 ## Module 8
 

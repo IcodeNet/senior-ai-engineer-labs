@@ -82,11 +82,3 @@ explanation: >-
 ## Recap and next
 
 The Northbank index has searchable text, filterable and typed governance fields, citations, stable keys and a vector placeholder, and a review that catches the classic mistakes. **Next:** step 2.3 (Query syntax and OData filters) writes the queries: simple or full Lucene syntax, and OData filters that enforce governance safely.
-
-## Further reading
-
-- [Create an index (schema checklist, attributes by type)](https://learn.microsoft.com/en-us/azure/search/search-how-to-create-search-index)
-- [Naming rules (document keys)](https://learn.microsoft.com/en-us/rest/api/searchservice/naming-rules)
-- [Supported data types](https://learn.microsoft.com/en-us/rest/api/searchservice/supported-data-types)
-- [Add, update or delete documents (mergeOrUpload)](https://learn.microsoft.com/en-us/rest/api/searchservice/documents)
-- [Vector storage in an index (vector fields)](https://learn.microsoft.com/en-us/azure/search/vector-store)

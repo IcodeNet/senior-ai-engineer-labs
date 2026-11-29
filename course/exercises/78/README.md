@@ -1,4 +1,4 @@
-# Agent evaluation and prompt injection through tool outputs
+# Agent evaluation and prompt injection
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 

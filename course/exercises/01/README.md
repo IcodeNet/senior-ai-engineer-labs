@@ -1,4 +1,4 @@
-# Welcome: what you'll build and how this course works
+# What you'll build and how this course works
 
 ## Concept
 

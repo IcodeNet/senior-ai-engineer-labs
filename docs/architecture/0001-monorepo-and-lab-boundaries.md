@@ -9,7 +9,7 @@ The repository will contain multiple objective-driven AI engineering labs. We ne
 ## Decision
 Use a pnpm monorepo with `apps/web` for a shared React/TypeScript interface, `apps/api` for Fastify HTTP entry points, `labs/` for independently runnable and testable lab logic, `packages/` for justified shared modules, `infra/` for deployment definitions and `docs/` for engineering documentation.
 
-Start with Lab 01 (Azure AI Search and RAG). Other labs may have documented objectives but must not be presented as implemented until runnable.
+Start with the Azure AI Search and RAG lab. Other labs may have documented objectives but must not be presented as implemented until runnable.
 
 ## Alternatives considered
 - Separate repository per lab: isolation but duplicated setup and fragmented portfolio.

@@ -1,4 +1,4 @@
-# Capacity and token-throughput estimation for a RAG service
+# Capacity and token-throughput estimation
 
 > **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
 

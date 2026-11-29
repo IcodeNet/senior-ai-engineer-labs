@@ -44,7 +44,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 6.1–6.5 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server; a module recap with production notes |
 | 7.1–7.5 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs; a module recap with production notes |
 | 8.1–8.5 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live; a module recap with production notes |
-| 9.1–9.3 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview |
+| 9.1–9.4 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview; a module recap with production notes |
 | 10.1–10.4 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live); per-user conversation memory with a budgeted window, summaries and follow-up rewriting |
 | 11.1–11.3 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker |
 | A1.1–A1.8 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation |
@@ -121,7 +121,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down).
 - **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 6.2 and A2.4–A2.7 cover as patterns.
 
-## Module 9 — the React FAQ app (local, free; steps 9.1–9.3)
+## Module 9 — the React FAQ app (local, free; steps 9.1–9.4)
 
 **Objective:** put the grounded answer API in front of customers: stream progress and the checked answer, render answers and sources safely, and handle every state, including "I don't know", accessibly.
 
@@ -185,7 +185,7 @@ Add `exercises/NN/` using an ID from your module's block in [`docs/course-step-m
 
 A foundation lesson has the sections `## Concept`, `## Theory`, `## Check questions`, `## Hands-on` and `## Recap and next`, in that order, then `## Further reading` with Microsoft Learn links for every Azure claim. Check questions are 3–5 fenced blocks:
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7 and 8 have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9 have one; recaps for the other modules are planned.
 
 ````markdown
 ```question

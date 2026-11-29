@@ -80,8 +80,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can stream a grounded answer without showing unchecked text, parse NDJSON robustly, and drive a UI from a small state machine. **Next:** step 9.2 (Rendering answers and citations safely) renders the answer and its sources safely.
-
-## Further reading
-
-- [Content streaming in Azure OpenAI: default buffering versus the asynchronous filter](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/content-streaming)
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)

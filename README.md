@@ -34,7 +34,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text, module recap | 6.1–6.5 | authored |
 | 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate, module recap | 7.1–7.5 | authored |
 | 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live), module recap | 8.1–8.5 | authored |
-| 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview | 9.1–9.3 | authored |
+| 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview, module recap | 9.1–9.4 | authored |
 | 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval, conversation memory and threads | 10.1–10.4 | authored |
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review | 11.1–11.3 | authored |
 | Advanced A1 · Agent engineering and MCP | A1.1–A1.8 | authored |

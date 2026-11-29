@@ -32,7 +32,9 @@ jobs:
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
           printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' > "$RUNNER_TEMP/canary.md"
-          if node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" | tee canary.txt; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
+          status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
+          cat canary.txt
+          if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
           grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
       - name: Links in changed files
         run: |
@@ -71,7 +73,9 @@ jobs:
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
           printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' > "$RUNNER_TEMP/canary.md"
-          if node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" | tee canary.txt; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
+          status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
+          cat canary.txt
+          if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
           grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
       - name: Check every link
         id: check

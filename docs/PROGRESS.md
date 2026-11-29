@@ -22,11 +22,12 @@ Build an objective-driven, production-minded AI engineering learning platform an
 | 10–12 | Module 2 · Index design: field attributes, the Northbank schema, query syntax and OData filters | authored, CI verified | same run |
 | 17–23 | Module 3 · Provision and load (live): Bicep and costs, index deployment plan, push API, keyless Blob `jsonArray` indexer, skillset, knowledge store (offline), governed queries, shutdown and verify | authored, CI verified offline; **live run on a real subscription not verified** | same run |
 | 25–28 | Module 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | same as Module 3 | same run |
-| 30–33 | Module 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off with MRR@5 (offline fixtures and live) | authored on `feat/module-5-retrieval`, verified offline locally; CI and independent review pending; **live run on a real subscription not verified** | PR on `feat/module-5-retrieval` |
+| 30–33 | Module 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off with MRR@5 (offline fixtures and live) | authored, on `main`; **live run on a real subscription not verified** | `main` at `c9213f0` |
+| 36–39 | Module 6 · Governance and security: server-enforced governance filter, per-user security trimming, keyless least-privilege access (live key refusal), prompt injection in retrieved text | authored on `feat/module-6-governance`, verified offline locally; CI and independent review pending; **live run on a real subscription not verified** | PR on `feat/module-6-governance` |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored, CI verified | same run |
 | 79–86 | Advanced A2 · Production AI | authored, CI verified | same run |
 | 87–94 | Advanced A3 · Architecture and interview drills | authored, CI verified | same run |
-| 36–66 | Modules 6–11 (governance, evaluation, RAG API, React FAQ app, agent, operate) | planned | – |
+| 42–66 | Modules 7–11 (evaluation, RAG API, React FAQ app, agent, operate) | planned | – |
 
 The CI `course` job sets up the pinned engine, typechecks every exercise, tests the Azure lifecycle logic offline, compiles the Bicep template (nothing deployed), validates the course, runs every starter (must fail) and solution (must pass) and the learner journey through the engine, and drives the workshop UI in Chromium. Agent Factory Review on the same commit: https://github.com/IcodeNet/senior-ai-engineer-labs/actions/runs/46156134415.
 
@@ -36,7 +37,7 @@ Engine pin: see `course/icode/engine.json`. Check questions are authored as fenc
 Deterministic, report-only rules run on every pull request and push to `main`: changed-path rules, course structure, the step template and check questions, step layout and present tense. See `agent-factory/README.md`. It is not independent review; `AGENTS.md`'s independent-review requirement is met only by a separate reviewer session.
 
 ## Not verified
-- A live cycle on a real subscription (`azure:plan` → `azure:up` → the live tests of steps 17–21, 23, 27, 28, 32 and 33 → `azure:down` → `azure:verify`).
+- A live cycle on a real subscription (`azure:plan` → `azure:up` → the live tests of steps 17–21, 23, 27, 28, 32, 33, 36 and 38 → `azure:down` → `azure:verify`).
 - Windows for the fake-`az` engine tests (they run on Linux and macOS), and the Azure actions' TTY confirmation prompt (manual use only).
 - A learner's own machine (Windows/macOS) end to end.
 
@@ -44,7 +45,7 @@ Deterministic, report-only rules run on every pull request and push to `main`: c
 None provisioned by agents.
 
 ## Next actions
-1. Modules 6–11, TypeScript track first; then the .NET and FastAPI tracks.
+1. Modules 7–11, TypeScript track first; then the .NET and FastAPI tracks.
 2. Pin an engine commit with interactive check questions once it is on Icode-workshop `main`.
 3. Run and record the first live Modules 3–5 cycle (owner, approval-gated).
 4. Measure the review factory's precision on real changes before letting any rule block a build.

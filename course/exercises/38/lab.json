@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Keyless access and least privilege",
+  "description": "Choose the smallest Azure AI Search data-plane and control-plane roles per workload, disable API keys, and write an access-plan validator; then prove keys are refused on the live service.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

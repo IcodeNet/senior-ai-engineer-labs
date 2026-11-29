@@ -200,6 +200,40 @@
       ]
     },
     {
+      "id": "module-06-governance-and-security",
+      "title": "Module 6 · Governance and security",
+      "exercises": [
+        {
+          "id": "server-governance",
+          "title": "Approved-only and in-date, enforced on the server",
+          "steps": [
+            "36"
+          ]
+        },
+        {
+          "id": "security-trimming",
+          "title": "Per-user security trimming",
+          "steps": [
+            "37"
+          ]
+        },
+        {
+          "id": "keyless-least-privilege",
+          "title": "Keyless access and least privilege",
+          "steps": [
+            "38"
+          ]
+        },
+        {
+          "id": "retrieved-text-injection",
+          "title": "Prompt injection inside retrieved text",
+          "steps": [
+            "39"
+          ]
+        }
+      ]
+    },
+    {
       "id": "advanced-a1-agents-mcp",
       "title": "Advanced A1 · Agent engineering and MCP (local)",
       "exercises": [

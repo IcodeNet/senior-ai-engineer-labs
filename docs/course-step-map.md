@@ -101,4 +101,4 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 
 ## Module IDs in `course.json`
 
-Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6, 8 and 10 and the offline Modules 7, 9 and 11 included. Advanced A1 (`advanced-a1-…`) follows the step template too. A2 and A3 (`advanced-a2-…`, `advanced-a3-…`) keep one interview question per lesson.
+Foundation modules are registered as `module-NN-<slug>` (for example `module-01-search-foundations`). The review factory uses that prefix to apply the step-template rule (five sections and 3–5 `question` blocks) to every foundation step, the live Modules 3–6, 8 and 10 and the offline Modules 7, 9 and 11 included. Advanced A1 and A2 (`advanced-a1-…`, `advanced-a2-…`) follow the step template too. A3 (`advanced-a3-…`) keeps one interview question per lesson.

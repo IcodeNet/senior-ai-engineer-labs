@@ -82,6 +82,38 @@ export function httpError(r) {
   return Object.assign(new Error("HTTP " + r.status), { status: r.status, retryAfterMs: retryAfterMs(r.headers?.get?.("retry-after")) });
 }
 
+/**
+ * Spaces out requests to one host: one at a time, at least `spacingMs` apart. `slow()` doubles the spacing (up to
+ * `maxMs`) after the host answers 429, so a whole sweep backs off instead of every request failing.
+ */
+export function createGate({ spacingMs = 250, maxMs = 4000, wait = sleep, now = Date.now } = {}) {
+  let tail = Promise.resolve();
+  let last = -Infinity;
+  const gate = {
+    spacingMs,
+    run(fn) {
+      const next = tail.then(async () => {
+        const delay = last + gate.spacingMs - now();
+        if (delay > 0) await wait(delay);
+        last = now();
+        return fn();
+      });
+      tail = next.catch(() => {});
+      return next;
+    },
+    slow() {
+      gate.spacingMs = Math.min(maxMs, Math.max(gate.spacingMs * 2, 250));
+    },
+  };
+  return gate;
+}
+
+/** No spacing: every request runs at once (tests, and hosts without a gate). */
+export const OPEN_GATE = Object.freeze({ run: (fn) => fn(), slow() {} });
+
+/** Retries of a Learn HEAD: Learn answers bursts of HEADs with 429, so these wait longer than other retries. */
+export const headRetry = (fn) => withRetry(fn, { attempts: 5, baseMs: 2000 });
+
 /** A 429 or 5xx response throws (so `withRetry` retries it); any other response is returned. */
 export function throwIfTransient(r) {
   if (r.status === 429 || r.status >= 500) throw httpError(r);
@@ -184,7 +216,7 @@ export function learnMcp({ endpoint = MCP_ENDPOINT, fetchImpl = fetch } = {}) {
  * and its #anchor is a heading of the page. A 429 or 5xx HEAD is retried (honouring Retry-After); a HEAD that still
  * fails, or answers with anything but 2xx or 3xx, leaves the move unchecked: the link is `unverified`, never `ok`.
  */
-export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRetry } = {}) {
+export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRetry, headGate = OPEN_GATE, retryHead = retry } = {}) {
   const url = new URL(link.url);
   const anchor = decodeURIComponent(url.hash.slice(1)).toLowerCase();
   url.hash = "";
@@ -194,7 +226,13 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
   let unverified = null;
   let head = null;
   try {
-    head = await retry(async () => throwIfTransient(await fetchImpl(url.toString(), { method: "HEAD", redirect: "manual" })));
+    head = await retryHead(() =>
+      headGate.run(async () => {
+        const r = await fetchImpl(url.toString(), { method: "HEAD", redirect: "manual" });
+        if (r.status === 429) headGate.slow();
+        return throwIfTransient(r);
+      }),
+    );
     if (head.status < 200 || head.status >= 400) unverified = "HEAD answered HTTP " + head.status;
   } catch (e) {
     unverified = "HEAD failed (" + e.message + ")";
@@ -253,7 +291,7 @@ export async function proposeReplacement(link, { mcp, retry = withRetry }) {
 }
 
 /** Check links with a small concurrency limit; identical URLs are checked once. */
-export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retry = withRetry, concurrency = 4 } = {}) {
+export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retry = withRetry, retryHead = headRetry, headGate = createGate(), concurrency = 4 } = {}) {
   const byUrl = new Map();
   for (const l of links) if (!byUrl.has(l.url)) byUrl.set(l.url, l);
   const results = new Map();
@@ -262,7 +300,7 @@ export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retr
     for (let link; (link = queue.shift()); ) {
       const host = new URL(link.url).host;
       if (allow.some((h) => host === h || host.endsWith("." + h))) results.set(link.url, { ...link, status: "skipped", detail: "allowlisted host" });
-      else if (host === LEARN_HOST) results.set(link.url, await checkLearn(link, { mcp, fetchImpl, retry }).catch((e) => ({ ...link, status: "error", detail: e.message })));
+      else if (host === LEARN_HOST) results.set(link.url, await checkLearn(link, { mcp, fetchImpl, retry, retryHead, headGate }).catch((e) => ({ ...link, status: "error", detail: e.message })));
       else results.set(link.url, await checkHttp(link, { fetchImpl, retry }));
     }
   };

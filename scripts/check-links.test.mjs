@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { anchorsOf, checkAll, checkHttp, checkLearn, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { OPEN_GATE, anchorsOf, checkAll, checkHttp, checkLearn, createGate, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -94,6 +94,29 @@ test("a Learn HEAD that keeps failing with 5xx, or cannot connect, is unverified
   assert.equal(anchor.status, "anchor-missing");
 });
 
+test("Learn HEADs go through a gate: one at a time, spaced, and slower after a 429", async () => {
+  let clock = 0;
+  const waits = [];
+  const gate = createGate({ spacingMs: 250, maxMs: 1000, now: () => clock, wait: async (ms) => (waits.push(ms), (clock += ms)) });
+  let running = 0, peak = 0;
+  const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/a": PAGE, "https://learn.microsoft.com/en-us/b": PAGE, "https://learn.microsoft.com/en-us/c": PAGE });
+  let heads = 0;
+  const fetchImpl = async () => {
+    peak = Math.max(peak, ++running);
+    await new Promise((r) => setImmediate(r));
+    running--;
+    return ++heads === 1 ? response(429) : response(200);
+  };
+  const links = ["a", "b", "c"].map((p, i) => ({ url: "https://learn.microsoft.com/en-us/" + p, file: "x.md", line: i + 1 }));
+  const results = await checkAll(links, { mcp, fetchImpl, retry: noWait, retryHead: noWait, headGate: gate, concurrency: 3 });
+  assert.deepEqual(results.map((r) => r.status), ["ok", "ok", "ok"]);
+  assert.equal(peak, 1, "never two HEADs at once");
+  assert.equal(gate.spacingMs, 500, "a 429 doubles the spacing");
+  assert.deepEqual(waits, [500, 500, 500], "the retry and the next two HEADs wait the slower spacing");
+  for (let i = 0; i < 5; i++) gate.slow();
+  assert.equal(gate.spacingMs, 1000, "capped");
+});
+
 test("Retry-After is read as seconds or an HTTP date, capped at one minute", () => {
   assert.equal(retryAfterMs("3"), 3000);
   assert.equal(retryAfterMs(new Date(10_000).toUTCString(), 4_000), 6000);
@@ -141,7 +164,7 @@ test("allowlisted hosts are skipped and identical URLs are checked once", async 
     { url: "https://learn.microsoft.com/en-us/a", file: "a.md", line: 2 },
     { url: "https://learn.microsoft.com/en-us/a", file: "b.md", line: 9 },
   ];
-  const results = await checkAll(links, { allow: ["portal.azure.com"], mcp, fetchImpl, retry: noWait });
+  const results = await checkAll(links, { allow: ["portal.azure.com"], mcp, fetchImpl, retry: noWait, retryHead: noWait, headGate: OPEN_GATE });
   assert.deepEqual(results.map((r) => [r.status, r.file]), [["skipped", "a.md"], ["ok", "a.md"], ["ok", "b.md"]]);
   assert.equal(mcp.calls.length, 1);
   assert.equal(fetches, 1);

@@ -87,7 +87,7 @@ The tests feed 20-question runs through the gate. They check that a recall drop 
 
 ## Recap and next
 
-You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** Module 8 (planned) builds the grounded answer API that these evaluations measure.
+You can turn evaluation into a CI gate: thresholds and tolerances per metric, recall as a critical metric, significance from a paired bootstrap, warnings for noise, and per-question detail for reviewers. With Module 7, retrieval and answers are measured with labelled, leakage-free sets, groundedness and relevance are separated, and changes are gated. **Next:** Module 8 builds the grounded answer API that these evaluations measure.
 
 ## Further reading
 

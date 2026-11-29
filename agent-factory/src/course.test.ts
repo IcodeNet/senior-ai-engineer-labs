@@ -227,5 +227,5 @@ it("the recap is the module's last step and holds its Further reading", () => {
   const withReading = step({ 'README.md': '# Lesson\n\n## Interview question\n> Why?\n\n## Further reading\n\n- x\n' });
   expect(rules(course({ '01': withReading, '02': recap() }))).toEqual(['course-recap course/exercises/01/README.md']);
   expect(rules(course({ '01': recap(), '02': step() }))).toEqual(['course-recap course/course.json']);
-  expect(rules(course({ '01': withReading }))).toEqual([], 'a module without a recap keeps per-step Further reading');
+  expect(rules(course({ '01': withReading })), 'a module without a recap keeps per-step Further reading').toEqual([]);
 });

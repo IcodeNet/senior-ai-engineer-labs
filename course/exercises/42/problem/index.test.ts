@@ -57,6 +57,13 @@ describe("NDCG with graded relevance", () => {
     assert.ok(ndcgAtK(["c", "a", "x"], GRADES, 5) < ndcgAtK(["a", "x", "c"], GRADES, 5));
   });
 
+  test("the ideal DCG sorts the grades, whatever order the labels are written in", () => {
+    const unordered = { x: 1, c: 2, a: 3 };
+    close(ndcgAtK(["a", "c", "x"], unordered, 5), 1);
+    close(ndcgAtK(["a", "x"], { x: 1, a: 3 }, 2), 1);
+    close(ndcgAtK(RUN, unordered, 5), ndcgAtK(RUN, GRADES, 5));
+  });
+
   test("grades distinguish what binary metrics cannot", () => {
     const best = ["a", "b"];
     const partial = ["x", "b"];
@@ -73,6 +80,13 @@ describe("evaluating a run", () => {
     close(result.perQuestion.q2.recall, 1);
     close(result.mean.mrr, (1 + 0.5) / 2);
     close(result.mean.precision, (2 / 5 + 1 / 5) / 2);
+  });
+
+  test("a question with no relevant hit counts as 0 in the mean, it is not skipped", () => {
+    const result = evaluateRun([{ id: "q1", grades: GRADES }, { id: "q2", grades: { z: 2 } }], { q1: RUN, q2: ["b", "d"] }, 5);
+    assert.equal(result.perQuestion.q2.mrr, 0);
+    close(result.mean.mrr, 0.5);
+    close(result.mean.recall, (2 / 3 + 0) / 2);
   });
 
   test("a missing result or an empty set is an error, not a zero", () => {

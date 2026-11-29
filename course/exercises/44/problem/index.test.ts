@@ -132,6 +132,14 @@ describe("how sure is the score?", () => {
     assert.ok(s.high - s.low > 0.3, "ten questions give a wide interval");
   });
 
+  test("the interval is a pair of percentiles, not the extremes of the resampled means", () => {
+    const values = Array.from({ length: 20 }, (_, i) => i % 2);
+    const wide = bootstrapMeanCI(values, { seed: 7 });
+    const narrow = bootstrapMeanCI(values, { seed: 7, confidence: 0.5 });
+    assert.ok(wide.low >= 0.25 && wide.high <= 0.75, `95% interval ${wide.low}..${wide.high} looks like min/max`);
+    assert.ok(narrow.high - narrow.low < wide.high - wide.low, "a lower confidence gives a narrower interval");
+  });
+
   test("too few values or bad options are refused", () => {
     assert.throws(() => bootstrapMeanCI([1]), /at least two/);
     assert.throws(() => bootstrapMeanCI([1, 0], { iterations: 10 }), RangeError);

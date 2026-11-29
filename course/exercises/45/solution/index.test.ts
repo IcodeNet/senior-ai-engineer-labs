@@ -29,6 +29,15 @@ describe("the paired bootstrap", () => {
     assert.ok(pairedBootstrapDiff(base, cand, { seed: 5 }).low > 0, "every question improved, so the paired interval is clearly above 0");
   });
 
+  test("the interval is a pair of percentiles, not the extremes of the resampled differences", () => {
+    const base = IDS.map(() => 1);
+    const cand = base.map((v, i) => (i % 2 ? 0 : v));
+    const wide = pairedBootstrapDiff(base, cand, { seed: 7 });
+    const narrow = pairedBootstrapDiff(base, cand, { seed: 7, confidence: 0.5 });
+    assert.ok(wide.low >= -0.75 && wide.high <= -0.25, `95% interval ${wide.low}..${wide.high} looks like min/max`);
+    assert.ok(narrow.high - narrow.low < wide.high - wide.low);
+  });
+
   test("runs of different length, too few questions and bad options are refused", () => {
     assert.throws(() => pairedBootstrapDiff([1, 0], [1]), /same number/);
     assert.throws(() => pairedBootstrapDiff([1], [1]), /at least two/);
@@ -46,6 +55,15 @@ describe("the quality gate", () => {
     assert.equal(result.verdict, "fail");
     assert.equal(byMetric(result, "recall").reason, "significant drop in a critical metric");
     assert.equal(byMetric(result, "mrr").verdict, "pass");
+  });
+
+  test("critical overrides the tolerance: a significant drop fails even when it is within maxDrop", () => {
+    const tolerant: Policy = { metrics: { recall: { maxDrop: 0.5, critical: true } }, seed: 11 };
+    const candidate = run(change(BASE_RECALL, [1, 2, 3, 6, 7, 8], -0.5));
+    const result = gate(BASELINE, candidate, tolerant);
+    assert.deepEqual([result.verdict, byMetric(result, "recall").reason], ["fail", "significant drop in a critical metric"]);
+    const notCritical = gate(BASELINE, candidate, { metrics: { recall: { maxDrop: 0.5 } }, seed: 11 });
+    assert.equal(notCritical.verdict, "warn");
   });
 
   test("a drop on one question is noise: a warning, not a block", () => {

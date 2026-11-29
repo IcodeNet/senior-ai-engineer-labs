@@ -58,6 +58,8 @@ try {
   page.setDefaultTimeout(20000);
   await page.goto("http://127.0.0.1:5173/");
 
+  // Modules start collapsed; open them all so every step is in the sidebar.
+  await page.getByRole("button", { name: "Expand all modules" }).first().click();
   const lessons = page.locator("button.exercise");
   await lessons.first().waitFor();
   assert.equal(await lessons.count(), ids.length, "sidebar must list every step");

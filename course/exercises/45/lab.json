@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "ai-agent-evals: the Foundry evaluation GitHub Action and sample datasets",
+      "url": "https://github.com/microsoft/ai-agent-evals",
+      "type": "sample",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "The action and datasets behind Microsoft's CI evaluation, to compare with this step's gate."
+    }
   ]
 }

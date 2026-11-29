@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Create an Azure AI Search solution (filtering and sorting unit)",
+      "url": "https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "Practises filters and sorting on an index, with a search-solution exercise."
+    }
   ]
 }

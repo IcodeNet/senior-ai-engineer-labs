@@ -28,6 +28,13 @@ Why a senior engineer cares: a governance filter that the client, the prompt or 
 
 **Failure modes.** An empty or missing caller filter must still give the full governance filter, never "no filter". A string filter that sneaks in must be an error, not silently dropped. Approval must use the field type the index actually has: `status eq 'approved'` for Northbank's string field, not `approved eq true`.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Create an Azure AI Search solution (filtering and sorting unit)](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/) · module · about 60 min · alongside this step. Practises filters and sorting on an index, with a search-solution exercise.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

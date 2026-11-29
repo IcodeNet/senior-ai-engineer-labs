@@ -119,7 +119,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Prerequisites:** Module 6 (the governed and trimmed query builder, and retrieved text as data). The live test of step 59 needs `.azure/env.json` from **Set up Azure** and the live tests of steps 18, 32 and 36 (index, semantic configuration and documents).
 - **Run and test:** open steps 57–59, or `npm test`. Expected: every starter fails on `Not implemented: <function>`; every solution passes (9–14 tests per step). Step 58 runs a real MCP client and server from `@modelcontextprotocol/sdk` over the in-memory transport. Step 59 has one **live test** that runs only when `.azure/env.json` exists.
 - **Cost:** offline, £0. Step 59's live test creates a knowledge source and a model-free knowledge base on the course service, makes one retrieve call (semantic ranker on the free plan) and deletes both; the service bills by the hour until shutdown and verify (step 65).
-- **Limitations:** the MCP server's search backend is a fake in the tests; approvals are an in-memory list standing in for the application's own approval UI; the knowledge base MCP endpoint uses a preview API version, as Microsoft's tutorial does; per-user permission filtering is modelled, and the course index has no permission fields.
+- **Limitations:** the MCP server's search backend is a fake in the tests; approvals are an in-memory list standing in for the application's own approval UI; the knowledge base MCP endpoint uses the stable `2026-04-01` API, which returns extractive grounding only; per-user permission filtering is modelled, and the course index has no permission fields.
 
 ## Module 11 — operate and finish (steps 63–65)
 

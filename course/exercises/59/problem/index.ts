@@ -2,8 +2,8 @@ import { governanceFilter } from "./northbank.ts";
 
 /** Stable data-plane API for knowledge sources, knowledge bases and retrieve (checked on Microsoft Learn 2026-11-29). */
 export const GA_API = "2026-10-01";
-/** Preview API that Microsoft Learn's end-to-end MCP tutorial uses for the knowledge base MCP endpoint. */
-export const MCP_PREVIEW_API = "2026-11-01-preview";
+/** Stable API for the knowledge base MCP endpoint: minimal, extractive grounding data (checked on Microsoft Learn 2026-11-29). */
+export const MCP_API = "2026-04-01";
 export const MCP_TOOL = "knowledge_base_retrieve";
 
 export type Effort = "minimal" | "low" | "medium";
@@ -94,10 +94,10 @@ export interface McpTool {
   headers: Record<string, string>;
 }
 
-/** An MCP tool entry for the knowledge base endpoint: only knowledge_base_retrieve, with the user's token per request. */
+/** An MCP tool entry for the knowledge base endpoint: only knowledge_base_retrieve, with the user's token per request. `preview` is false on the stable API. */
 export function mcpTool(endpoint: string, kb: string, userTokenPlaceholder = "{{search_auth_token}}"): McpTool & { preview: boolean } {
   // TODO: checkName; strip trailing slashes; refuse anything but https://<name>.search.windows.net. server_url is
-  // TODO: <endpoint>/knowledgebases/<kb>/mcp?api-version=MCP_PREVIEW_API; allowed_tools [MCP_TOOL]; require_approval never; the user's
+  // TODO: <endpoint>/knowledgebases/<kb>/mcp?api-version=MCP_API; allowed_tools [MCP_TOOL]; require_approval never; the user's
   // TODO: token placeholder in x-ms-query-source-authorization; preview true when the API version ends in -preview.
   throw new Error("Not implemented: mcpTool");
 }

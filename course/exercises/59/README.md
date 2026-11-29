@@ -17,7 +17,7 @@ Step 58 built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search)
             │       intents · filterAddOn (governance, server clock) · limits
             │       headers: Authorization (service) · x-ms-query-source-authorization (the user)
             │
-            └── MCP: /knowledgebases/northbank-kb/mcp?api-version=2026-11-01-preview  (tool: knowledge_base_retrieve)
+            └── MCP: /knowledgebases/northbank-kb/mcp?api-version=2026-04-01  (tool: knowledge_base_retrieve)
                     → response (grounding chunks) · references · activity
 ```
 
@@ -35,9 +35,9 @@ Checked on Microsoft Learn on 2026-11-29. Features marked *(preview)* are under 
 
 **The retrieve action** (stable `2026-10-01`) takes the query, the effort, the output mode and limits. `maxRuntimeInSeconds` is 10–600, `maxOutputSizeInTokens` is at least 5,000, and `maxOutputDocuments` is 1–200. It also takes `knowledgeSourceParams` per source. `filterAddOn` is combined with any stored base filter using AND, so it can only narrow. That is where the server puts the Northbank governance filter, built from its own clock. A `200` is complete. A `206` is partial, and the `activity` array records which source failed. A `502` means every retrieval failed, or a `failOnError` source failed. A document too large for the token budget can be dropped with only a warning, so chunk large documents.
 
-**Per-user permissions.** The service call is authorized with the application's identity (Search Index Data Reader). The end user's delegated token for `https://search.azure.com/.default` travels separately in `x-ms-query-source-authorization`, so permission-enabled sources return only what that user may see. Permission filtering for ADLS Gen2 and Blob is generally available in `2026-10-01`; other source types are in *(preview)*. Microsoft Learn's pages describe what happens to a permission-enabled source without the header in different ways, so don't depend on the default. The application refuses to retrieve from a protected source without the user's token.
+**Per-user permissions.** The service call is authorized with the application's identity (Search Index Data Reader). The end user's delegated token for `https://search.azure.com/.default` travels separately in `x-ms-query-source-authorization`, so permission-enabled sources return only what that user may see. Permission filtering is generally available in `2026-10-01` for SharePoint ACLs, ADLS Gen2 ACLs and RBAC, Blob container RBAC and push ACL ingestion; Microsoft Purview sensitivity labels are *(preview)*. Microsoft Learn's pages describe what happens to a permission-enabled source without the header in different ways, so don't depend on the default. The application refuses to retrieve from a protected source without the user's token.
 
-**The MCP endpoint** *(preview, as used in Microsoft's end-to-end tutorial)*. Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 39's rules apply to it.
+**The MCP endpoint.** Every knowledge base exposes `/knowledgebases/<name>/mcp?api-version=…` with the `knowledge_base_retrieve` tool. On the stable `2026-04-01` API it always runs minimal, extractive retrieval and returns grounding data. *(preview)* `2026-11-01-preview` can return synthesized answers and expose named retrieval tools. In an agent's tool definition, allow only that tool, and pass the user's token per request, for example as a `{{search_auth_token}}` placeholder that the caller fills. Microsoft warns that MCP integrations need vetting, approval mechanisms and monitoring. Results are still data: the extractive string can contain instructions, and step 39's rules apply to it.
 
 **Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
 
@@ -93,7 +93,7 @@ explanation: >-
 - `knowledgeSource(name, index, semanticConfiguration, fields)`: a search index source that refuses vector fields in citations.
 - `knowledgeBase(name, sources, options)`: name-only membership; a model required for planning or synthesis; preview-only effort refused.
 - `retrieveRequest(kb, input, now)`: the stable retrieve call, with intents for minimal and messages otherwise, bounded limits, governance in `filterAddOn`, and the user's token in its own header. Refuse a protected source without it.
-- `mcpTool(endpoint, kb)`: the MCP tool entry, with only `knowledge_base_retrieve` allowed and the user's token as a per-request placeholder, flagged as preview.
+- `mcpTool(endpoint, kb)`: the MCP tool entry, with only `knowledge_base_retrieve` allowed and the user's token as a per-request placeholder, on the stable API.
 - `parseRetrieve(status, body)`: extractive chunks and references as data; `206` as partial with the activity's warnings; failures and malformed output as errors.
 
 The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 18, 32 and 36 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 65).

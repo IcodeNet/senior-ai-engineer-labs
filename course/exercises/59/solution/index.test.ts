@@ -2,7 +2,7 @@ import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { SEARCH_API, azureHttp, live } from "./azure.ts";
 import { INDEX_NAME, governanceFilter } from "./northbank.ts";
-import { GA_API, MCP_PREVIEW_API, MCP_TOOL, knowledgeBase, knowledgeSource, mcpTool, parseRetrieve, retrieveRequest, type RetrieveInput } from "./index.ts";
+import { GA_API, MCP_API, MCP_TOOL, knowledgeBase, knowledgeSource, mcpTool, parseRetrieve, retrieveRequest, type RetrieveInput } from "./index.ts";
 
 const NOW = new Date("2026-11-29T10:00:00Z");
 const FIELDS = ["id", "title", "chunk", "sourceUri"];
@@ -62,10 +62,10 @@ describe("retrieve requests", () => {
 describe("the knowledge base as an MCP tool", () => {
   test("allows only knowledge_base_retrieve and forwards the user's token per request", () => {
     const tool = mcpTool("https://srch-test.search.windows.net/", "northbank-kb");
-    assert.equal(tool.server_url, `https://srch-test.search.windows.net/knowledgebases/northbank-kb/mcp?api-version=${MCP_PREVIEW_API}`);
+    assert.equal(tool.server_url, `https://srch-test.search.windows.net/knowledgebases/northbank-kb/mcp?api-version=${MCP_API}`);
     assert.deepEqual(tool.allowed_tools, [MCP_TOOL]);
     assert.equal(tool.headers["x-ms-query-source-authorization"], "{{search_auth_token}}");
-    assert.equal(tool.preview, true);
+    assert.equal(tool.preview, false);
   });
   test("refuses an endpoint that is not a search service", () => {
     assert.throws(() => mcpTool("https://evil.example.com", "northbank-kb"), /not a search endpoint/);

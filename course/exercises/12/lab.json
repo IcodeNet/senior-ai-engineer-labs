@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Query syntax: simple, full Lucene and OData filters",
+  "title": "Query syntax and OData filters",
   "description": "Choose the right query parser, build governance filters safely and check filters against the schema.",
   "runtime": "node",
   "entry": "index.ts",

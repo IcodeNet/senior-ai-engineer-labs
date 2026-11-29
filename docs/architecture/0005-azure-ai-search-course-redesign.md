@@ -9,8 +9,8 @@ The course teaches one subject, Azure AI Search for apps and agents, through one
 
 ## Decision
 
-1. **Foundation first.** Modules 0–11 come first, in order. Modules 0–2 (TypeScript track) are authored; Modules 3–11 are planned.
-2. **Lab 03** (steps 17–21: real Azure, actions, cost banner, teardown) sits in Module 3's step range. Module 3 builds on it.
+1. **Foundation first.** Modules 0–11 come first, in order. Modules 0–11 (TypeScript track) are authored.
+2. **The live Azure steps** (17–21: real Azure, actions, cost banner, teardown) sit in Module 3's step range, and Module 3 builds on them.
 3. **Advanced modules A1–A3** (agent engineering and MCP, production AI, architecture and interview drills) use steps 71–94, after the foundation's whole range.
 4. **Fixed ID blocks per module** ([step map](../course-step-map.md)) so modules can be written in parallel without changing each other's IDs.
 5. **Step template** for foundation lessons: Concept, Theory, Check questions (3–5 fenced `question` YAML blocks: `prompt`, optional `options`, `answer`, `explanation`, optional `source: handoff`), Hands-on, Recap and next; plus Further reading citing Microsoft Learn.
@@ -19,8 +19,8 @@ The course teaches one subject, Azure AI Search for apps and agents, through one
 ## Alternatives considered
 
 - **Contiguous step IDs** (01, 02, 03, …): fewer gaps, but every new module would shift later IDs and collide with parallel work and learners' saved progress.
-- **Lab 03 in its own block:** not chosen; it would touch the live-Azure lessons and tests without adding content.
-- **Interactive quizzes first:** check questions are authored in the engine's `question` block format; interactive rendering is planned with the engine's check-questions feature, and until the course pins it the blocks show as YAML.
+- **The live Azure steps in their own block:** not chosen; it would touch the live-Azure lessons and tests without adding content.
+- **A separate quiz format:** not chosen; check questions use the engine's `question` block, which the workshop renders as interactive quizzes.
 
 ## Consequences
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Field attributes and index definitions",
+  "title": "Field attributes",
   "description": "Model an Azure AI Search index definition and validate its field attributes the way the service does.",
   "runtime": "node",
   "entry": "index.ts",

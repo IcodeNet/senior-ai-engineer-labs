@@ -1,4 +1,4 @@
-# Field attributes and index definitions
+# Field attributes
 
 ## Concept
 

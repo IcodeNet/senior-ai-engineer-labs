@@ -1,4 +1,4 @@
-# Costs, setup and shutdown before anything is created
+# Costs, setup and shutdown
 
 ## Concept
 

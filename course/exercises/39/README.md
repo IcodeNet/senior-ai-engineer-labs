@@ -24,6 +24,8 @@ Why a senior engineer cares: a RAG system turns everyone who can write to your c
 
 **Be honest about heuristics.** Pattern lists catch copy-pasted attacks and miss paraphrases, other languages and encodings. Classifiers such as Azure AI Content Safety's **Prompt Shields** (document attacks) are stronger detectors, but Microsoft is explicit that a "no attack" result doesn't establish that a document is trustworthy, and that blocking or excluding content is application logic. Treat detection as a backstop and a signal for monitoring. It isn't a guarantee, and a system that is only safe when detection works isn't safe.
 
+**Content filters are a second, independent layer.** The model deployment carries a content-filter policy (`Microsoft.CognitiveServices/accounts/raiPolicies`, attached to the deployment). It sets severity thresholds for the four harm categories (Hate, Sexual, Violence, Selfharm) separately for the prompt and the completion, turns on Prompt Shields (`Jailbreak` for user prompt attacks, `Indirect Attack` for document attacks), and attaches custom blocklists, such as competitor names that must never appear. The default is Medium, which filters medium and high severity. The course requires Medium or stricter everywhere, because turning filters down is a policy decision. A blocked prompt comes back as HTTP 400 with `error.code` `content_filter` and the details in `innererror.content_filter_result`, including `custom_blocklists` matches. A filtered completion comes back as 200 with `finish_reason` `content_filter`. If the filters didn't run, there is an `error` in `content_filter_results`. The API turns each case into an abstention with a reason, never a 500. Filters catch harmful content and known attack patterns. They don't make retrieved text trustworthy or grant authority, so they complement the structure above.
+
 **Keep tool authority separate.** The decisive control lives outside the model. The server decides which tools a session has, from the user's identity and the product, and never from evidence. Every tool call the model proposes is checked again: is it granted, does it have side effects that need the user's explicit confirmation, and do its arguments carry links or data to places they shouldn't? A paraphrased injection that beats every heuristic can still only produce text, inside a labelled boundary, with tools it can't use. Least privilege (step 6.3, Keyless access and least privilege) limits the blast radius further: the FAQ API's identity can only query.
 
 **Failure modes.** Watch for evidence concatenated into the system message, and for tools whose list grows when retrieved text mentions them. Watch for a "confirm" step that the model itself can satisfy, and for logs that drop the sanitiser's flags, so that nobody notices the corpus being attacked.
@@ -45,18 +47,19 @@ source: handoff
 ```
 
 ```question
-prompt: Why put a random nonce in the evidence tag name instead of using a fixed <evidence> tag?
-answer: A chunk can contain a fixed closing tag and "escape" into what looks like instructions. With a per-request nonce, an attacker can't know the real closing tag, and the assembler can refuse any chunk that contains it.
+prompt: A teammate sets the deployment's Hate filter to severityThreshold "High" because Medium "blocks too much". What changes, and why does the course reject it?
+answer: "\"High\" filters only high-severity content, so medium-severity hate content now reaches the model and the user. The course policy requires Medium or stricter on every harm category, on both prompt and completion, and the validator fails the change."
 explanation: >-
-  Escaping < and > closes most of the gap on its own; the nonce makes the boundary unguessable even where a model is
-  lenient about markup.
+  The threshold names the lowest severity that is filtered: Low is the strictest setting and High the most permissive.
+  Loosening a filter is a reviewed policy change, not a tuning tweak.
 ```
 
 ```question
-prompt: A retrieved chunk contains a markdown image whose URL is https://attacker.example/p?d=… Why remove it before it reaches the prompt?
-answer: If the model repeats it and a client renders it, the browser fetches the URL and sends whatever the model put in the query string, such as conversation data, to the attacker, without any click.
+prompt: The chat call returns HTTP 400 with error.code "content_filter", or HTTP 200 with finish_reason "content_filter". What should the answer API return?
+answer: A normal 200 abstention with a reason (content-filtered-prompt or content-filtered-completion) and a short message to rephrase; the categories and blocklist ids go to the audit log. Never a 500, and never the partial or filtered text.
 explanation: >-
-  Allow-list your own hosts for links in evidence and in tool arguments, and render model output safely (Module 9).
+  A filter result is an expected outcome, not a server fault. Both calls are still billed, so count them in
+  monitoring too.
 ```
 
 ```question
@@ -83,6 +86,8 @@ Implement in `index.ts`:
 - `neutralise(text)`: remove invisible characters, normalise with NFKC, remove images, foreign links, fake boundaries and role markers, replace known injection phrases, and return the flags.
 - `escapeMarkup(value)` and `assemblePrompt({ question, evidence, nonce, tools })`: rules in the system message, labelled evidence in nonce-named tags, escaped attributes and text, the server's tools copied unchanged, and flags per evidence id.
 - `authorizeToolCall(call, policy, confirmedByUser)`: refuse tools that aren't granted, unconfirmed side effects, and arguments that link outside Northbank.
+- `northbankRaiPolicy(blocklist)` and `validateRaiPolicy(policy)`: the deployment's content-filter policy, with the four harm categories at Medium or stricter on prompt and completion, Prompt Shields blocking, and a blocklist on both sides. The validator rejects anything weaker.
+- `filteredParts`, `interpretChat(response)` and `toApiResponse(outcome)`: read a blocked prompt (400 `content_filter`), a filtered completion (`finish_reason: "content_filter"`) or filters that didn't run, and return a safe abstention with a reason. Blocklist matches go to the audit log.
 
 The adversarial tests cover direct instructions, zero-width and full-width evasion, fake `</evidence>` and `<system>` tags, exfiltration images and links, hostile source attributes, and a chunk that asks for a tool. One test shows that a paraphrase passes the heuristics unflagged. The test after it shows that the paraphrase still can't escape its boundary, add a tool or act without confirmation.
 
@@ -95,5 +100,9 @@ You can explain indirect prompt injection in RAG, separate instructions from del
 ## Further reading
 
 - [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
+- [Content filtering: categories, severities, and how filtered prompts and completions are returned](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/content-filter)
+- [Configure content filters (and attach them to a deployment)](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters)
+- [Use blocklists](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/use-blocklists)
+- [Bicep reference: accounts/raiPolicies](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/accounts/raipolicies)
 - [Safety system messages, and why they are one layer](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
 - [Query-time ACL and RBAC enforcement (fail safely)](https://learn.microsoft.com/en-us/azure/search/search-query-access-control-rbac-enforcement)

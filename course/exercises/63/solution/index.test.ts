@@ -33,8 +33,8 @@ describe("partitions", () => {
     assert.equal(partitionsFor("basic", { ...northbank, vectorGb: 8 }), 3);
   });
   test("counts round up to a count the service accepts (5 becomes 6)", () => {
-    // 700 GB × 1.3 = 910 GB on S1 (160 GB per partition) → 5.7 → 6
-    assert.equal(partitionsFor("standard", { ...northbank, indexGb: 700 }), 6);
+    // 600 GB × 1.3 = 780 GB on S1 (160 GB per partition) → 4.9 → 5 partitions needed → 6 accepted
+    assert.equal(partitionsFor("standard", { ...northbank, indexGb: 600 }), 6);
   });
   test("a tier that can't hold the data returns null", () => {
     assert.equal(partitionsFor("basic", { ...northbank, indexGb: 40 }), null);
@@ -76,6 +76,12 @@ describe("planner", () => {
   test("a very large index is cheapest on a storage-optimized tier", () => {
     const plan = planCapacity({ ...northbank, indexGb: 3000, vectorGb: 0, indexes: 3 }, PRICES_FIXTURE);
     assert.deepEqual([plan.tier, plan.partitions, plan.searchUnits], ["storage_optimized_l1", 2, 2]);
+  });
+  test("a plan over 36 search units is rejected on Standard tiers", () => {
+    // 12 replicas (130 × 1.3 / 15 → 12) × 4 partitions on S1 (400 × 1.3 / 160 → 4) = 48 units
+    const plan = planCapacity({ ...northbank, peakQps: 130, indexGb: 400, vectorGb: 0 }, PRICES_FIXTURE);
+    assert.match(plan.rejected.find((r) => r.tier === "standard")!.reason, /48 search units.*36/);
+    assert.ok(plan.replicas * plan.partitions <= 36);
   });
   test("tiers without a supplied price are skipped", () => {
     const plan = planCapacity(northbank, { currency: "USD", perSearchUnitHour: { standard: 0.336 } });

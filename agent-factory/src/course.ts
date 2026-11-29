@@ -19,6 +19,11 @@ function warn(rule: string, file: string, message: string): Finding {
   return { rule, severity: 'warning', file, message };
 }
 
+/** A structural error: the review fails, not just reports. Used where acceptance also fails hard. */
+function error(rule: string, file: string, message: string): Finding {
+  return { rule, severity: 'error', file, message };
+}
+
 function json(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
@@ -95,15 +100,29 @@ export function reviewCourse(root: string): Finding[] {
     for (const path of hiddenEntries(base))
       findings.push(warn('course-step-layout', `${rel}/${path}`, `Unexpected hidden ${path} in a step; dot files and folders do not belong in a step.`));
     let entry = 'index.ts';
+    let recap = false;
     try {
-      const lab = json(join(base, 'lab.json')) as { entry?: string; testScript?: string; testArgs?: unknown };
+      const lab = json(join(base, 'lab.json')) as { entry?: string; testScript?: string; testArgs?: unknown; isRecap?: unknown };
       entry = lab.entry ?? entry;
-      if (lab.testScript !== 'test' || JSON.stringify(lab.testArgs) !== '["--run"]')
+      recap = lab.isRecap === true;
+      if (recap) {
+        if (lab.testScript !== undefined || lab.testArgs !== undefined)
+          findings.push(error('course-recap', `${rel}/lab.json`, 'A recap step ("isRecap": true) has no tests: remove testScript and testArgs.'));
+      } else if (lab.testScript !== 'test' || JSON.stringify(lab.testArgs) !== '["--run"]')
         findings.push(warn('course-test-runner', `${rel}/lab.json`, 'lab.json must run the Vitest package script: "testScript": "test", "testArgs": ["--run"].'));
     } catch {
       findings.push(warn('course-config', `${rel}/lab.json`, 'lab.json is missing or not valid JSON.'));
     }
     const readme = existsSync(join(base, 'README.md')) ? readFileSync(join(base, 'README.md'), 'utf8') : '';
+    if (recap) {
+      findings.push(...reviewRecap(readme, `${rel}/README.md`));
+      const [problem, solution] = VARIANTS.map(v => files(join(base, v)));
+      if (problem.join() !== entry || solution.join() !== entry)
+        findings.push(error('course-recap', rel, `A recap step's problem/ and solution/ contain only ${entry}.`));
+      else if (readFileSync(join(base, 'problem', entry), 'utf8') !== readFileSync(join(base, 'solution', entry), 'utf8'))
+        findings.push(error('course-recap', `${rel}/problem/${entry}`, `${entry} must be the same in problem/ and solution/: a recap has nothing to solve.`));
+      continue;
+    }
     if (foundation.has(id)) findings.push(...reviewTemplate(readme, `${rel}/README.md`));
     else if (!/^# /.test(readme) || !/^## Interview question$/m.test(readme))
       findings.push(warn('course-lesson', `${rel}/README.md`, 'Lesson README needs a title and an "## Interview question" section.'));
@@ -131,6 +150,56 @@ export function reviewCourse(root: string): Finding[] {
       findings.push(warn('course-solution', `${rel}/solution/${entry}`, 'Reference solution still contains a stub or TODO.'));
     if (starter !== '' && starter === reference)
       findings.push(warn('course-starter', `${rel}/problem/${entry}`, 'Starter is identical to the solution.'));
+  }
+  findings.push(...reviewRecapFurtherReading(exercises, json(join(course, 'course.json')) as CourseConfig));
+  return findings;
+}
+
+const isRecapStep = (exercises: string, id: string) => {
+  try {
+    return (json(join(exercises, id, 'lab.json')) as { isRecap?: unknown }).isRecap === true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * In a module that has a recap step, the recap is its last step, and it holds the module's Further reading: the other
+ * steps have none.
+ */
+function reviewRecapFurtherReading(exercises: string, config: CourseConfig): Finding[] {
+  const findings: Finding[] = [];
+  for (const m of config.modules ?? []) {
+    const steps = (m.exercises ?? []).flatMap(e => e.steps ?? []).filter(id => existsSync(join(exercises, id, 'README.md')));
+    const recaps = steps.filter(id => isRecapStep(exercises, id));
+    if (recaps.length === 0) continue;
+    if (recaps.length > 1 || recaps[0] !== steps.at(-1))
+      findings.push(error('course-recap', 'course/course.json', `${m.id ?? 'A module'} has one recap step, and it is the module's last step.`));
+    for (const id of steps.filter(s => !recaps.includes(s)))
+      if (/^## Further reading\s*$/m.test(readFileSync(join(exercises, id, 'README.md'), 'utf8')))
+        findings.push(error('course-recap', `course/exercises/${id}/README.md`, "Further reading moves into the module's recap step."));
+  }
+  return findings;
+}
+
+/** A recap lesson: the fixed title, one section per step, optional 2–3 check questions, Further reading, no hands-on. */
+export function reviewRecap(readme: string, file: string): Finding[] {
+  const findings: Finding[] = [];
+  if (!/^# Recap: what we learned\s*$/m.test(readme.split('\n')[0] ?? '')) findings.push(error('course-recap', file, 'A recap lesson is titled "# Recap: what we learned".'));
+  if (!/^## What each step solved\s*$/m.test(readme)) findings.push(error('course-recap', file, 'A recap needs "## What each step solved", with the problem, our approach and the production answer per step.'));
+  for (const label of ['The problem.', 'Our approach.', 'In production?'])
+    if (!readme.includes(`**${label}**`)) findings.push(error('course-recap', file, `Each step in a recap states **${label}**`));
+  if (!/^## Further reading\s*$/m.test(readme)) findings.push(error('course-recap', file, "A recap ends with the module's Further reading."));
+  if (/^## Hands-on\s*$/m.test(readme)) findings.push(error('course-recap', file, 'A recap has no hands-on.'));
+  const start = readme.search(/^## Check questions\s*$/m);
+  if (start !== -1) {
+    const rest = readme.slice(start).replace(/^## Check questions\s*$/m, '');
+    const next = rest.search(/^## /m);
+    const section = next === -1 ? rest : rest.slice(0, next);
+    const blocks = [...section.matchAll(/^```question[ \t]*\n([\s\S]*?)^```[ \t]*$/gm)].map(m => m[1]);
+    const valid = blocks.filter(b => questionProblems(b).length === 0).length;
+    if (blocks.length < 2 || blocks.length > 3 || valid !== blocks.length)
+      findings.push(warn('course-check-questions', file, `A recap's "## Check questions" has 2–3 valid \`question\` blocks; found ${valid} valid of ${blocks.length}.`));
   }
   return findings;
 }

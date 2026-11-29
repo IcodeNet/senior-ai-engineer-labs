@@ -1,4 +1,4 @@
-export type Finding = { rule: string; severity: 'warning'; file: string; message: string };
+export type Finding = { rule: string; severity: 'warning' | 'error'; file: string; message: string };
 export function reviewPaths(paths: string[]): Finding[] {
  const findings: Finding[] = [];
  if (paths.some(p => p.startsWith('infra/') && /\.(bicep|tf|ya?ml)$/.test(p))) findings.push({rule:'cloud-cleanup-review',severity:'warning',file:'infra/',message:'Verify scoped cleanup is documented for infrastructure changes.'});

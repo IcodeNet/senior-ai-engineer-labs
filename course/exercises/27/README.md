@@ -96,11 +96,3 @@ With Azure set up, the live test updates the index, loads the chunks, embeds the
 ## Recap and next
 
 You can configure vector fields, algorithms and profiles, reason about HNSW's parameters, measure approximate recall against an exact baseline, and load real embeddings safely. **Next:** step 4.4 (Integrated vectorization) lets the service do the chunking and embedding itself: integrated vectorization with a skillset, index projections and a query-time vectorizer.
-
-## Further reading
-
-- [Create a vector index (algorithms, profiles, HNSW parameters)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-create-index)
-- [Vector indexes and field attributes](https://learn.microsoft.com/en-us/azure/search/vector-store)
-- [Vector index size and limits](https://learn.microsoft.com/en-us/azure/search/vector-search-index-size)
-- [Relevance in vector search (HNSW, exhaustive KNN)](https://learn.microsoft.com/en-us/azure/search/vector-search-ranking)
-- [Create a vector query (exhaustive, filters)](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-query)

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OPEN_GATE, anchorsOf, checkAll, checkHttp, checkLearn, createGate, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -201,3 +201,62 @@ test("the MCP client initializes once, sends the session id, and reads SSE and J
   assert.equal(await mcp.call("microsoft_docs_fetch", { url: "v" }), "# Page");
   assert.deepEqual(sent, [["initialize", null], ["notifications/initialized", "s1"], ["tools/call", "s1"], ["tools/call", "s1"]]);
 });
+
+// A retired training module that Learn now serves as a learning path about something else (seen on Learn).
+const RETIRED = "![](/en-us/training/achievements/generic-badge.svg)\n\n# Extract insights from visual data on Azure\n\n- Learning Path\n- 8 Modules\n\n" + "Use generative AI and computer vision. ".repeat(20);
+const MODULE = "# Create a knowledge mining solution with Azure AI Search\n\n- Module\n- 9 Units\n\n" + "Unlock hidden insights. ".repeat(30);
+
+test("page titles, identifying words and Learn sections", () => {
+  assert.equal(pageTitle(RETIRED), "Extract insights from visual data on Azure");
+  assert.equal(pageTitle("no heading"), "");
+  assert.deepEqual([...titleWords("Get started with Azure AI Search indexes")], ["search", "index"]);
+  assert.equal(learnSection("https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/3-unit"), "training/modules/create-azure-cognitive-search-solution");
+  assert.equal(learnSection("https://learn.microsoft.com/azure/search/search-limits"), "azure");
+});
+
+test("a title fits when it shares an identifying word with the link text, or equals the recorded title", () => {
+  assert.ok(titleFits("Reliability in Foundry IQ (Azure AI Search)", { text: "Reliability and the SLA" }));
+  assert.ok(titleFits("Index JSON blobs and files in Foundry IQ", { text: "Index JSON blobs (parsing modes)" }));
+  assert.ok(!titleFits("Extract insights from visual data on Azure", { text: "Create an Azure AI Search solution" }));
+  // Too little to judge: one identifying word, a bare URL, or no title.
+  assert.ok(titleFits("Anything", { text: "here" }));
+  assert.ok(titleFits("Anything", { text: "https://learn.microsoft.com/x" }));
+  assert.ok(titleFits("", { text: "Create an Azure AI Search solution" }));
+  // A recorded title wins over the heuristic, both ways.
+  assert.ok(titleFits("Plan a search service", { text: "Capacity", expected: "plan a Search service" }));
+  assert.ok(!titleFits("Reliability in Foundry IQ", { text: "Reliability and the SLA", expected: "Reliability in Azure AI Search" }));
+});
+
+test("silent moves are reported as moved with the actual title, and they fail the run", async () => {
+  const url = "https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/";
+  const ok200 = async () => response(200);
+  // A retired module served as an unrelated learning path, with HTTP 200 and no redirect.
+  const retired = await checkLearn({ url, text: "Create an Azure AI Search solution" }, { mcp: fakeMcp({ [url]: RETIRED }), fetchImpl: ok200, retry: noWait });
+  assert.equal(retired.status, "moved");
+  assert.equal(retired.title, "Extract insights from visual data on Azure");
+  assert.match(retired.detail, /training module URL that shows a learning path; the page is now "Extract insights from visual data on Azure"/);
+  assert.ok(FAILING.has("moved"));
+  // The same kind of page with a title that does not fit the link text.
+  const other = await checkLearn({ url, text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait });
+  assert.equal(other.status, "moved");
+  assert.match(other.detail, /title does not match the link text "Train a custom vision model"/);
+  // A title that fits is ok; a recorded expected title is checked instead of the link text.
+  const fits = await checkLearn({ url, text: "Knowledge mining with AI Search" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait });
+  assert.equal(fits.status, "ok");
+  const recorded = await checkLearn({ url, text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait, titles: { [url]: "Create a knowledge mining solution with Azure AI Search" } });
+  assert.equal(recorded.status, "ok");
+});
+
+test("a redirect into another section is a move, not a rewrite; within the section it stays a redirect", async () => {
+  const url = "https://learn.microsoft.com/en-us/training/modules/intro-to-azure-search/";
+  const mcp = fakeMcp({ [url]: MODULE });
+  const toDocs = await checkLearn({ url, text: "Knowledge mining" }, { mcp, fetchImpl: async () => response(301, { headers: { location: "/en-us/azure/search/" } }), retry: noWait });
+  assert.deepEqual([toDocs.status, toDocs.canonical], ["moved", "https://learn.microsoft.com/en-us/azure/search/"]);
+  assert.match(toDocs.detail, /another section \(training\/modules\/intro-to-azure-search → azure\)/);
+  const toModule = await checkLearn({ url, text: "Knowledge mining" }, { mcp, fetchImpl: async () => response(301, { headers: { location: "/en-us/training/modules/other-module/" } }), retry: noWait });
+  assert.equal(toModule.status, "moved");
+  const docs = "https://learn.microsoft.com/en-us/azure/search/old";
+  const within = await checkLearn({ url: docs, text: "Service limits" }, { mcp: fakeMcp({ [docs]: PAGE }), fetchImpl: async () => response(301, { headers: { location: "/en-us/azure/search/new" } }), retry: noWait });
+  assert.equal(within.status, "redirect");
+});
+

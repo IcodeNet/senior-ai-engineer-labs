@@ -31,11 +31,13 @@ jobs:
         run: node --test scripts/check-links.test.mjs
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
-          printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' > "$RUNNER_TEMP/canary.md"
+          printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' '- [Create an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/)' > "$RUNNER_TEMP/canary.md"
           status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
           cat canary.txt
           if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
           grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
+          # A retired training module that Learn serves, with HTTP 200, as an unrelated page.
+          grep -q "^- moved: .*create-azure-cognitive-search-solution" canary.txt
       - name: Links in changed files
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -50,7 +52,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if git diff --quiet "origin/$BASE_REF...HEAD" -- scripts/check-links.mjs scripts/link-allowlist.json .github/workflows/links.yml; then
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- scripts/check-links.mjs scripts/link-allowlist.json scripts/link-titles.json .github/workflows/links.yml; then
             echo "The checker is unchanged; the nightly sweep covers every link."; exit 0
           fi
           node scripts/check-links.mjs --report links-full.json
@@ -77,11 +79,13 @@ jobs:
           node-version: '22'
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
-          printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' > "$RUNNER_TEMP/canary.md"
+          printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' '- [Create an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/)' > "$RUNNER_TEMP/canary.md"
           status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
           cat canary.txt
           if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
           grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
+          # A retired training module that Learn serves, with HTTP 200, as an unrelated page.
+          grep -q "^- moved: .*create-azure-cognitive-search-solution" canary.txt
       - name: Check every link
         id: check
         continue-on-error: true
@@ -130,12 +134,12 @@ jobs:
         run: |
           body=$(node -e '
             const r = require("./links-report.json");
-            const dead = r.results.filter((x) => ["dead", "anchor-missing"].includes(x.status) && !r.proposals.some((p) => p.from === x.url && p.to));
+            const dead = r.results.filter((x) => ["dead", "moved", "anchor-missing"].includes(x.status) && !r.proposals.some((p) => p.from === x.url && p.to));
             if (!dead.length) process.exit(0);
-            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")`).join("\n"));
+            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")${x.title && x.status === "moved" ? ` — now "${x.title}"` : ""}`).join("\n"));
           ')
           if [ -z "$body" ]; then echo "No unrepaired dead links."; exit 0; fi
-          title="Links: dead pages need a replacement"
+          title="Links: dead or moved pages need a replacement"
           existing=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
           if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
       - name: Fail when links are broken

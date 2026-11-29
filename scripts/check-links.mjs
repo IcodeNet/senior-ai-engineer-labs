@@ -146,6 +146,47 @@ export function samePage(a, b) {
   return norm(a) === norm(b);
 }
 
+// ---------------------------------------------------------------- silent moves
+
+/** The page's title: its first level-1 heading (what microsoft_docs_fetch returns as `# Title`). */
+export function pageTitle(markdown) {
+  const m = /^#\s+(.+?)\s*#*\s*$/m.exec(markdown);
+  return m ? m[1].replace(/[*_`]/g, "").trim() : "";
+}
+
+// Words that say nothing about which page a link means.
+const GENERIC = new Set("azure microsoft learn docs documentation the and for with how use using what your into from about overview introduction intro get getting started guide tutorial quickstart concepts concept article page iq foundry".split(" "));
+/** The words of a title that identify a page: lower case, three letters or more, without generic words, crudely stemmed. */
+export function titleWords(text) {
+  const words = String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  return new Set(words.filter((w) => !GENERIC.has(w)).map((w) => w.replace(/(ing|ies|es|ed|s)$/, "")).filter((w) => w.length >= 3));
+}
+
+/**
+ * Does the fetched page's title fit the link? With an `expected` title (scripts/link-titles.json) the page title must
+ * equal it, ignoring case and punctuation. Otherwise the link text and the title must share at least one identifying
+ * word; a link text with fewer than two identifying words (or a bare URL) is not judged.
+ */
+export function titleFits(title, { text = "", expected } = {}) {
+  if (!title) return true;
+  const norm = (t) => String(t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  if (expected) return norm(title) === norm(expected);
+  if (/^https?:\/\//.test(text.trim())) return true;
+  const want = titleWords(text);
+  if (want.size < 2) return true;
+  const have = titleWords(title);
+  return [...want].some((w) => have.has(w));
+}
+
+/** The section of a Learn URL: the first path segment after the locale; for training, also the kind and the module or path. */
+export function learnSection(href) {
+  const parts = new URL(href).pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, "").split("/").filter(Boolean).map((p) => p.toLowerCase());
+  return parts[0] === "training" ? parts.slice(0, 3).join("/") : parts[0] ?? "";
+}
+
+/** Training pages say what they are: "- Module" or "- Learning Path" under the title. */
+const trainingKind = (markdown) => (/^-\s+Learning Path\s*$/m.test(markdown) ? "paths" : /^-\s+Module\s*$/m.test(markdown) ? "modules" : null);
+
 /** The anchor ids GitHub-style markdown and Learn give headings: lower-case, punctuation dropped, spaces to dashes. */
 export function slug(text) {
   return text
@@ -215,8 +256,12 @@ export function learnMcp({ endpoint = MCP_ENDPOINT, fetchImpl = fetch } = {}) {
  * One Learn link: exists (microsoft_docs_fetch), not moved (HEAD without following redirects, locale changes ignored),
  * and its #anchor is a heading of the page. A 429 or 5xx HEAD is retried (honouring Retry-After); a HEAD that still
  * fails, or answers with anything but 2xx or 3xx, leaves the move unchecked: the link is `unverified`, never `ok`.
+ *
+ * Silent moves are `moved`, with the page's actual title: a retired page that Learn serves as another page (its title
+ * does not fit the link text or the title recorded in `titles`), a training URL that now shows another kind of page
+ * (a module URL showing a learning path), and a redirect into another section (training to docs, another module).
  */
-export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRetry, headGate = OPEN_GATE, retryHead = retry } = {}) {
+export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRetry, headGate = OPEN_GATE, retryHead = retry, titles = {} } = {}) {
   const url = new URL(link.url);
   const anchor = decodeURIComponent(url.hash.slice(1)).toLowerCase();
   url.hash = "";
@@ -242,6 +287,15 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
     const target = new URL(location, url).toString();
     if (!samePage(target, url.toString())) canonical = target.replace(/\?.*$/, "") + (anchor ? "#" + anchor : "");
   }
+  const title = pageTitle(page);
+  const moved = (why, target = null) => ({ ...link, status: "moved", canonical: target, title, detail: why + (title ? '; the page is now "' + title + '"' : "") });
+  const bare = url.toString();
+  if (canonical && learnSection(canonical) !== learnSection(bare)) return moved("redirects into another section (" + learnSection(bare) + " → " + learnSection(canonical) + ")", canonical);
+  const kind = learnSection(bare).startsWith("training/") ? learnSection(bare).split("/")[1] : null;
+  const shows = trainingKind(page);
+  if (kind && shows && kind !== shows) return moved("a training " + kind.replace(/s$/, "") + " URL that shows a " + (shows === "paths" ? "learning path" : "module"));
+  const expected = titles[bare] ?? titles[bare.replace(/\/$/, "")] ?? titles[bare + "/"];
+  if (!titleFits(title, { text: link.text, expected })) return moved(expected ? 'the title is not the recorded "' + expected + '"' : 'the title does not match the link text "' + link.text + '"');
   if (anchor && !anchorsOf(page).has(anchor)) return { ...link, status: "anchor-missing", canonical, detail: "#" + anchor + " is not a heading of the page" };
   if (unverified) return { ...link, status: "unverified", canonical: null, detail: unverified + "; the page exists, a move is not checked" };
   return { ...link, status: canonical ? "redirect" : "ok", canonical };
@@ -291,7 +345,7 @@ export async function proposeReplacement(link, { mcp, retry = withRetry }) {
 }
 
 /** Check links with a small concurrency limit; identical URLs are checked once. */
-export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retry = withRetry, retryHead = headRetry, headGate = createGate(), concurrency = 4 } = {}) {
+export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retry = withRetry, retryHead = headRetry, headGate = createGate(), concurrency = 4, titles = {} } = {}) {
   const byUrl = new Map();
   for (const l of links) if (!byUrl.has(l.url)) byUrl.set(l.url, l);
   const results = new Map();
@@ -300,7 +354,7 @@ export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retr
     for (let link; (link = queue.shift()); ) {
       const host = new URL(link.url).host;
       if (allow.some((h) => host === h || host.endsWith("." + h))) results.set(link.url, { ...link, status: "skipped", detail: "allowlisted host" });
-      else if (host === LEARN_HOST) results.set(link.url, await checkLearn(link, { mcp, fetchImpl, retry, retryHead, headGate }).catch((e) => ({ ...link, status: "error", detail: e.message })));
+      else if (host === LEARN_HOST) results.set(link.url, await checkLearn(link, { mcp, fetchImpl, retry, retryHead, headGate, titles }).catch((e) => ({ ...link, status: "error", detail: e.message })));
       else results.set(link.url, await checkHttp(link, { fetchImpl, retry }));
     }
   };
@@ -308,7 +362,7 @@ export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retr
   return links.map((l) => ({ ...results.get(l.url), file: l.file, line: l.line, heading: l.heading, text: l.text }));
 }
 
-export const FAILING = new Set(["dead", "anchor-missing", "error"]);
+export const FAILING = new Set(["dead", "moved", "anchor-missing", "error"]);
 
 /** Rewrite one URL to another in a file, only inside markdown link targets. Returns the number of replacements. */
 export function rewriteLink(path, from, to) {
@@ -341,16 +395,20 @@ async function main(argv) {
     : courseFiles();
   const allowFile = join(ROOT, "scripts", "link-allowlist.json");
   const allow = existsSync(allowFile) ? JSON.parse(readFileSync(allowFile, "utf8")).hosts ?? [] : [];
+  // Expected page titles, for links whose text says something else on purpose: {"<url>": "<page title>"}.
+  const titlesFile = join(ROOT, "scripts", "link-titles.json");
+  const titles = existsSync(titlesFile) ? JSON.parse(readFileSync(titlesFile, "utf8")).titles ?? {} : {};
   const links = files.flatMap((f) => extractLinks(readFileSync(f, "utf8"), f));
   const mcp = learnMcp();
-  const results = await checkAll(links, { allow, mcp });
+  const results = await checkAll(links, { allow, mcp, titles });
   const report = { checkedAt: new Date().toISOString(), files: files.map((f) => relative(ROOT, f)), results: results.map((r) => ({ ...r, file: relative(ROOT, r.file) })), fixes: [], proposals: [] };
   if (argv.includes("--fix")) {
     for (const r of results.filter((r) => r.status === "redirect" && r.canonical)) {
       const n = rewriteLink(r.file, r.url, r.canonical);
       if (n) report.fixes.push({ file: relative(ROOT, r.file), from: r.url, to: r.canonical });
     }
-    for (const r of results.filter((r) => r.status === "dead" && new URL(r.url).host === LEARN_HOST)) {
+    // A dead or silently moved Learn page: propose a replacement from search, never the page it moved to.
+    for (const r of results.filter((r) => ["dead", "moved"].includes(r.status) && new URL(r.url).host === LEARN_HOST)) {
       const best = await proposeReplacement(r, { mcp }).catch(() => null);
       if (best) {
         rewriteLink(r.file, r.url, best.url);

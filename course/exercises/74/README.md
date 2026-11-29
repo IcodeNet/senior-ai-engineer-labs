@@ -1,7 +1,16 @@
 # 74 · Planning vs reactive agents: an explicit state machine
 
-## Why it matters
-Step 72 was **reactive**: the model picks one action at a time after each observation. That adapts well but is hard to predict, review or bound — you only learn what it will do by watching it.
+*Advanced A1 · Agent engineering and MCP · step 4 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
+Step 72 is **reactive**: the model picks one action at a time after each observation. That adapts well but is hard to predict, review or bound — you only learn what it will do by watching it.
+
+Why a senior engineer cares: a plan is data you can validate, review and approve before any side effect, which suits governed finance workflows. Step 57's "workflow" recommendation is the extreme case, where code owns the plan completely.
+
+## Theory
 
 A **plan-and-execute** agent asks the model for the whole plan up front, as data:
 
@@ -23,12 +32,38 @@ Whichever style you choose, make the control flow an **explicit state machine** 
 | Model calls | one per step | one per plan (+ replans) |
 | Typical failure | loops, drift | stale or invalid plans |
 
-## Interview question
-> When would you choose plan-and-execute over a reactive tool loop for a finance workflow, and what would you still do reactively? How do you make either one resumable after a crash?
+**In production.** Persist the event log to resume after a crash, and compare this hand-rolled machine with a durable workflow engine (Azure Durable Functions, Temporal) or a graph framework (LangGraph).
 
-Think about: approvals on the whole plan, deterministic execution, partial failure, idempotent steps (step 73), persisting the event log, and hybrid designs (plan, then a reactive sub-agent per step).
+## Check questions
 
-## Your task
+```question
+prompt: "When would you choose plan-and-execute over a reactive loop for a finance workflow, and how do you make either one resumable after a crash?"
+answer: "When the plan must be approved before anything acts and execution should be deterministic. Keep reactive sub-steps where observations change the next action. Make steps idempotent (step 73) and persist the event log, so a run replays to its last state."
+explanation: >-
+  A hybrid is common: plan, approve, then a reactive sub-agent per step with its own budget.
+```
+
+```question
+prompt: "After notify_manager fails, the replanned plan contains submit_expense again with the same resolved arguments. What should happen?"
+options:
+  - "Run it again; the new plan is authoritative"
+  - "Reuse the recorded result, because the step has the same id, tool and resolved inputs"
+  - "Fail the run"
+  - "Ask the model"
+answer: "Reuse the recorded result, because the step has the same id, tool and resolved inputs"
+explanation: >-
+  Compare resolved arguments, not raw $from references: if an upstream step re-ran with new results, the step is a new action and runs again.
+```
+
+```question
+prompt: "Why make transition a pure reducer that throws on illegal moves?"
+answer: "Every state change goes through one function. Illegal moves fail loudly instead of corrupting state, and any run can be replayed from its event log. The states map directly to UI, traces and durable workflow engines."
+explanation: >-
+  Agents are distributed systems with a model in the loop; give them the same discipline.
+```
+
+## Hands-on
+
 Implement in `index.ts` (types, `initialState`, `reference` and `resolveArgs` are provided). This is the longest step in the lab: `transition` is the core; treat `runPlan` as the stretch goal if you are short of time.
 
 - `executionOrder(plan)` → step IDs in dependency order; when several are ready, take the one earliest in the plan; `null` if a cycle prevents completion.
@@ -46,5 +81,6 @@ Implement in `index.ts` (types, `initialState`, `reference` and `resolveArgs` ar
   - anything else → throw `invalid transition: <event type> while <status>`.
 - `runPlan(goal, { planner, execute, toolNames, maxReplans = 1, maxSteps = 6 })` → `{ state, events }`: in `planning`, call `planner(goal, state.feedback)` and emit `plan` or `plan-rejected` from `validatePlan`; in `executing`, run steps in `executionOrder`, skipping steps that already have a result, replacing `$from` argument values with earlier results, emitting `step-succeeded` or `step-failed` (the error message) and stopping the pass as soon as the state leaves `executing`. Arguments are resolved with the provided `resolveArgs(step, results)`, and `completed` stores the **resolved** arguments, so a step is reused only when it would run with identical inputs — if an upstream step re-ran, its dependants' inputs change and they run again. If a pass over the plan emits no event, throw `runPlan made no progress` (a bug would otherwise spin forever). Return when `done` or `failed`; every event goes through `transition` and into `events`.
 
-## Going further
-Persist the event log to resume after a crash, and compare this hand-rolled machine with a durable workflow engine (Azure Durable Functions, Temporal) or a graph framework (LangGraph).
+## Recap and next
+
+You can contrast reactive and plan-and-execute agents, validate a plan before acting, replan without repeating side effects, and drive a run through an explicit, replayable state machine. **Next:** step 75 puts a human approval gate in front of high-impact tools.

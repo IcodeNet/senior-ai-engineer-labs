@@ -1,7 +1,16 @@
 # 71 · Tool schemas and argument validation
 
-## Why it matters
+*Advanced A1 · Agent engineering and MCP · step 1 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 Advanced A1 builds an **expenses assistant** for a fictional firm: it looks up policy, converts currencies and submits or refunds claims. Every capability is a **tool** the model can ask to call. A tool definition has three parts — a name, a description and a JSON Schema for its input — and all three are **prompt**: the model chooses tools and fills arguments from them. Vague descriptions and loose schemas produce wrong calls.
+
+Why a senior engineer cares: the same rule runs through the Search foundation. Module 6 accepts only structured caller clauses and builds the governance filter on the server (step 36), and Module 10's MCP server rejects a `filter` argument with a strict schema (step 58). Here you build that validator yourself.
+
+## Theory
 
 Function calling does not make a model's output trustworthy. It returns a name and a JSON *string*; the name can be invented, the JSON can be broken and the values can be out of range, even with "strict" structured-output modes (which constrain shape, not business rules). So:
 
@@ -11,12 +20,38 @@ Function calling does not make a model's output trustworthy. It returns a name a
 
 Validation is a guard, not authorisation: who may submit or refund is decided by your backend (steps 75 and 78), never by the schema or the model.
 
-## Interview question
-> Your agent occasionally calls `submit_expense` with an amount in pence instead of pounds, and once with a category that does not exist. What do you change in the tool design, the validation and the feedback loop?
+**In production.** In production use a full validator (Ajv, or Zod with JSON Schema export) rather than a subset, and compare your schemas with the provider's strict-mode rules. Count invalid calls per tool: a rising rate after a model upgrade is a regression signal.
 
-Think about: units in names and descriptions (`amount_gbp`), enums instead of free text, ranges, examples in descriptions, returning validation errors to the model, and logging invalid calls as an evaluation signal.
+## Check questions
 
-## Your task
+```question
+prompt: "Your agent sometimes calls submit_expense with an amount in pence instead of pounds, and once with a category that doesn't exist. What do you change?"
+answer: "Put the unit in the name and description (amount_gbp), use an enum for category, add ranges and an example, validate in code before running, return validation errors the model can act on, and log invalid calls per tool as an evaluation signal."
+explanation: >-
+  The definition is prompt and the validator is the guard. Neither is authorization; the backend still decides who may submit.
+```
+
+```question
+prompt: "Why check keys with Object.hasOwn instead of the in operator?"
+options:
+  - "in is slower"
+  - "in also sees inherited names such as constructor, so a missing required key or a smuggled extra key can slip past the checks"
+  - "Object.hasOwn also validates types"
+  - "They behave the same for parsed JSON"
+answer: "in also sees inherited names such as constructor, so a missing required key or a smuggled extra key can slip past the checks"
+explanation: >-
+  "constructor" in {} is true. Reject __proto__, constructor and prototype outright too, because they enable prototype pollution after a later Object.assign.
+```
+
+```question
+prompt: "A provider's strict structured-output mode guarantees the arguments match your JSON Schema. Can you skip your own validation?"
+answer: "No. Strict modes constrain shape, not business rules, and the tool name can still be wrong. Validate in code, every call, before anything runs."
+explanation: >-
+  Defence in depth: the model's output is untrusted input, exactly like a client request to the Northbank API.
+```
+
+## Hands-on
+
 Implement in `index.ts` (the types and `formatErrors` are provided):
 
 - `validateArgs(schema, value, path = "$")` → `ValidationError[]` for the supported JSON Schema subset. Messages:
@@ -29,5 +64,6 @@ Implement in `index.ts` (the types and `formatErrors` are provided):
   - schema errors → `invalid-arguments`, `details` from `validateArgs`, message `Invalid arguments: ` + `formatErrors(details)`.
 - `lintToolDefinition(tool)` → problems, in this order: bad name (`name must match ^[a-zA-Z0-9_-]{1,64}$`); description shorter than 20 characters after trimming (`description is too short to guide the model`); non-object input schema (`inputSchema must be an object schema`, then stop); each required key that is not a property (`required property "<key>" is not defined`); for each property in order, a reserved name (`property "<key>" uses a reserved name`) and a missing description (`property "<key>" has no description`); `additionalProperties` not `false` (`inputSchema should set additionalProperties: false`).
 
-## Going further
-In production use a full validator (Ajv, or Zod with JSON Schema export) rather than a subset, and compare your schemas with the provider's strict-mode rules. Count invalid calls per tool: a rising rate after a model upgrade is a regression signal.
+## Recap and next
+
+You can design tool definitions that guide the model, validate arguments against a schema in code (own keys only, reserved names refused, no extra properties), return errors the model can fix, and lint definitions before you ship them. **Next:** step 72 runs those tools in a bounded loop.

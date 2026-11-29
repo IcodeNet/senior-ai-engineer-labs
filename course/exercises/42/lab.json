@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "Retrieval metrics: Precision@k, Recall@k, MRR and NDCG",
+  "description": "Implement Precision@k, Recall@k, reciprocal rank and NDCG with graded relevance, check them against a hand-worked example, and score a run per question and on average.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

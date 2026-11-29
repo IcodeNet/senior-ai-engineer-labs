@@ -234,6 +234,40 @@
       ]
     },
     {
+      "id": "module-07-evaluation",
+      "title": "Module 7 · Evaluation",
+      "exercises": [
+        {
+          "id": "retrieval-metrics",
+          "title": "Retrieval metrics: Precision@k, Recall@k, MRR and NDCG",
+          "steps": [
+            "42"
+          ]
+        },
+        {
+          "id": "labelled-set",
+          "title": "Building a labelled evaluation set",
+          "steps": [
+            "43"
+          ]
+        },
+        {
+          "id": "groundedness-relevance",
+          "title": "Groundedness, relevance and citation fidelity",
+          "steps": [
+            "44"
+          ]
+        },
+        {
+          "id": "quality-gate",
+          "title": "Evaluation as a CI quality gate",
+          "steps": [
+            "45"
+          ]
+        }
+      ]
+    },
+    {
       "id": "advanced-a1-agents-mcp",
       "title": "Advanced A1 · Agent engineering and MCP (local)",
       "exercises": [

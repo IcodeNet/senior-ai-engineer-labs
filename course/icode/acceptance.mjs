@@ -39,9 +39,21 @@ const before = await authoredHashes();
 const results = [];
 for (const step of steps) {
   const config = await labConfig(root, step.id);
-  assert.equal(config.testScript, "test", `${step.id} must run its Vitest package script`);
   const readme = await readFile(join(step.base, "README.md"), "utf8");
   assert.match(readme, /^# /, `${step.id} needs a lesson README`);
+  // A module recap is marked explicitly with "isRecap": true in lab.json. It has no tests: check its shape and move on.
+  const manifest = JSON.parse(await readFile(join(step.base, "lab.json"), "utf8"));
+  if (manifest.isRecap === true) {
+    assert.equal(manifest.testScript, undefined, `${step.id} is a recap and must not declare a test script`);
+    assert.match(readme, /^# Recap: what we learned$/m, `${step.id} recap needs the "Recap: what we learned" title`);
+    assert.match(readme, /^## Further reading$/m, `${step.id} recap needs the module's Further reading`);
+    assert.doesNotMatch(readme, /^## Hands-on$/m, `${step.id} recap has no hands-on`);
+    const notes = (variant) => readFile(join(step.base, variant, manifest.entry), "utf8");
+    assert.equal(await notes("problem"), await notes("solution"), `${step.id} recap notes are the same in problem and solution`);
+    console.log(`${step.id} recap: checked (no tests)`);
+    continue;
+  }
+  assert.equal(config.testScript, "test", `${step.id} must run its Vitest package script`);
   // Foundation lessons use the step template (check questions); advanced lessons keep an interview question.
   assert.match(readme, /^## (Interview question|Check questions)$/m, `${step.id} lesson needs check questions or an interview question`);
   for (const variant of ["problem", "solution"]) {

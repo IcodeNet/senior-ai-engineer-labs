@@ -126,13 +126,4 @@ Budget alerts only notify. Stopping Icode, closing the laptop or the `expiresAt`
 
 ## Recap and next
 
-Module 3 is complete: a keyless Basic service from Bicep, the Northbank index deployed with a safe change plan, documents pushed in correct batches and pulled from Blob with `jsonArray`, enriched with language and key phrases, the knowledge store understood, and governed queries checked hit by hit. Then shutdown and a verified zero. **Next:** Module 4, step 4.1 (Why chunk: three chunkers compared), starts on chunking: why the unit of retrieval decides answer quality.
-
-## Further reading
-
-- [Search Documents (REST): request parameters](https://learn.microsoft.com/en-us/rest/api/searchservice/documents/search-post)
-- [Full-text query: create a query](https://learn.microsoft.com/en-us/azure/search/search-query-create)
-- [Filters in keyword search](https://learn.microsoft.com/en-us/azure/search/search-filters)
-- [Add faceted navigation](https://learn.microsoft.com/en-us/azure/search/search-faceted-navigation)
-- [Hit highlighting](https://learn.microsoft.com/en-us/azure/search/search-pagination-page-layout#hit-highlighting)
-- [Plan and manage costs: delete to stop billing](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs)
+Module 3 is complete: a keyless Basic service from Bicep, the Northbank index deployed with a safe change plan, documents pushed in correct batches and pulled from Blob with `jsonArray`, enriched with language and key phrases, the knowledge store understood, and governed queries checked hit by hit. Then shutdown and a verified zero. **Next:** step 3.8 (Recap: what we learned) goes back over the module, step by step, with what changes in production and the module's Further reading in one place. Then Module 4 starts on chunking.

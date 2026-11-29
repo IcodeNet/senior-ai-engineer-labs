@@ -28,7 +28,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 0 · Welcome: what you'll build, how this course works, costs and shutdown before anything is created | 01–02 | authored |
 | 1 · Search foundations: why retrieval, analyzers and the inverted index, BM25 | 05–07 | authored |
 | 2 · Index design: field attributes, the Northbank schema, query syntax and OData filters | 10–12 | authored |
-| 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries | 17–23 | authored |
+| 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries, module recap | 17–24 | authored |
 | 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live) | 25–28 | authored |
 | 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live) | 30–33 | authored |
 | 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text | 36–39 | authored |

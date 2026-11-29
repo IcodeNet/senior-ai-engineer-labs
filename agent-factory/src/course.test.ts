@@ -204,3 +204,28 @@ it('a live-module lesson without check questions is flagged like any foundation 
   const m9 = course({ '53': step({ 'README.md': '# 53 · Streaming\n\n## Interview question\n> Why?\n' }) }, ['53'], 'module-09-react-faq');
   expect(rules(m9)).toEqual(['course-lesson-template course/exercises/53/README.md']);
 });
+
+const recapLab = { schemaVersion: 1, title: 'Recap: what we learned', runtime: 'node', entry: 'notes.md', isRecap: true };
+const recapReadme = (extra = '') =>
+  `# Recap: what we learned\n\n## What each step solved\n\n### 1.1 · A\n\n- **The problem.** p\n- **Our approach.** a\n- **In production?** yes\n\n${extra}## Further reading\n\n- [x](https://learn.microsoft.com/x)\n`;
+const recap = (overrides: Record<string, string | object | null> = {}) =>
+  step({ 'lab.json': recapLab, 'README.md': recapReadme(), 'problem/package.json': null, 'solution/package.json': null, 'problem/index.ts': null, 'solution/index.ts': null, 'problem/index.test.ts': null, 'solution/index.test.ts': null, 'problem/notes.md': '# Notes\n', 'solution/notes.md': '# Notes\n', ...overrides });
+
+it('a recap step needs no tests, no hands-on and no Vitest package, and is checked by its own template', () => {
+  expect(rules(course({ '01': step(), '02': recap() }))).toEqual([]);
+  expect(rules(course({ '02': recap({ 'README.md': recapReadme(`## Check questions\n\n${good(1)}${good(2)}\n`) }) }))).toEqual([]);
+});
+
+it('a broken recap is flagged: tests declared, missing sections, a hands-on, different notes, too few questions', () => {
+  expect(rules(course({ '02': recap({ 'lab.json': { ...recapLab, testScript: 'test' } }) }))).toEqual(['course-recap course/exercises/02/lab.json']);
+  expect(rules(course({ '02': recap({ 'README.md': '# Recap: what we learned\n\n## Hands-on\n' }) })).filter(r => r.startsWith('course-recap')).length).toBeGreaterThanOrEqual(4);
+  expect(rules(course({ '02': recap({ 'solution/notes.md': '# Mine\n' }) }))).toEqual(['course-recap course/exercises/02/problem/notes.md']);
+  expect(rules(course({ '02': recap({ 'README.md': recapReadme(`## Check questions\n\n${good(1)}\n`) }) }))).toEqual(['course-check-questions course/exercises/02/README.md']);
+});
+
+it("the recap is the module's last step and holds its Further reading", () => {
+  const withReading = step({ 'README.md': '# Lesson\n\n## Interview question\n> Why?\n\n## Further reading\n\n- x\n' });
+  expect(rules(course({ '01': withReading, '02': recap() }))).toEqual(['course-recap course/exercises/01/README.md']);
+  expect(rules(course({ '01': recap(), '02': step() }))).toEqual(['course-recap course/course.json']);
+  expect(rules(course({ '01': withReading }))).toEqual([], 'a module without a recap keeps per-step Further reading');
+});

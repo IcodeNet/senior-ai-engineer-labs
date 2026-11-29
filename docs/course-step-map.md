@@ -11,7 +11,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 01–04 | Module 0 · Welcome | 01–02 authored |
 | 05–09 | Module 1 · Search foundations | 05–07 authored |
 | 10–16 | Module 2 · Index design | 10–12 authored |
-| 17–24 | Module 3 · Provision and load (live) | 17–23 authored (24 spare) |
+| 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored (29 spare) |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored (34–35 spare) |
 | 36–41 | Module 6 · Governance and security | 36–39 authored (40–41 spare) |
@@ -39,6 +39,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 21 | Skillset: language detection and key phrases, enrichment tree, dependency order, output field mappings | enriching indexer |
 | 22 | Knowledge store: table, object and file projections, `/document/...` sources, lifecycle | none (offline model) |
 | 23 | Governed queries: parameters, facets, highlights, hit-level governance check; shutdown and verify | governed queries |
+| 24 | Recap: what each step solved, how, and what changes in production; the module's Further reading (no hands-on) | none |
 | 25 | Chunking: fixed, sentence-aware and structure-aware chunkers, size and overlap, comparison | none |
 | 26 | Embeddings: dot product, cosine, normalisation, Euclidean; model and dimensions must match | none |
 | 27 | Vector fields, HNSW parameters, profiles, exhaustive KNN and recall@k; embed and load real vectors | embed, merge vectors, vector query |

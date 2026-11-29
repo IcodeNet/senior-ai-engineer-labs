@@ -163,7 +163,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 
 **Prerequisites:** the foundation modules; it references grounded prompts, orchestration and evaluation gates, which Modules 7–8 cover (planned). **Setup:** none beyond `npm run setup`. **Cost:** £0 — no cloud resources, API keys or network calls; models, embeddings, clocks, IDs and randomness are injected fakes, so results are deterministic. Nothing is provisioned, so there is nothing to clean up.
 
-**Run and check:** open steps A2.1–A2.8 with `npm start`, or run `npm test`; each solution prints its Vitest summary (60 tests across the 8 steps) and each starter fails on `Not implemented`.
+**Run and check:** open steps A2.1–A2.8 with `npm start`, or run `npm test`; each solution prints its Vitest summary (76 tests across the 8 steps) and each starter fails on `Not implemented`.
 
 **Limitations:** the components are in-memory, single-process teaching implementations. Regex PII detection misses names and addresses, and placeholders can collide with user text that already looks like one; the injection scanner is a bypassable heuristic (the red-team suite shows a case it misses); rate limits and caches would need a shared store across instances; the tracer is a stand-in for OpenTelemetry. No results from real models or traffic are claimed.
 

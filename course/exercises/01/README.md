@@ -32,7 +32,7 @@ The tests are practice feedback, not grading. You can read them, and you should:
 
 **Tracks.** Concepts, theory and check questions are shared. The hands-on code is per track. TypeScript with Vitest is available now; .NET and FastAPI tracks are planned and will use their own languages and test runners.
 
-**Check questions.** Every foundation step has 3–5 interview-style questions (the advanced modules have one interview question each). Each one is interactive in the workshop: you answer first, then see the answer and an explanation of *why*.
+**Check questions.** Every step has 3–5 interview-style questions. Each one is interactive in the workshop: you answer first, then see the answer and an explanation of *why*.
 
 **Failure modes this course is designed against:** treating "the model said so" as evidence; filtering in the prompt instead of the server; believing a green schema check means a true answer; and leaving a billable service running over a weekend.
 

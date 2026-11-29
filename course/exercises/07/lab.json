@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "BM25 ranking, by hand and in code",
+  "title": "BM25 ranking",
   "description": "Implement BM25 over your inverted index and check it against a hand-worked example.",
   "runtime": "node",
   "entry": "index.ts",

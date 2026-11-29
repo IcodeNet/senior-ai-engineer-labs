@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Enrich with a skillset: language and key phrases",
+  "title": "Enrich with a skillset",
   "description": "Define built-in skills, resolve the enrichment tree and execution order, map enrichments to index fields, and run an enriching indexer.",
   "runtime": "node",
   "entry": "index.ts",

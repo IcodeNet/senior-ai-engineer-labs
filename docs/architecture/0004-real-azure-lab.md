@@ -7,7 +7,7 @@
 The local modules teach retrieval and evaluation with deterministic fakes. A senior AI engineer also needs to work with the real services: index schemas, embeddings, query modes, semantic ranking, keyless authentication and cost control. Real resources cost money; AGENTS.md requires a cost estimate, explicit approval, scoped cleanup and post-cleanup verification.
 
 ## Decision
-- Lab 03 (course steps 17–21) runs against Azure AI Search **Basic** (the lowest tier with semantic ranker) and Azure OpenAI (embedding + chat deployments).
+- The live Azure steps of Module 3 (course steps 17–21) run against Azure AI Search **Basic** (the lowest tier with semantic ranker) and Azure OpenAI (embedding + chat deployments).
 - Infrastructure is one Bicep template (`course/azure/main.bicep`) deployed into a single course-only resource group, tagged `course`, `owner`, `createdAt` and `expiresAt`.
 - Lifecycle commands (`npm run azure:plan|up|status|down|verify`) wrap the Azure CLI. `plan` checks model availability and retirement in the chosen region and reads live list prices from the Azure Retail Prices API. `up` requires typing `create`; `down` requires typing the resource-group name, refuses untagged groups, deletes the whole group and purges the soft-deleted Azure OpenAI account; `verify` confirms nothing tagged for the course remains.
 - Keys are disabled on both services; the learner gets data-plane role assignments and calls use Microsoft Entra ID tokens from `az`.

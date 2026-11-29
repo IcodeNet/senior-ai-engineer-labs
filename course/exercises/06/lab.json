@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Tokenizers, analyzers and the inverted index",
+  "title": "Analyzers and the inverted index",
   "description": "Build the analyzer and inverted index that full-text search in Azure AI Search is built on.",
   "runtime": "node",
   "entry": "index.ts",

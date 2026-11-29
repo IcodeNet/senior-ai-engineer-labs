@@ -1,4 +1,4 @@
-# The Northbank Support schema
+# The Northbank schema
 
 ## Concept
 

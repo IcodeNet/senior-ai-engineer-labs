@@ -157,7 +157,7 @@ explanation: >-
 ```
 
 ```question
-prompt: (Module 10, planned) What distinguishes a RAG Q&A system from an agent?
+prompt: (Module 10) What distinguishes a RAG Q&A system from an agent?
 answer: RAG retrieves and answers. An agent also chooses and calls tools that can take actions, so it needs authorization per tool, user confirmation for side effects, and an audit record of every call.
 explanation: >-
   Search becomes one tool among several, and authority stays with the server, not with the model.

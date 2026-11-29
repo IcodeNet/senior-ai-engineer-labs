@@ -302,6 +302,33 @@
       ]
     },
     {
+      "id": "module-10-agent",
+      "title": "Module 10 · Agent",
+      "exercises": [
+        {
+          "id": "rag-or-agent",
+          "title": "RAG or agent",
+          "steps": [
+            "57"
+          ]
+        },
+        {
+          "id": "search-mcp-tool",
+          "title": "Azure AI Search as an MCP tool",
+          "steps": [
+            "58"
+          ]
+        },
+        {
+          "id": "foundry-iq-knowledge-bases",
+          "title": "Foundry IQ knowledge bases and agentic retrieval",
+          "steps": [
+            "59"
+          ]
+        }
+      ]
+    },
+    {
       "id": "module-11-operate-and-finish",
       "title": "Module 11 · Operate and finish",
       "exercises": [

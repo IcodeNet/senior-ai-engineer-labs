@@ -85,9 +85,3 @@ Implement in `index.ts` (offline). Every chunk keeps `start` and `end` offsets i
 ## Recap and next
 
 You can chunk by size, by sentence and by structure, and you can measure what each costs and keeps. **Next:** step 4.2 (Embeddings and similarity) turns chunks into embeddings and compares them with cosine similarity and dot product.
-
-## Further reading
-
-- [Chunk large documents for RAG and vector search](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-chunk-documents)
-- [Text Split skill (pages, overlap, units)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-textsplit)
-- [Azure OpenAI Embedding skill (input limits)](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)

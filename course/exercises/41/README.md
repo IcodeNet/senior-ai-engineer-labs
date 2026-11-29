@@ -28,7 +28,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 
 - **The problem.** Retrieved text can contain instructions, and harmful content can arrive in a prompt or a completion.
 - **Our approach.** Neutralise cheap tricks, wrap evidence in nonce-named labelled delimiters, keep tool authority on the server, and configure the deployment's content filters (severity thresholds, Prompt Shields, a blocklist), turning filter results into safe abstentions.
-- **In production?** Yes. Structure and server-side tool authority are the controls that hold; heuristics and classifiers are a backstop that feeds monitoring. Run content filters at Medium or stricter, with Prompt Shields blocking, and treat filtered or unfiltered results as normal outcomes with a reason, never as a 500. Add red-team tests to the CI gate and review flagged content.
+- **In production?** Yes. Structure and server-side tool authority are the controls that hold; heuristics and classifiers are a backstop that feeds monitoring. Run content filters at Medium or stricter, with Prompt Shields blocking, and treat filtered results and filters that didn't run as normal outcomes with a reason, never as a 500. Add red-team tests to the CI gate and review flagged content.
 
 ## Check questions
 
@@ -73,5 +73,6 @@ explanation: >-
 - [Content filtering: categories, severities, and how filtered prompts and completions are returned](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/content-filter)
 - [Configure content filters (and attach them to a deployment)](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters)
 - [Use blocklists](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/use-blocklists)
+- [Bicep reference: accounts/raiPolicies](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/accounts/raipolicies)
 
 **Next:** Module 7 measures retrieval and answer quality: Precision@k, Recall@k, NDCG, groundedness and a CI quality gate.

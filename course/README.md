@@ -117,7 +117,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 **Objective:** answer Northbank questions only from governed evidence, with citations, and say "I don't know" when the evidence is missing or the model's reply fails a check.
 
 - **Prerequisites:** Modules 5–7. The live test needs `.azure/env.json`, the Northbank index (step 3.2, Create the Northbank index on Azure) and its semantic configuration (step 5.3, Semantic ranker: reranking, captions and answers).
-- **Run and test:** open steps 8.1–8.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 8.3's schema starts as a TODO); every solution passes (8–10 tests per step). Step 8.4 (The grounded answer API) has a **live test** that runs only when `.azure/env.json` exists.
+- **Run and test:** open steps 8.1–8.4, or `npm test`. Expected: every starter fails on `Not implemented: <function>` (step 8.3's schema starts as a TODO); every solution passes (8–23 tests per step). Step 8.4 (The grounded answer API) has a **live test** that runs only when `.azure/env.json` exists.
 - **Cost:** offline, £0, with a fake model and a fake search. The live test sends a few semantic queries (free semantic plan) and up to two `gpt-5-mini` chat completions (per token); the search service bills by the hour while it exists, so shut down and verify afterwards (step 3.7, Query the live index, then shut down).
 - **Limitations:** the number and citation checks are deterministic and partial (they do not judge meaning); the live adapter does not apply per-user trimming, streaming, retries or rate limits, which steps 6.2 and A2.4–A2.7 cover as patterns.
 

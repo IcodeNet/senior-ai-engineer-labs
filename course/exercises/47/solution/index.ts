@@ -92,3 +92,102 @@ export function failedStage(input: { relevant: string[]; inPrompt: string[]; cit
   if (!input.answerCorrect || !input.cited.some((id) => relevant.has(id))) return "generation";
   return "ok";
 }
+
+/* ── Generation parameters: one table per task, checked against the model and the deployment's TPM ── */
+
+export type Task = "answer" | "rewrite" | "judge";
+export type Effort = "none" | "minimal" | "low" | "medium" | "high";
+/** Reasoning effort from least to most work. */
+export const EFFORT_ORDER: Effort[] = ["none", "minimal", "low", "medium", "high"];
+
+/** What a model accepts. Reasoning models take an effort and no temperature; their output cap also covers reasoning tokens. */
+export interface ModelProfile {
+  name: string;
+  reasoning: boolean;
+  /** The reasoning_effort values this model accepts (empty for a non-reasoning model). */
+  efforts: Effort[];
+  maxOutputTokens: number;
+  contextWindow: number;
+}
+export interface GenerationParams {
+  temperature?: number;
+  reasoningEffort?: Effort;
+  maxOutputTokens: number;
+}
+/** A deployment's rate limits: tokens per minute and requests per minute. */
+export interface Deployment {
+  model: ModelProfile;
+  tpm: number;
+  rpm: number;
+}
+
+/** The course's chat model (gpt-5-mini, 2025-08-07): a GPT-5 reasoning model. */
+export const GPT_5_MINI: ModelProfile = { name: "gpt-5-mini", reasoning: true, efforts: ["minimal", "low", "medium", "high"], maxOutputTokens: 128_000, contextWindow: 400_000 };
+
+/**
+ * The parameter choice table. Each task has a setting for reasoning models (an effort and an output cap that leaves room
+ * for reasoning tokens) and one for non-reasoning models (a temperature and a tighter cap).
+ */
+export const PARAMETER_TABLE: Record<Task, { reasoning: { reasoningEffort: Effort; maxOutputTokens: number }; standard: { temperature: number; maxOutputTokens: number }; why: string }> = {
+  answer: { reasoning: { reasoningEffort: "low", maxOutputTokens: 2000 }, standard: { temperature: 0.2, maxOutputTokens: 600 }, why: "grounded FAQ answer: short, cited, little reasoning needed" },
+  rewrite: { reasoning: { reasoningEffort: "minimal", maxOutputTokens: 300 }, standard: { temperature: 0, maxOutputTokens: 100 }, why: "query rewrite before search: deterministic and on the latency path" },
+  judge: { reasoning: { reasoningEffort: "medium", maxOutputTokens: 3000 }, standard: { temperature: 0, maxOutputTokens: 400 }, why: "evaluation judge: repeatable scores, worth more reasoning" },
+};
+
+/** The table's setting for a task on a model. An effort the model doesn't accept moves to the next supported level up. */
+export function chooseParams(task: Task, model: ModelProfile): GenerationParams {
+  const row = PARAMETER_TABLE[task];
+  if (!row) throw new Error(`unknown task: ${task}`);
+  const cap = (n: number) => Math.min(n, model.maxOutputTokens);
+  if (!model.reasoning) return { temperature: row.standard.temperature, maxOutputTokens: cap(row.standard.maxOutputTokens) };
+  const from = EFFORT_ORDER.indexOf(row.reasoning.reasoningEffort);
+  const effort = EFFORT_ORDER.slice(from).find((e) => model.efforts.includes(e));
+  if (!effort) throw new Error(`${model.name} accepts no reasoning effort at or above ${row.reasoning.reasoningEffort}`);
+  return { reasoningEffort: effort, maxOutputTokens: cap(row.reasoning.maxOutputTokens) };
+}
+
+/** Every reason a parameter set is invalid for a model. An empty list means the request is valid. */
+export function validateParams(params: GenerationParams, model: ModelProfile): string[] {
+  const errors: string[] = [];
+  if (!Number.isInteger(params.maxOutputTokens) || params.maxOutputTokens < 1) errors.push("maxOutputTokens must be a positive integer");
+  else if (params.maxOutputTokens > model.maxOutputTokens) errors.push(`maxOutputTokens exceeds ${model.name}'s output limit of ${model.maxOutputTokens}`);
+  if (model.reasoning) {
+    if (params.temperature !== undefined) errors.push(`${model.name} is a reasoning model and does not accept temperature`);
+    if (params.reasoningEffort !== undefined && !model.efforts.includes(params.reasoningEffort)) errors.push(`${model.name} does not accept reasoning effort ${params.reasoningEffort}`);
+  } else {
+    if (params.reasoningEffort !== undefined) errors.push(`${model.name} is not a reasoning model and does not accept reasoning effort`);
+    if (params.temperature !== undefined && !(params.temperature >= 0 && params.temperature <= 2)) errors.push("temperature must be between 0 and 2");
+  }
+  return errors;
+}
+
+/** The Chat Completions request fields. Reasoning models take max_completion_tokens; max_tokens is for non-reasoning models only. */
+export function chatRequestFields(params: GenerationParams, model: ModelProfile): Record<string, unknown> {
+  const errors = validateParams(params, model);
+  if (errors.length > 0) throw new Error(errors.join("; "));
+  if (model.reasoning) return { max_completion_tokens: params.maxOutputTokens, ...(params.reasoningEffort ? { reasoning_effort: params.reasoningEffort } : {}) };
+  return { max_tokens: params.maxOutputTokens, ...(params.temperature !== undefined ? { temperature: params.temperature } : {}) };
+}
+
+/**
+ * Does the planned traffic fit the deployment? Plan for the worst case: every request may use its whole prompt plus its
+ * whole output cap. That total times the requests per minute must stay within TPM, the request rate within RPM, and one
+ * request within the context window.
+ */
+export function fitsTpmBudget(plan: { promptTokens: number; maxOutputTokens: number; requestsPerMinute: number }, deployment: Deployment): { fits: boolean; worstCaseTpm: number; reasons: string[] } {
+  const { promptTokens, maxOutputTokens, requestsPerMinute } = plan;
+  for (const [name, value] of Object.entries(plan)) if (!(Number.isFinite(value) && value > 0)) throw new RangeError(`${name} must be positive`);
+  const perRequest = promptTokens + maxOutputTokens;
+  const worstCaseTpm = perRequest * requestsPerMinute;
+  const reasons: string[] = [];
+  if (worstCaseTpm > deployment.tpm) reasons.push(`worst case ${worstCaseTpm} tokens per minute exceeds the deployment's ${deployment.tpm} TPM`);
+  if (requestsPerMinute > deployment.rpm) reasons.push(`${requestsPerMinute} requests per minute exceeds the deployment's ${deployment.rpm} RPM`);
+  if (perRequest > deployment.model.contextWindow) reasons.push(`one request needs ${perRequest} tokens, more than the ${deployment.model.contextWindow}-token context window`);
+  return { fits: reasons.length === 0, worstCaseTpm, reasons };
+}
+
+/** The largest output cap that keeps the planned traffic within TPM (0 when even the prompts don't fit). */
+export function maxOutputForBudget(promptTokens: number, requestsPerMinute: number, deployment: Deployment): number {
+  if (!(promptTokens > 0 && requestsPerMinute > 0)) throw new RangeError("promptTokens and requestsPerMinute must be positive");
+  return Math.max(0, Math.min(Math.floor(deployment.tpm / requestsPerMinute) - promptTokens, deployment.model.maxOutputTokens));
+}

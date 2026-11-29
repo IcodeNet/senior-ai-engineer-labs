@@ -3,10 +3,28 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Finding } from './policy.js';
 
-/** Folder-id references: "step 17", "steps 20–21", "lesson 23", "Lab 03". Module-relative numbers ("step 3.1") pass. */
-export const FOLDER_ID_REFERENCES: { pattern: RegExp; label: string }[] = [
-  { pattern: /\b(?:steps?|lessons?)\s+\d{2}(?!\.\d|\d)/i, label: '"step NN" / "steps NN–NN" / "lesson NN"' },
-  { pattern: /\blabs?\s+0\d\b/i, label: '"Lab 0N"' },
+const ITEM = String.raw`[A-Z]?\d+(?:\.\d+)?`;
+const RANGE = String.raw`${ITEM}(?:\s*[–-]\s*${ITEM})?`;
+/** A step keyword and the list that follows it: "step 17", "steps 3.1 and 18", "lessons 17, 23 or 3.2–3.4". */
+const KEYWORD_LIST = new RegExp(String.raw`\b(?:steps?|lessons?)\s+(${RANGE}(?:\s*(?:,\s*and|,|and|or)\s*${RANGE})*)`, 'gi');
+/** A bare folder-id list: a range of two-digit ids followed by more ids, such as "for 17–21, 23, 27". */
+const BARE_ID_LIST = /\bfor\s+\d{2}\s*[–-]\s*\d{2}(?:\s*,\s*\d{2})+/i;
+
+/** The folder ids in a line: two-digit items in a list after a step keyword, and bare id lists. */
+export function folderIdsIn(line: string): string[] {
+  const found: string[] = [];
+  for (const m of line.matchAll(KEYWORD_LIST))
+    for (const item of m[1].split(/\s*(?:[–-]|,|\band\b|\bor\b)\s*/))
+      if (/^\d{2}$/.test(item.trim())) found.push(item.trim());
+  const bare = BARE_ID_LIST.exec(line);
+  if (bare) found.push(...(bare[0].match(/\d{2}/g) ?? []));
+  return found;
+}
+
+/** Folder-id references: "step 17", "steps 20–21", "steps 3.1 and 18", "lesson 23", "for 17–21, 23", "Lab 03". */
+export const FOLDER_ID_REFERENCES: { test: (line: string) => boolean; label: string }[] = [
+  { test: line => folderIdsIn(line).length > 0, label: '"step NN" / "steps NN–NN" / "lesson NN" / a bare id list' },
+  { test: line => /\blabs?\s+0\d\b/i.test(line), label: '"Lab 0N"' },
 ];
 
 /**
@@ -31,7 +49,7 @@ export function folderIdFindings(text: string, file: string, ignore = FOLDER_ID_
   const findings: Finding[] = [];
   text.split('\n').forEach((line, i) => {
     if (ignore.some(x => x.file === file && line.includes(x.text))) return;
-    const hits = FOLDER_ID_REFERENCES.filter(p => p.pattern.test(line)).map(p => p.label);
+    const hits = FOLDER_ID_REFERENCES.filter(p => p.test(line)).map(p => p.label);
     if (hits.length)
       findings.push({
         rule: 'folder-id-reference',

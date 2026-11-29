@@ -1,11 +1,20 @@
 # 92 · Failure-mode and effects analysis for an AI pipeline
 
-## Why it matters
+*Advanced A3 · Architecture and interview drills · step 6 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
 Design reviews in regulated firms ask "what can go wrong, how bad is it, and how would you know?". **FMEA** answers that systematically. For each failure mode of each pipeline stage (indexing, retrieval, generation, tools, observability) rate:
 
 - **Severity** (1–10): impact if it reaches a user or regulator;
 - **Occurrence** (1–10): how likely it is;
 - **Detection** (1–10): how likely it escapes your controls — 10 means you would never notice.
+
+Why a senior engineer cares: every control in the course answers a failure mode: governance filters (Module 6), injection defences (step 39), PII redaction (step 80) and cost verification (step 65). An FMEA is how you show that the list is complete and prioritised.
+
+## Theory
 
 **RPN** = severity × occurrence × detection ranks the work. Two senior refinements:
 
@@ -16,22 +25,52 @@ Design reviews in regulated firms ask "what can go wrong, how bad is it, and how
 
 AI-specific failure modes are often **silent**: drifted embeddings, stale documents and fabricated citations produce fluent answers, so detection ratings are high until you add evaluations.
 
-## Interview question
-> Walk me through how you would risk-assess a RAG assistant before launch to client-facing staff. Which failure modes worry you most, and how do you decide what must be fixed before go-live?
+**In production.** Weight severity by affected users, add an owner and due date per action, and generate test cases (Module 7) from every high-severity failure mode.
+
+## Check questions
+
+```question
+prompt: "How do you risk-assess a RAG assistant before launch to client-facing staff? Which failure modes worry you most, and how do you decide what must be fixed before go-live?"
+answer: "Enumerate failure modes per stage with the team: injection, stale content, access leakage, fabricated citations, PII in logs, quota and cost runaway. Rate severity, occurrence and detection, and always act on severity 9 or more. Assign mitigations with owners, re-score, and accept residual risk with sign-off."
+explanation: >-
+  The outline after these questions lists the points a strong answer covers.
+```
+
+```question
+prompt: "Why not add up RPNs into a single risk score for the system?"
+options:
+  - "The total is too large"
+  - "Ratings are ordinal, so sums and products are not meaningful quantities; present items and residual risk per failure mode"
+  - "RPNs are always equal"
+  - "Auditors prefer averages"
+answer: "Ratings are ordinal, so sums and products are not meaningful quantities; present items and residual risk per failure mode"
+explanation: >-
+  Action Priority tables (AIAG-VDA) are the current industry alternative to RPN thresholds.
+```
+
+```question
+prompt: "What keeps an FMEA useful after launch?"
+answer: "Re-run it on model, prompt and data changes and after incidents, and feed each incident back as a new failure mode and test case."
+explanation: >-
+  A risk register nobody updates describes the system you launched, not the one you run.
+```
 
 ## Model answer outline
+
 - Enumerate failure modes per stage with the team: injection via documents or user input, stale/revoked content, access-control leakage, fabricated citations, PII in logs, quota exhaustion, model or embedding version drift, cost runaway.
 - Rate S/O/D with agreed scales; compute RPN; severity ≥ 9 always needs action regardless of RPN.
 - Mitigation plan per item with owner: occurrence controls (backend ACL filters, instruction/data separation, approvals) and detection controls (eval gates, canaries, groundedness monitors, alerts).
 - Re-score after mitigation and show residual risk per failure mode; accept it explicitly with sign-off. Do not present a summed RPN as a risk number — ratings are ordinal; mention Action Priority (AIAG-VDA) as the current industry alternative.
 - Keep the FMEA living: re-run on model changes and incidents; feed incidents back as new failure modes and test cases.
 
-## Your task
+## Hands-on
+
 Implement in `index.ts`:
 
 - `rpn(mode)` — product of the three ratings; throw `RangeError` unless each is an integer from 1 to 10.
 - `prioritise(modes, { rpnThreshold = 100, severityThreshold = 9 })` → `{ id, rpn, severity, actionRequired, trigger }[]`, with `trigger` `"both"`, `"rpn"`, `"severity"` or `"none"` (`>=` comparisons). Sort by RPN descending, then severity descending, then id.
 - `applyMitigations(modes, mitigations)` → `{ modes, before, after }`, applying mitigations in order to copies of the modes (do not mutate the input); `before`/`after` are total RPN, used only to show that the worksheet moved (not as a risk measure). Throw `Error("unknown failure mode <id>")` for an unknown `modeId` and `RangeError` if a mitigation would raise a rating or gives an invalid rating.
 
-## Going further
-Weight severity by affected users, add an owner and due date per action, and generate test cases (Module 7) from every high-severity failure mode.
+## Recap and next
+
+You can run an FMEA for an AI pipeline, rate and prioritise failure modes honestly, plan occurrence and detection controls, and keep the analysis alive. **Next:** step 93 makes build-or-buy and model choices defensible.

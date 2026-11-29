@@ -1,7 +1,16 @@
 # 90 · Choosing a retrieval strategy from requirements
 
-## Why it matters
-"Use a vector database" is not a design. A senior engineer derives the retrieval strategy from requirements and can say **why**:
+*Advanced A3 · Architecture and interview drills · step 4 of 8 · Track: TypeScript*
+
+> **Cost notice.** This step is offline: it uses deterministic fakes, makes no Azure or model calls and costs nothing.
+
+## Concept
+
+"Use a vector database" is not a design. A senior engineer derives the retrieval strategy from requirements and can say **why**.
+
+Why a senior engineer cares: this is the whole Search foundation as one design decision. BM25 (step 7), vectors (step 30), RRF with k = 60 (step 31), semantic reranking of the top 50 (step 32), trimming (step 37) and labelled evaluation (Module 7).
+
+## Theory
 
 - **Structured data** (positions, prices, tickets) belongs in SQL or an API call, not in embeddings. Retrieval is for prose.
 - **A small, stable corpus** that fits comfortably in the context window may not need retrieval at all (here: at most half the window, leaving room for instructions and output).
@@ -13,17 +22,47 @@
 
 Returning **reason codes** alongside the decision makes it reviewable: the design document can quote them, and a test pins each rule.
 
-## Interview question
-> Design retrieval for an internal assistant over 2 million fund documents. Users ask both "what is the redemption policy for the global equity fund?" and "show me the KID for LU1234567890". Some documents are restricted to specific teams. What do you build and why?
+**In production.** Add a query router (identifier lookups bypass retrieval), a cost input that rules out rerankers at high volume, and a rule for semi-structured tables (extract to SQL, or chunk by row with headers).
+
+## Check questions
+
+```question
+prompt: "Design retrieval for an assistant over 2 million fund documents. Users ask \"what is the redemption policy for the global equity fund?\" and \"show me the KID for LU1234567890\". Some documents are restricted to specific teams. What do you build?"
+answer: "Hybrid retrieval: BM25 for identifiers and vectors for paraphrase, fused with RRF and reranked to the top few. Route identifier-only queries to a lookup. Apply security trimming in the search filter from the caller's groups. Validate per query type on a labelled set."
+explanation: >-
+  The outline after these questions lists the points a strong answer covers.
+source: handoff
+```
+
+```question
+prompt: "Why does a pure vector search struggle with \"LU1234567890\"?"
+options:
+  - "Vectors can't store numbers"
+  - "Identifiers carry little semantic meaning, so embeddings place them near similar-looking codes; exact lexical matching finds the right one"
+  - "Vector search is too slow"
+  - "It doesn't; vectors are always better"
+answer: "Identifiers carry little semantic meaning, so embeddings place them near similar-looking codes; exact lexical matching finds the right one"
+explanation: >-
+  That is why hybrid search exists, and why exact codes can skip retrieval altogether.
+```
+
+```question
+prompt: "Why evaluate hybrid retrieval per query type rather than overall?"
+answer: "Hybrid can improve semantic questions and hurt identifier lookups, or the reverse. An overall average hides a regression in one type, so report Recall@K and NDCG for each."
+explanation: >-
+  Stratify the labelled set the way users actually ask.
+```
 
 ## Model answer outline
+
 - Requirements first: corpus size (far beyond a context window), query mix (semantic and exact codes), access control, freshness, latency budget, languages.
 - Hybrid: BM25 for identifiers and rare terms, vectors for paraphrase; fuse with RRF; rerank the top 50 to the top 5 if the budget allows.
 - Security trimming in the search filter from the caller's groups — never ask the model to hide restricted text.
 - Indexing: chunking with metadata, versioning and revocation (Modules 4 and 6); incremental updates if documents change during the day.
 - Validate with a labelled set (Recall@K, NDCG) per query type, because hybrid can help one type and hurt another; route identifier-only queries straight to a lookup.
 
-## Your task
+## Hands-on
+
 Implement `chooseRetrieval(req)` in `index.ts`, returning `{ strategy, reranker, controls, reasons }`. Apply the rules in this order and push reasons in this order:
 
 1. `structuredData` → `"structured-query"`, reason `structured-source`.
@@ -39,5 +78,6 @@ Implement `chooseRetrieval(req)` in `index.ts`, returning `{ strategy, reranker,
 
 Throw `RangeError` for negative or non-finite numeric requirements.
 
-## Going further
-Add a query router (identifier lookups bypass retrieval), a cost input that rules out rerankers at high volume, and a rule for semi-structured tables (extract to SQL, or chunk by row with headers).
+## Recap and next
+
+You can derive a retrieval design from requirements (hybrid, fusion, reranking, trimming, routing) and validate it per query type. **Next:** step 91 defines SLOs and error budgets for AI features.

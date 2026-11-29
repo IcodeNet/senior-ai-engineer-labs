@@ -45,7 +45,7 @@ type CourseConfig = { modules?: { id?: string; exercises?: { steps?: string[] }[
 
 /**
  * Steps the step-template rule applies to: every step of every foundation module (`module-NN-…`), Modules 0–11,
- * including the live Azure modules 3–6 the offline Modules 7 and 11, and Module 10 (agent).
+ * including the live Azure modules 3–6, 8 and 10 and the offline Modules 7 and 11.
  */
 export function foundationSteps(config: CourseConfig): string[] {
   return (config.modules ?? [])

@@ -35,7 +35,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate | 7.1–7.4 | authored |
 | 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live) | 8.1–8.4 | authored |
 | 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview | 9.1–9.3 | authored |
-| 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval | 10.1–10.3 | authored |
+| 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval, conversation memory and threads | 10.1–10.4 | authored |
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review | 11.1–11.3 | authored |
 | Advanced A1 · Agent engineering and MCP | A1.1–A1.8 | authored |
 | Advanced A2 · Production AI | A2.1–A2.8 | authored |

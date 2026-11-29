@@ -366,6 +366,13 @@
           "steps": [
             "59"
           ]
+        },
+        {
+          "id": "conversation-memory",
+          "title": "Conversation memory and threads",
+          "steps": [
+            "60"
+          ]
         }
       ]
     },

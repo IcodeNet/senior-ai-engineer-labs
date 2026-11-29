@@ -18,7 +18,7 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 42–46 | Module 7 · Evaluation | 42–45 authored (46 spare) |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored (51–52 spare) |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored (56 spare) |
-| 57–62 | Module 10 · Agent | 57–59 authored (60–62 spare) |
+| 57–62 | Module 10 · Agent | 57–60 authored (61–62 spare) |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored (66 spare) |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored |
@@ -92,6 +92,7 @@ The foundation reserves 70 IDs for about 33 planned steps; the advanced modules 
 | 57 | RAG, workflows and agents; tools, actions, authorization, confirmation, approval and audit; when an agent is the wrong choice | none |
 | 58 | A Northbank MCP server: strict tool schemas, governed and trimmed `search_faq` from the session, an authorized and audited action, injection-safe results | none |
 | 59 | Knowledge sources and knowledge bases, reasoning effort and output mode, the retrieve action, `x-ms-query-source-authorization`, the `knowledge_base_retrieve` MCP tool | create a knowledge source and base, retrieve, delete |
+| 60 | Conversation memory and threads: per-user isolation, a token-budgeted window and summary, standalone follow-up queries, memory as data that cannot call tools; Foundry conversations and threads | none |
 
 ## Module 11
 

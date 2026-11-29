@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "title": "The grounded answer API",
+  "description": "Assemble a TypeScript answer API with governed semantic search, abstention, structured outputs, zod and evidence checks, tested offline with fakes and live on Azure.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ]
+}

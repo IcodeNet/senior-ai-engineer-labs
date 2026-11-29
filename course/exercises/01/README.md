@@ -92,9 +92,3 @@ Then compare with the real thing: in a terminal in `course/`, run `npm run docto
 ## Recap and next
 
 You know what you will build, why governance comes first, how lessons, tests, actions and the cost banner work, and you have written a testable readiness check. **Next:** step 0.2 (Costs, setup and shutdown) explains what the paid steps cost, how set-up and shutdown work, and exactly when the cost banner may be cleared, before anything is created.
-
-## Further reading
-
-- [What is Foundry IQ (Azure AI Search)?](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search)
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- Icode Workshop course authoring: `docs/course-authoring.md` in the [engine repository](https://github.com/IcodeNet/Icode-workshop)

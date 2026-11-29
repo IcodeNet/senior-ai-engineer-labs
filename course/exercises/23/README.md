@@ -46,7 +46,7 @@ Each result carries `@search.score`: BM25 relevance for full-text queries (step 
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Maintain an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/maintain-azure-cognitive-search-solution/) · module · about 60 min · to go deeper. Covers security, performance, cost and monitoring, with an exercise on debugging search issues.
+> - [Plan and manage costs of a Foundry IQ (Azure AI Search) service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs) · doc · about 20 min · to go deeper. Explains what a search service bills for while it exists, and how to monitor and reduce that cost.
 <!-- learn:end -->
 
 ## Check questions

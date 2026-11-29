@@ -116,8 +116,7 @@ explanation: >-
 - [Hit highlighting](https://learn.microsoft.com/en-us/azure/search/search-pagination-page-layout#hit-highlighting)
 
 **Microsoft Learn: training, credentials and guides**
-- [Implement knowledge mining with Azure AI Search](https://learn.microsoft.com/en-us/training/paths/implement-knowledge-mining-azure-cognitive-search/) (learning path, eight modules with exercises)
-- [Microsoft Applied Skills: Implement knowledge mining with Azure AI Search](https://learn.microsoft.com/en-us/credentials/applied-skills/implement-knowledge-mining-with-azure-ai-search/) (a lab-based credential that tests this module's skills)
+- [Create a knowledge mining solution with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/) (module with an exercise: indexing, AI skills, search and a knowledge store)
 - [Use AI enrichment with image and text processing](https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/ai-search-skillsets) (Azure Architecture Center)
 
 **Next:** Module 4 starts on chunking: why the unit of retrieval decides answer quality.

@@ -31,7 +31,7 @@ Why a senior engineer cares: it is often the cheapest large relevance gain for p
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Perform search reranking with semantic ranking in Azure AI Search](https://learn.microsoft.com/en-us/training/modules/use-semantic-search/) · module · about 40 min · alongside this step. Practises the semantic ranker in a guided exercise.
+> - [Semantic ranking in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview) · doc · about 20 min · alongside this step. Explains how the semantic ranker rescores the top 50 results and extracts captions and answers.
 > - [Quickstart: Semantic ranking](https://learn.microsoft.com/en-us/azure/search/search-get-started-semantic) · quickstart · about 20 min · to go deeper. Adds a semantic configuration to an existing index without a rebuild.
 <!-- learn:end -->
 

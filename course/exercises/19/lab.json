@@ -10,12 +10,12 @@
   ],
   "learn": [
     {
-      "title": "Search data outside the Azure platform (push API unit and exercise)",
-      "url": "https://learn.microsoft.com/en-us/training/modules/search-data-outside-azure-platform-cognitive-search/",
-      "type": "module",
-      "minutes": 40,
+      "title": "Data import in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-what-is-data-import",
+      "type": "doc",
+      "minutes": 15,
       "relation": "alongside",
-      "why": "Practises loading an index through the push API, with a guided exercise."
+      "why": "Explains the push model, its batch limit of 1,000 documents or 16 MB, and the upload, merge, mergeOrUpload and delete actions."
     }
   ]
 }

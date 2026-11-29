@@ -34,7 +34,7 @@ Why a senior engineer cares: embeddings make paraphrases findable ("am I charged
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Perform vector search and retrieval in Azure AI Search](https://learn.microsoft.com/en-us/training/modules/improve-search-results-vector-search/) · module · about 45 min · alongside this step. Explains embeddings and runs vector queries in a REST exercise.
+> - [Vector search in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/vector-search-overview) · doc · about 20 min · alongside this step. Explains embeddings, the embedding space and the nearest-neighbour search behind vector queries.
 <!-- learn:end -->
 
 ## Check questions

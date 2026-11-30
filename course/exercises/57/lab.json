@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Get started with AI agent development on Azure",
+      "url": "https://learn.microsoft.com/en-us/training/modules/ai-agent-fundamentals/",
+      "type": "module",
+      "minutes": 45,
+      "relation": "ahead",
+      "why": "What an agent is, the options for building one on Azure, and a first agent in the Foundry portal, with an exercise."
+    },
+    {
+      "title": "Develop an agentic RAG solution",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic",
+      "type": "guide",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "When a fixed RAG pipeline is enough and when retrieval as an agent's tool earns its extra latency, cost and risk."
+    }
   ]
 }

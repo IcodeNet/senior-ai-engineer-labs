@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Orchestrate a multi-agent solution using the Microsoft Agent Framework",
+      "url": "https://learn.microsoft.com/en-us/training/modules/orchestrate-semantic-kernel-multi-agent-solution/",
+      "type": "module",
+      "minutes": 50,
+      "relation": "alongside",
+      "why": "Concurrent, sequential, group chat, handoff and Magentic orchestration, with an exercise that builds a multi-agent solution."
+    }
   ]
 }

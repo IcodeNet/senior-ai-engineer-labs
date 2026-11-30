@@ -158,6 +158,8 @@ export interface Job {
   if?: string;
   needs?: string;
   environment?: string;
+  /** Job-level permissions replace the workflow's for this job. */
+  permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
   steps: Step[];
 }
@@ -233,7 +235,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
   return {
     name: "Northbank quality gate",
     on: { pull_request: { paths: ["api/**", "eval/**", "prompts/**"] }, workflow_dispatch: {} },
-    permissions: { contents: "read", "id-token": "write" },
+    permissions: { contents: "read" },
     jobs: {
       "course-gate": {
         name: "Course gate (paired bootstrap)",
@@ -252,6 +254,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
         if:
           "vars.FOUNDRY_EVAL_GATE == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch))",
         environment: "live-evaluation",
+        permissions: { contents: "read", "id-token": "write" },
         steps: [
           { uses: `actions/checkout@${o.pins.checkout}` },
           verify,
@@ -283,7 +286,13 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   if ("pull_request_target" in workflow.on) problems.push("pull_request_target runs fork code with secrets: use pull_request");
   if (!("pull_request" in workflow.on)) problems.push("the gate must run on pull_request");
   if (workflow.permissions.contents !== "read") problems.push("contents permission must be read");
-  for (const [scope, level] of Object.entries(workflow.permissions)) if (scope !== "id-token" && level === "write") problems.push(`${scope} must not be write`);
+  for (const [scope, level] of Object.entries(workflow.permissions))
+    if (level === "write") problems.push(scope === "id-token" ? "id-token: write belongs on the foundry-eval job only, not the whole workflow" : `${scope} must not be write`);
+  for (const [id, job] of Object.entries(workflow.jobs)) {
+    if (!job.permissions) continue;
+    if (job.permissions.contents !== "read") problems.push(`${id}: contents permission must be read`);
+    for (const [scope, level] of Object.entries(job.permissions)) if (level === "write" && !(scope === "id-token" && id === "foundry-eval")) problems.push(`${id}: ${scope} must not be write`);
+  }
   for (const [id, job] of Object.entries(workflow.jobs))
     for (const step of job.steps) {
       if (!step.uses) continue;
@@ -328,6 +337,7 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
     if (!guard.includes("head.repo.full_name == github.repository")) problems.push("foundry-eval: fork pull requests must skip the job");
     if (!/vars\.[A-Z_]+ == 'true'/.test(guard)) problems.push("foundry-eval: the preview job must be opt-in through a repository variable");
     if (!foundry.environment) problems.push("foundry-eval: run in a protected environment");
+    if (foundry.permissions?.["id-token"] !== "write") problems.push("foundry-eval: needs id-token: write for the OpenID Connect sign-in");
   }
   if (dataset.evaluators.length === 0) problems.push("the dataset lists no evaluators");
   if (verified(gateJob ?? ({ steps: [] } as unknown as Job))?.sha !== datasetFile(dataset).sha256) problems.push("the verified sha256 is not the dataset's: re-pin it in a reviewed commit");

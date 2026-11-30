@@ -1,5 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { FOUNDRY_EVAL_ACTION, datasetFile, foundryDataset, gate, gateExitCode, qualityGateWorkflow, toYaml, workflowProblems, type Policy, type RunScores, type Workflow, type WorkflowOptions } from "./index.ts";
 
 const DATASET = foundryDataset("northbank-heldout-v3", ["builtin.groundedness", "builtin.relevance", "builtin.task_adherence"], [
@@ -94,6 +95,45 @@ describe("the workflow", () => {
     w.jobs["foundry-eval"].steps[3].with!["azure-ai-project-endpoint"] = "https://northbank.services.ai.azure.com/api/projects/faq";
     const text = problems(w);
     for (const expected of [/pull_request_target/, /fork pull requests must skip/, /opt-in through a repository variable/, /endpoint must come from a secret/]) assert.match(text, expected);
+  });
+});
+
+describe("each weakened workflow is caught", () => {
+  const caught = (change: (w: Workflow) => void, expected: RegExp) => {
+    const w = workflow();
+    change(w);
+    assert.match(problems(w), expected);
+  };
+  const verifyStep = (w: Workflow, job: string) => w.jobs[job].steps.findIndex((s) => s.run?.includes("sha256sum -c"));
+
+  test("the preview job without its protected environment", () => caught((w) => delete w.jobs["foundry-eval"].environment, /run in a protected environment/));
+  test("continue-on-error on the course-gate job itself", () => caught((w) => (w.jobs["course-gate"]["continue-on-error"] = true), /continue-on-error would let a regression merge/));
+  test("the dataset check removed from the course gate", () => caught((w) => w.jobs["course-gate"].steps.splice(verifyStep(w, "course-gate"), 1), /course-gate: the dataset is not verified/));
+  test("the dataset check removed from the Foundry job", () => caught((w) => w.jobs["foundry-eval"].steps.splice(verifyStep(w, "foundry-eval"), 1), /foundry-eval: the dataset is not verified/));
+  test("a course gate with no gate step", () => caught((w) => (w.jobs["course-gate"].steps = w.jobs["course-gate"].steps.filter((s) => !s.run?.includes("eval:gate"))), /no step runs the gate/));
+  test("no pull_request trigger", () => caught((w) => (w.on = { workflow_dispatch: {} }), /must run on pull_request/));
+  test("contents not read, or another scope set to write", () => {
+    caught((w) => (w.permissions = { contents: "write" }), /contents permission must be read[\s\S]*contents must not be write/);
+    caught((w) => (w.permissions = { contents: "read", "pull-requests": "write" }), /pull-requests must not be write/);
+    caught((w) => (w.jobs["course-gate"].permissions = { contents: "read", issues: "write" }), /course-gate: issues must not be write/);
+  });
+  test("id-token: write at workflow level, or missing from the Foundry job", () => {
+    caught((w) => (w.permissions = { contents: "read", "id-token": "write" }), /id-token: write belongs on the foundry-eval job only/);
+    caught((w) => (w.jobs["course-gate"].permissions = { contents: "read", "id-token": "write" }), /course-gate: id-token must not be write/);
+    caught((w) => delete w.jobs["foundry-eval"].permissions, /needs id-token: write/);
+  });
+  test("a short SHA pin is not a full commit SHA", () => caught((w) => (w.jobs["course-gate"].steps[0].uses = "actions/checkout@aaaaaaa"), /actions\/checkout is not pinned to a full commit SHA/));
+  test("no deployment-name for the judge", () => caught((w) => delete w.jobs["foundry-eval"].steps[3].with!["deployment-name"], /deployment-name is required/));
+  test("agent ids that aren't name:version", () => caught((w) => (w.jobs["foundry-eval"].steps[3].with!["agent-ids"] = "northbank-faq:7,northbank-faq-latest"), /agent-ids must be name:version/));
+  test("a dataset with no evaluators, or one listed twice", () => {
+    assert.match(workflowProblems(workflow(), { ...DATASET, evaluators: [] }).join(), /the dataset lists no evaluators/);
+    assert.throws(() => foundryDataset("x", ["builtin.relevance", "builtin.relevance"], DATASET.data), /listed twice/);
+  });
+  test("the committed file ends with exactly one newline, so its sha256 is stable", () => {
+    const { text, sha256 } = datasetFile(DATASET);
+    assert.ok(text.endsWith("}\n") && !text.endsWith("\n\n"));
+    assert.notEqual(sha256, createHash("sha256").update(text.trimEnd()).digest("hex"));
+    assert.equal(sha256, createHash("sha256").update(`${JSON.stringify(DATASET, null, 2)}\n`).digest("hex"));
   });
 });
 

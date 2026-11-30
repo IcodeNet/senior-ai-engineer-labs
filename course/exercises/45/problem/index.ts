@@ -126,6 +126,8 @@ export interface Job {
   if?: string;
   needs?: string;
   environment?: string;
+  /** Job-level permissions replace the workflow's for this job. */
+  permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
   steps: Step[];
 }
@@ -189,10 +191,11 @@ export function datasetFile(dataset: FoundryDataset): { text: string; sha256: st
  * the default branch, and compares the candidate agent with the baseline on the same pinned dataset.
  */
 export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
-  // TODO: on pull_request (paths api/**, eval/**, prompts/**) and workflow_dispatch; permissions contents read, id-token write.
+  // TODO: on pull_request (paths api/**, eval/**, prompts/**) and workflow_dispatch; workflow permissions contents read only.
   // TODO: course-gate: checkout, setup-node (node 22), verify step `echo "<sha256>  <dataPath>" | sha256sum -c -`, then
   // TODO: "npm ci" and "npm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json".
-  // TODO: foundry-eval: needs course-gate, the opt-in and same-repository guard, environment live-evaluation; checkout, verify,
+  // TODO: foundry-eval: needs course-gate, the opt-in and same-repository guard, environment live-evaluation, job permissions
+  // TODO: contents read and id-token write; checkout, verify,
   // TODO: azure/login with secrets, then FOUNDRY_EVAL_ACTION with endpoint secret, deployment-name, agent-ids "baseline,candidate",
   // TODO: baseline-agent-id and data-path "${{ github.workspace }}/<dataPath>". Pin every action with o.pins.
   throw new Error("Not implemented: qualityGateWorkflow");
@@ -200,10 +203,11 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
 
 /** Everything wrong with a quality-gate workflow, for review before it reaches main. */
 export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): string[] {
-  // TODO: no pull_request_target, pull_request present, contents read and nothing else write but id-token, every uses pinned
+  // TODO: no pull_request_target, pull_request present, workflow contents read and nothing write (id-token belongs on the
+  // TODO: foundry-eval job only), job permissions likewise, every uses pinned
   // TODO: to a 40-hex SHA. course-gate: a sha256sum -c step, an eval:gate step, no if, no continue-on-error. foundry-eval: the
   // TODO: Action, data-path = the verified file, endpoint from a secret, deployment-name, name:version agent ids, a baseline
-  // TODO: among at least two agents, the fork guard, a vars opt-in and an environment. The verified sha256 must be the dataset's.
+  // TODO: among at least two agents, the fork guard, a vars opt-in, an environment and job-level id-token write. The verified sha256 must be the dataset's.
   throw new Error("Not implemented: workflowProblems");
 }
 

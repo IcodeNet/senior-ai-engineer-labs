@@ -43,7 +43,7 @@ Why a senior engineer cares: a tweak that raises answer fluency but quietly drop
 - **Pinned actions.** Pin every action to a reviewed full commit SHA, not a tag such as `@v3-beta`, which can move.
 - **A fixed baseline.** Set `baseline-agent-id` to the version on `main`, and list it with the candidate in `agent-ids`.
 - **Failing on regression.** The course gate job has no condition and no `continue-on-error`, and exits 1 when the verdict is fail; branch protection makes that block the merge. A warning exits 0 and leaves its report.
-- **Credentials.** Sign in with OpenID Connect (`azure/login`, `id-token: write`), keep the endpoint and IDs in a protected environment's secrets, skip fork pull requests, and never use `pull_request_target`, which runs fork code with secrets.
+- **Credentials.** Sign in with OpenID Connect (`azure/login`), with `id-token: write` granted on the Foundry job only, so the course gate can't request a token; the workflow itself grants only `contents: read`. Keep the endpoint and IDs in a protected environment's secrets, skip fork pull requests, and never use `pull_request_target`, which runs fork code with secrets.
 
 Foundry also offers an `azd` evaluation extension that fails a pull request when a registered evaluation's pass rate is below a threshold. Knowing how the comparison works lets you read those reports critically, and gate on your own metrics where the built-in evaluators don't fit.
 

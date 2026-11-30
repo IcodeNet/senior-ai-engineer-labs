@@ -38,6 +38,13 @@ When several apply, the least certain one matters most. A copy of the record out
 
 **Typed confirmations.** Set-up asks you to type `create`; shutdown asks for the resource group name. They must match exactly. This guards against accidents and automated input, not against a program that deliberately imitates you.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Plan and manage costs of a Foundry IQ (Azure AI Search) service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs) · doc · about 15 min · alongside this step. Microsoft's cost model for a search service: what bills while it exists, and how to monitor and reduce it.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

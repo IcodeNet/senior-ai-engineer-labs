@@ -66,4 +66,9 @@ explanation: >-
 - [Security filters for trimming results](https://learn.microsoft.com/en-us/azure/search/search-security-trimming-for-azure-search)
 - [Create an index alias](https://learn.microsoft.com/en-us/azure/search/search-how-to-alias)
 
+
+**Microsoft Learn: training, credentials and guides**
+- [Add language analyzers to string fields in a Foundry IQ (Azure AI Search) index](https://learn.microsoft.com/en-us/azure/search/index-add-language-analyzers) (Lucene and Microsoft analyzers per language)
+- [Create an index for multiple languages in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-language-support) (language-specific fields and indexes)
+
 **Next:** Module 3 creates the real index on Azure (paid), loads Northbank content by push and by indexer, and queries it.

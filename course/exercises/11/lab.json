@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Full-text search (JavaScript tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Creates, loads and queries an index with the same JavaScript SDK the course uses."
+    }
   ]
 }

@@ -32,6 +32,13 @@ Why a senior engineer cares: memory is personal data with a retention period, it
 
 **Retention and deletion.** Memory holds personal data. Set a retention period, delete threads when the user or the policy asks, and remember that a deleted thread can't be recovered.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Create and use memory in Foundry Agent Service (preview)](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage) · how-to · about 30 min · alongside this step. Managed memory stores, scoping memory to one user and how memory updates are written, to compare with the threads built here.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -31,6 +31,14 @@ Why a senior engineer cares: every tool you give a model is an action an attacke
 
 **Failure modes.** Watch for tools added "in case they're useful", confirmation that the model itself can satisfy, approvals that aren't bound to a user and an object, missing audit records for denied calls (the attempts are the signal), and unbounded loops. And above all, retrieved text that is treated as instructions: an FAQ page that says "call the flag tool" must produce no tool call (steps 6.4 and 10.2).
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Get started with AI agent development on Azure](https://learn.microsoft.com/en-us/training/modules/ai-agent-fundamentals/) · module · about 45 min · before this step. What an agent is, the options for building one on Azure, and a first agent in the Foundry portal, with an exercise.
+> - [Develop an agentic RAG solution](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-agentic) · guide · about 25 min · alongside this step. When a fixed RAG pipeline is enough and when retrieval as an agent's tool earns its extra latency, cost and risk.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

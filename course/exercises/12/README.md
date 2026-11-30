@@ -113,7 +113,7 @@ The schema file is your step 2.1 (Field attributes) model and the OData file tok
 On .NET the design is `ApprovalDesign.Status` or `ApprovalDesign.Approved`, `asOf` is a `DateOnly`, and the query type is `QueryType.Full` or `QueryType.Simple`.
 
 - `escapeODataString(value)`: quote and double embedded quotes.
-- `governanceFilter(design, asOf)`: for `"status"` or `"approved"`, the approval clause, then `effectiveDate le <asOf>T00:00:00Z and (expiryDate eq null or expiryDate ge <asOf>T00:00:00Z)`. Reject a malformed date.
+- `governanceFilter(design, asOf)`: for `"status"` or `"approved"`, the approval clause, then `effectiveDate le <asOf>T00:00:00Z and (expiryDate eq null or expiryDate ge <asOf>T00:00:00Z)`. In TypeScript, reject a malformed `asOf` string; on .NET, `asOf` is a `DateOnly`, so it is always a valid date and needs no check.
 - `withGovernance(callerFilter, design, asOf)`: governance alone, or `(governance) and (caller)`.
 - `requiredQueryType(search)`: `"full"` for proximity, regex, the text operators AND/OR/NOT, a `!` negation, `field:term`, `~`, `^`, `?` and any `*` that is not at the end of a term; otherwise `"simple"`. Ignore escaped characters and text inside phrases.
 - `lowercasePartialTerms(search)`: lower-case every prefix, wildcard and regex term (outside phrases and escapes), leaving ordinary terms and operators such as AND alone, because those terms bypass the analyzer.

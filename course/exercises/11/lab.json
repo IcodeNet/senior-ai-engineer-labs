@@ -11,11 +11,19 @@
   "learn": [
     {
       "title": "Quickstart: Full-text search (JavaScript tab)",
-      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=javascript",
       "type": "quickstart",
       "minutes": 20,
       "relation": "deeper",
-      "why": "Creates, loads and queries an index with the same JavaScript SDK the course uses."
+      "why": "Creates, loads and queries an index with the JavaScript SDK (@azure/search-documents) that the TypeScript track uses."
+    },
+    {
+      "title": "Quickstart: Full-text search (C# tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=csharp",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Creates, loads and queries the same kind of index with the .NET SDK (Azure.Search.Documents), the Azure AI Search library for C#."
     }
   ]
 }

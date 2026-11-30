@@ -35,7 +35,8 @@ Why a senior engineer cares: governance is a **schema property**. If `status` is
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text) · quickstart · about 20 min · to go deeper. Creates, loads and queries an index with the same JavaScript SDK the course uses.
+> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=javascript) · quickstart · about 20 min · to go deeper. Creates, loads and queries an index with the JavaScript SDK (@azure/search-documents) that the TypeScript track uses.
+> - [Quickstart: Full-text search (C# tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=csharp) · quickstart · about 20 min · to go deeper. Creates, loads and queries the same kind of index with the .NET SDK (Azure.Search.Documents), the Azure AI Search library for C#.
 <!-- learn:end -->
 
 ## Check questions
@@ -84,6 +85,7 @@ The schema file contains your working step 2.1 (Field attributes). Implement in 
 | TypeScript: `index.ts` | .NET (C#): `NorthbankSchema.cs` |
 | --- | --- |
 | `schema.ts` (given) | `Schema.cs` (given) |
+| `validateIndex` (given, in `schema.ts`) | `Schema.ValidateIndex` (given, in `Schema.cs`) |
 | `northbankIndex` | `NorthbankSchema.NorthbankIndex` |
 | `documentKey` | `NorthbankSchema.DocumentKey` |
 | `toSearchDocuments` | `NorthbankSchema.ToSearchDocuments` |

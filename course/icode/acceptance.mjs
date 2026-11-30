@@ -17,6 +17,9 @@ const { testLab, labConfig } = await load("packages/web/runtime.mjs");
 const { executionWorkspace } = await load("packages/web/variants.mjs");
 const { selectWorkspace, replaceWorkspace } = await load("packages/web/workspaces.mjs");
 const { readProjectFile, writeProjectFile } = await load("packages/web/files.mjs");
+const { courseTracks: declaredTracks, enterTrack } = await load("packages/core/tracks.mjs");
+// The rest of this process runs in one track: ICODE_TRACK, otherwise the course default (the first track, typescript).
+enterTrack(process.env.ICODE_TRACK || declaredTracks(root)[0]?.id);
 
 const pin = JSON.parse(await readFile(join(root, "icode/engine.json"), "utf8"));
 const engineHead = (await readFile(join(engine, ".git/HEAD"), "utf8").catch(() => "")).trim();

@@ -63,6 +63,9 @@ jobs:
     # The .NET track of the course: every step with C# hands-on runs `dotnet test` through the engine's dotnet adapter.
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Every course command in this job (setup, doctor, test) runs in the .NET track.
+      ICODE_TRACK: dotnet
     defaults:
       run:
         working-directory: course
@@ -79,8 +82,6 @@ jobs:
       - name: Validate the .NET track
         run: npm run validate -- --track dotnet
       - name: .NET track acceptance (starters fail, solutions pass)
-        env:
-          ICODE_TRACK: dotnet
         run: npm test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

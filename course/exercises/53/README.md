@@ -25,6 +25,13 @@ Why a senior engineer cares: "stream the tokens" is the default in every chat tu
 
 **Errors for people.** HTTP 400 means the question is invalid, and the user can fix it. 502 and network failures mean try later. The client writes those messages itself and never shows the server's error text, which can contain internal details. Aborting a request (a new question, leaving the page) is silent.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Get started with the chat using your own data sample for JavaScript](https://learn.microsoft.com/en-us/azure/developer/javascript/ai/get-started-app-chat-template) · quickstart · about 45 min · to go deeper. Deploys a full JavaScript RAG chat app over Azure AI Search, with a setting to stream responses.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

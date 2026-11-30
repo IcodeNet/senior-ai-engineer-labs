@@ -59,3 +59,33 @@ jobs:
           name: course-acceptance
           path: course/acceptance-results/
           if-no-files-found: warn
+  course-dotnet:
+    # The .NET track of the course: every step with C# hands-on runs `dotnet test` through the engine's dotnet adapter.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Every course command in this job (setup, doctor, test) runs in the .NET track.
+      ICODE_TRACK: dotnet
+    defaults:
+      run:
+        working-directory: course
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: '8.0.x'
+      - name: Set up course and pinned Icode engine
+        run: npm run setup
+      - name: Validate the .NET track
+        run: npm run validate -- --track dotnet
+      - name: .NET track acceptance (starters fail, solutions pass)
+        run: npm test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: course-acceptance-dotnet
+          path: course/acceptance-results/
+          if-no-files-found: warn

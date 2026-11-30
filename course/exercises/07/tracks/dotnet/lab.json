@@ -1,0 +1,4 @@
+{
+  "runtime": "dotnet",
+  "entry": "Bm25.cs"
+}

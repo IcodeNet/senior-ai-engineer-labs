@@ -7,5 +7,31 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Build knowledge-enhanced AI agents with Foundry IQ",
+      "url": "https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "Knowledge bases as a shared retrieval layer for agents, their data sources and cited answers, with an exercise."
+    },
+    {
+      "title": "Tutorial: Build an end-to-end agentic retrieval solution using Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-pipeline",
+      "type": "tutorial",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "The same chain as this step, from knowledge base to MCP project connection to agent, including the per-request user token."
+    },
+    {
+      "title": "Quickstart: Agentic retrieval",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-agentic-retrieval",
+      "type": "quickstart",
+      "minutes": 30,
+      "relation": "ahead",
+      "why": "Knowledge sources and knowledge bases on their own, in JavaScript or TypeScript, before an agent is involved."
+    }
   ]
 }

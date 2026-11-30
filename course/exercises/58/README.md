@@ -32,6 +32,13 @@ Why a senior engineer cares: an MCP tool is an API that a model calls on behalf 
 
 **Failure modes.** Watch for loose schemas that strip unknown keys silently, identity or filters accepted as arguments, approvals the model can create or reuse, actions without audit, and servers that "helpfully" follow instructions found in results.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Integrate MCP Tools with Azure AI Agents](https://learn.microsoft.com/en-us/training/modules/connect-agent-to-mcp-tools/) · module · about 45 min · alongside this step. The MCP server and client roles in tool discovery and invocation, with an exercise that connects MCP tools to an agent.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

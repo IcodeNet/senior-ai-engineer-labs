@@ -66,7 +66,6 @@ explanation: >-
 - [Secure MCP servers (recommended practices)](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
 - [Call a knowledge base's MCP endpoint (Microsoft's managed MCP tool)](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve#call-the-mcp-endpoint)
 - [Document-level access control in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)
-- [Tutorial: an end-to-end agentic retrieval solution](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-pipeline)
 - [Create a knowledge base](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base)
 - [Create a search index knowledge source](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-search-index)
 - [Set the retrieval reasoning effort](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort)
@@ -80,5 +79,9 @@ explanation: >-
 - [Microsoft Agent Framework: handoff orchestration and tool approval](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
 - [Microsoft Agent Framework: human-in-the-loop](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)
 - [AI agent orchestration patterns (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns)
+
+**Microsoft Learn: training, credentials and guides**
+- [Develop AI agents on Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/) (learning path, ten modules: Foundry agents, custom and MCP tools, Foundry IQ, workflows, Agent Framework, multi-agent orchestration and A2A)
+- [Develop an AI agent with Microsoft Agent Framework](https://learn.microsoft.com/en-us/training/modules/develop-ai-agent-with-semantic-kernel/) (module with an exercise: Foundry Agent Service agents and their tools, built with the Agent Framework SDK)
 
 **Next:** Module 11 sizes, monitors and shuts down the service, starting with step 11.1 (Capacity and cost).

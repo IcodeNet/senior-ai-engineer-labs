@@ -8,6 +8,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 
 - Node.js 22.13 or later, with npm (setup uses Corepack when present, and npx otherwise)
 - Git
+- For the .NET track only: the .NET SDK 8 or later
 
 Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 3.1–3.7, 4.3, 4.4, 5.3, 5.4, 6.1, 6.3, 8.4 and 10.3), paid while the resources exist; their offline tests are free. See below and step 0.2 (Costs, setup and shutdown).
 
@@ -27,7 +28,12 @@ The engine is pinned by commit in `icode/engine.json`. To use a local engine che
 
 ## Tracks
 
-Concepts, theory and check questions are shared; hands-on code is per track. **TypeScript** (Vitest) is available now. **.NET** and **FastAPI** tracks are planned; they need per-track step IDs in the engine first.
+Concepts, theory and check questions are shared; hands-on code is per track. `course.json#tracks` declares two:
+
+- **TypeScript** (`typescript`, Node.js 22 and Vitest): every step, in `exercises/NN/problem/` and `solution/`.
+- **.NET (C#)** (`dotnet`, .NET 8 or later and xUnit): the steps listed in its `steps`, with C# hands-on in `exercises/NN/tracks/dotnet/` (`lab.json`, `problem/`, `solution/`). Each project is a `.csproj` with its tests beside the code, and `packages.lock.json` pins every NuGet package, restored in locked mode in CI. The lessons are shared, so a lesson's Hands-on names TypeScript functions: the C# code uses the same names in PascalCase (`parseVersion` is `ParseVersion`). One name differs: C# does not allow a member named like its class, so `bm25` is `Ranking.Bm25`. Steps not yet ported show as "Not in this track". Modules 0 to 2 are ported; **FastAPI** is planned.
+
+`npm run setup`, `npm run doctor` and the other course commands run in a track: `ICODE_TRACK` when it is set, otherwise the track you chose, otherwise the course default, TypeScript, with one line saying so. Choose a track with `npm run track dotnet` (or `npm run track typescript`), or with the track chooser the app shows on first open. `npm run validate` checks every track. `npm test` runs the TypeScript track, and `ICODE_TRACK=dotnet npm test` runs the .NET track through the engine's dotnet adapter (`dotnet test`): every C# starter must fail on `Not implemented`, every solution must pass, and only the entry file may differ between them.
 
 ## Module map
 

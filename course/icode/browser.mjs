@@ -58,8 +58,20 @@ try {
   page.setDefaultTimeout(20000);
   await page.goto("http://127.0.0.1:5173/");
 
+  // The course has tracks, so on first open the workbench asks for one. This test is the TypeScript track: choose it
+  // explicitly. A checkout where a track is already selected skips the chooser and must have TypeScript selected.
+  const chooser = page.getByRole("heading", { name: "Choose your track" });
+  const expandAll = page.getByRole("button", { name: "Expand all modules" }).first();
+  await chooser.or(expandAll).first().waitFor();
+  if (await chooser.isVisible()) {
+    await page.locator('button.track-card[data-track="typescript"]').click();
+    await chooser.waitFor({ state: "detached" });
+  }
+  const selected = JSON.parse(await readFile(join(root, ".workshop/track.json"), "utf8").catch(() => "{}")).selected;
+  assert.equal(selected, "typescript", "the browser test runs the TypeScript track (npm run track typescript)");
+
   // Modules start collapsed; open them all so every step is in the sidebar.
-  await page.getByRole("button", { name: "Expand all modules" }).first().click();
+  await expandAll.click();
   // The sidebar's step buttons only; the course home outline renders the same rows.
   const lessons = page.locator('[id^="module-steps-"] button.exercise');
   await lessons.first().waitFor();
@@ -95,7 +107,7 @@ try {
   await until(async () => (await editor.evaluate((el) => el.value)).includes("Not implemented: "), `editor must show the starter ${firstLab.entry}`);
   await editor.fill(firstSolution);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await until(async () => (await readFile(join(root, ".workshop/playgrounds", first, firstLab.entry), "utf8").catch(() => "Not implemented")).includes("Not implemented") === false, "save must write the playground file");
+  await until(async () => (await readFile(join(root, ".workshop/tracks/typescript/playgrounds", first, firstLab.entry), "utf8").catch(() => "Not implemented")).includes("Not implemented") === false, "save must write the playground file");
   await runTests.click();
   await until(async () => !/^FAIL/.test((await status.textContent()) ?? ""), "the second run must replace the earlier output");
   await until(async () => /^(PASS|FAIL)/.test((await status.textContent()) ?? ""), "tests must finish again in the browser");

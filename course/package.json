@@ -10,6 +10,7 @@
     "setup": "node icode/run.mjs setup",
     "doctor": "node icode/run.mjs doctor",
     "start": "node icode/run.mjs start",
+    "track": "node icode/run.mjs track",
     "validate": "node icode/run.mjs validate",
     "learn:write": "node icode/learn.mjs write",
     "typecheck": "tsc -p tsconfig.json",

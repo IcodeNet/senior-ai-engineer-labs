@@ -7,10 +7,21 @@
 The pull model moves the loading loop into the service. You describe **where** the data is (a data source), **where** it goes (an index) and **how** to read it (an indexer); the search service fetches, parses, maps and indexes, on demand or on a schedule.
 
 ```text
-Blob container "northbank-faq"               search service (managed identity)
-└─ faq/northbank-faq.json  [ {…}, {…}, … ] ──►  data source ──► indexer (parsingMode: jsonArray) ──► index northbank-faq-pull-v1
-                                             keyless:            one array element = one search document
-                                             ResourceId=…;       key = the element's "id"
+Blob container "northbank-faq"
+└─ faq/northbank-faq.json  [ {…}, {…}, … ]
+     │
+     ▼
+search service (managed identity)
+  data source
+    keyless: ResourceId=…;
+     │
+     ▼
+  indexer (parsingMode: jsonArray)
+    one array element = one search document
+    key = the element's "id"
+     │
+     ▼
+  index northbank-faq-pull-v1
 ```
 
 The shorthand to remember (a reconstructed study note): **the index stores, the indexer pulls, the skillset enriches.** A skillset is optional; step 3.5 (Enrich with a skillset) adds one.

@@ -7,10 +7,26 @@
 A RAG answer is made in two stages that fail in different ways. **Retrieval** decides which approved passages the model sees. **Generation** decides what the model says about them. The prompt between them is a contract: the model may use these numbered sources, must cite them, and must say "I don't know" when they don't answer the question:
 
 ```text
- question ─► governed search (Modules 5–6) ─► select evidence ─► evidence prompt ─────────────► model ─► answer with [S1]…
-             which passages                   order, budget,     system: rules, cite, abstain             │
-                                              each chunk once    user: question + <source id=S1 …>…</source>   ▼
-                                                                                              resolve [S1] → sourceUri
+question
+  │
+  ▼
+governed search (Modules 5–6)
+  │  which passages
+  ▼
+select evidence
+  │  order, budget, each chunk once
+  ▼
+evidence prompt
+  │  system: rules, cite, abstain
+  │  user: question + <source id=S1 …>…</source>
+  ▼
+model
+  │
+  ▼
+answer with [S1]…
+  │
+  ▼
+resolve [S1] → sourceUri
 ```
 
 Why a senior engineer cares: when an answer is wrong, the fix depends on the stage. Tuning the prompt can't fix a retrieval miss, and adding more chunks can't fix a model that ignores its sources. Diagnose before you change anything.

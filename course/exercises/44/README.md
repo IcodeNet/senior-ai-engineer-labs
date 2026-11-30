@@ -7,12 +7,20 @@
 Retrieval metrics say whether the right evidence reached the prompt. Answer metrics say what the model did with it. Two questions must be asked separately, because an answer can pass one and fail the other:
 
 ```text
-                         grounded in the evidence          not grounded
- answers the question    ✓ the goal                        relevant but ungrounded: "an unarranged overdraft
-                                                           costs 15 pounds a day [E1]" (E1 says it is free)
- off-topic               grounded but off-topic: a         neither
-                         correct ISA fact for an
-                         overdraft question
+answers the question, grounded in the evidence
+  ✓ the goal
+
+answers the question, not grounded
+  relevant but ungrounded: "an unarranged
+  overdraft costs 15 pounds a day [E1]"
+  (E1 says it is free)
+
+off-topic, grounded in the evidence
+  grounded but off-topic: a correct ISA fact
+  for an overdraft question
+
+off-topic, not grounded
+  neither
 ```
 
 Why a senior engineer cares: users notice irrelevant answers and complain. Ungrounded answers sound right and do damage quietly, especially in a bank. You need a check for each, and a way to know how sure the score is.

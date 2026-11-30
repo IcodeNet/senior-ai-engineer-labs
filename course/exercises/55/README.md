@@ -7,11 +7,23 @@
 This step puts steps 9.1 and 9.2 together into one React component, `FaqApp`. It is the whole screen a Northbank customer uses: a labelled question box, progress while the API searches and checks, the answer streaming in, its sources, a clear "I don't know", and errors that the user can recover from:
 
 ```text
- idle ──Ask──► loading ("Searching approved answers…", "Checking the answer…")  ← role="status", aria-live="polite"
-                 │
-                 ├─► streaming (text grows, section aria-busy="true") ─► answered (sources, links, focus → "Answer")
-                 ├─► abstained ("No approved answer found", next step, focus → heading)
-                 └─► error (role="alert", friendly message, "Try again")
+idle
+  │ Ask
+  ▼
+loading ("Searching approved answers…",
+         "Checking the answer…")
+  role="status", aria-live="polite"
+  │
+  ├─► streaming
+  │     text grows, section aria-busy="true"
+  │     └─► answered
+  │           sources, links, focus → "Answer"
+  ├─► abstained
+  │     "No approved answer found", next step,
+  │     focus → heading
+  └─► error
+        role="alert", friendly message,
+        "Try again"
 ```
 
 Why a senior engineer cares: most of what goes wrong in production UIs isn't the happy path. It is a stream that stops, a double submit, a screen reader that hears nothing, or an "I don't know" that looks like a crash. The tests here pin every state.

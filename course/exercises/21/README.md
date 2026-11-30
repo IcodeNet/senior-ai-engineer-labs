@@ -7,25 +7,42 @@
 A **skillset** is an enrichment pipeline that an indexer runs between cracking a document and indexing it. Each skill reads nodes of an in-memory **enrichment tree** and writes new nodes; **output field mappings** on the indexer copy chosen nodes into index fields.
 
 ```text
-/document                                  (one jsonArray element, cracked)
-├─ chunk, title, status, …                 source fields
-├─ language        ◄─ LanguageDetectionSkill(text = /document/chunk)
-└─ keyPhrases      ◄─ KeyPhraseExtractionSkill(text = /document/chunk, languageCode = /document/language)
-        │
-        └─ outputFieldMappings: /document/language → language, /document/keyPhrases → keyPhrases
+/document  (one jsonArray element, cracked)
+├─ chunk, title, status, …   source fields
+├─ language
+│    ◄─ LanguageDetectionSkill
+│       (text = /document/chunk)
+└─ keyPhrases
+     ◄─ KeyPhraseExtractionSkill
+        (text = /document/chunk,
+         languageCode = /document/language)
+
+outputFieldMappings:
+  /document/language   → language
+  /document/keyPhrases → keyPhrases
 ```
 
 PDFs need one more stage before text skills can read them. A scanned page has no text, only an image; a long manual has structure that a fixed-size split throws away. Two shapes cover most cases:
 
 ```text
-OCR (scans, images in PDFs)                         Document Layout (structured PDFs)
-indexer imageAction: generateNormalizedImages        indexer allowSkillsetToReadFileData: true
-/document/normalized_images/*                        /document/file_data
-  └─ OcrSkill → text                                   └─ DocumentIntelligenceLayoutSkill → markdown_document/*
-/document/content + OCR text                                 ├─ content, sections/h1, sections/h2
-  └─ MergeSkill → merged_content                             └─ SplitSkill (per section) → pages/*
-       └─ SplitSkill → pages/*
-            └─ index projection → one chunk document per page, parent_id = the PDF
+OCR (scans, images in PDFs)
+  indexer imageAction: generateNormalizedImages
+  /document/normalized_images/*
+    └─ OcrSkill → text
+  /document/content + OCR text
+    └─ MergeSkill → merged_content
+         └─ SplitSkill → pages/*
+              └─ index projection → one chunk
+                 document per page,
+                 parent_id = the PDF
+
+Document Layout (structured PDFs)
+  indexer allowSkillsetToReadFileData: true
+  /document/file_data
+    └─ DocumentIntelligenceLayoutSkill
+         → markdown_document/*
+           ├─ content, sections/h1, sections/h2
+           └─ SplitSkill (per section) → pages/*
 ```
 
 Why a senior engineer cares: enrichment turns raw text into filterable, facetable metadata without a separate pipeline, but it runs only at indexing time, it bills by document, and its mistakes (a wrong path) are silent nulls.

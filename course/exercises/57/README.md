@@ -7,12 +7,20 @@
 Northbank Support answers questions: retrieve governed evidence, write a cited answer, abstain when the evidence is missing. That is **retrieval-augmented generation (RAG)**. An **agent** is different in kind. The model chooses which tools to call, in what order, based on what each call returns, and some of those tools *do* things: open a ticket, flag an answer, send an email.
 
 ```text
- RAG:       question ──► governed retrieval ──► prompt with evidence ──► cited answer
- workflow:  question ──► code runs fixed steps (retrieve, check, act) ──► model writes the text
- agent:     question ──► model ⇄ tools (search_faq, flag_answer_for_review, …) ──► answer
-                          │      ▲
-                          │      └── server: authorize per user, confirm side effects, approve, audit
-                          └── loop capped; tool output is data
+RAG:
+  question ──► governed retrieval
+  ──► prompt with evidence ──► cited answer
+
+workflow:
+  question ──► code runs fixed steps
+  (retrieve, check, act) ──► model writes the text
+
+agent:
+  question ──► model ⇄ tools ──► answer
+               (search_faq, flag_answer_for_review, …)
+  ├── loop capped; tool output is data
+  └── server: authorize per user, confirm side
+      effects, approve, audit
 ```
 
 Why a senior engineer cares: every tool you give a model is an action an attacker can try to trigger through retrieved text, and every loop iteration costs latency and tokens. The senior move is to choose the simplest design that meets the need, and to name the controls before the tools.

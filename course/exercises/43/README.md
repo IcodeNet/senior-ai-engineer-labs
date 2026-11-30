@@ -7,11 +7,21 @@
 Every metric in step 7.1 (Retrieval metrics: Precision@k, Recall@k, MRR and NDCG) is only as good as its labels. A labelled set is a product with its own quality bar: real questions, judged consistently, pointing only at content that may be served, and split so that tuning never sees the questions used to decide a release:
 
 ```text
- support logs ─┐                       ┌─ validate: ids, duplicates, grades 0–3, governed targets, answerability
- authors ──────┼─► questions + labels ─┤
- synthetic ────┘   + intent group      └─ split by group (seeded hash) ─► dev set      (tune prompts, k, analyzers)
-                                                                       └► held-out set (decide releases; rarely read)
-                                         leakage check: no shared id, group or near-duplicate across the two
+support logs ─┐
+authors ──────┼─► questions + labels + intent group
+synthetic ────┘     │
+                    ├─ validate: ids, duplicates,
+                    │  grades 0–3, governed targets,
+                    │  answerability
+                    │
+                    └─ split by group (seeded hash)
+                         ├─► dev set
+                         │   (tune prompts, k, analyzers)
+                         └─► held-out set
+                             (decide releases; rarely read)
+
+leakage check: no shared id, group or near-duplicate
+across the two
 ```
 
 Why a senior engineer cares: a team that tunes on its test questions reports numbers that production never sees. A set that labels a draft answer as "relevant" rewards the system for leaking it.

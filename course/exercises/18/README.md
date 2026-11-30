@@ -7,9 +7,18 @@
 `northbank.ts` holds the schema you designed in step 2.2 (The Northbank schema): `northbank-faq-v1`, one document per FAQ chunk, with filterable governance fields and a vector placeholder. This step puts it on the service with `PUT /indexes/northbank-faq-v1` and, more importantly, decides what to do the **second** time you deploy it, when the definition has changed.
 
 ```text
-desired definition ──► GET /indexes/<name> ──► diff ──► none    : do nothing
-                                                   ├──► update  : PUT in place (add a field, change retrievable…)
-                                                   └──► rebuild : refuse; create northbank-faq-v2, load it, move an alias
+desired definition
+  │
+  ▼
+GET /indexes/<name>
+  │
+  ▼
+diff
+├─► none    : do nothing
+├─► update  : PUT in place
+│             (add a field, change retrievable…)
+└─► rebuild : refuse; create northbank-faq-v2,
+              load it, move an alias
 ```
 
 Why a senior engineer cares: an index is a physical structure. Some changes are free, some silently need every document reloaded, and the dangerous ones are discovered in production when someone "just makes it filterable".
@@ -34,7 +43,7 @@ Why a senior engineer cares: an index is a physical structure. Some changes are 
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text) · quickstart · about 20 min · alongside this step. Creates, loads and queries an index on a live service with the SDK this course uses.
+> - [Quickstart: Full-text search (TypeScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=typescript) · quickstart · about 20 min · alongside this step. Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents); this step makes the same index calls over REST.
 <!-- learn:end -->
 
 ## Check questions

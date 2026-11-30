@@ -15,12 +15,12 @@
   ],
   "learn": [
     {
-      "title": "Quickstart: Full-text search (JavaScript tab)",
-      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text",
+      "title": "Quickstart: Full-text search (TypeScript tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=typescript",
       "type": "quickstart",
       "minutes": 20,
       "relation": "alongside",
-      "why": "Creates, loads and queries an index on a live service with the SDK this course uses."
+      "why": "Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents); this step makes the same index calls over REST."
     }
   ]
 }

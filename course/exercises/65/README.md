@@ -7,14 +7,25 @@
 A course that creates cloud resources isn't finished when the last test passes. It's finished when nothing is left billing and you can show the evidence. This step closes Northbank in three parts: shut down and verify through the course actions, a capstone review across every module, and a completion check over everything you built.
 
 ```text
- Shut down Azure ──► deletes the recorded, course-tagged group; purges soft-deleted Azure OpenAI
-       │             marks "resources may exist" first, in case the deletion is interrupted
-       ▼
- Verify cost is zero ──► sweeps the recorded subscription: the group, every course-tagged group and resource,
-       │                 soft-deleted accounts
-       ├─ anything left  ──► banner stays ("may exist"), lists the leftovers
-       ├─ check failed   ──► banner says "Cost status unknown"
-       └─ sweep empty    ──► "✔ Verified: no course resources remain …" and only now the banner clears
+Shut down Azure
+  deletes the recorded, course-tagged group;
+  purges soft-deleted Azure OpenAI;
+  marks "resources may exist" first, in case
+  the deletion is interrupted
+  │
+  ▼
+Verify cost is zero
+  sweeps the recorded subscription: the group,
+  every course-tagged group and resource,
+  soft-deleted accounts
+  │
+  ├─ anything left ──► banner stays ("may exist"),
+  │                    lists the leftovers
+  ├─ check failed  ──► banner says
+  │                    "Cost status unknown"
+  └─ sweep empty   ──► "✔ Verified: no course
+                       resources remain …" and
+                       only now the banner clears
 ```
 
 Why a senior engineer cares: "I deleted it" is a claim; a verify that sweeps by tag, after the delete, is evidence. The same discipline applies to every environment you tear down at work.

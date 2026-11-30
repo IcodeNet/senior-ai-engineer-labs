@@ -7,23 +7,41 @@
 Step 10.2 (Azure AI Search as an MCP tool) built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search) offers a managed version. A **knowledge source** points at searchable content, such as the Northbank index. A **knowledge base** combines one or more sources and runs **agentic retrieval**: optional query planning, parallel subqueries, semantic ranking and either extractive grounding data or a synthesized answer. Each knowledge base is also an MCP server with one tool, `knowledge_base_retrieve`.
 
 ```text
- knowledge source "northbank-ks" ──► index northbank-faq-v1 (semantic config, readable citation fields)
+knowledge source "northbank-ks"
+  └─► index northbank-faq-v1
+      (semantic config, readable citation fields)
+        ▲
+knowledge base "northbank-kb"
+(effort: minimal · output: extractiveData
+ · no model)
+  │
+  ├── POST /knowledgebases('northbank-kb')/retrieve
+  │     ?api-version=2026-10-01
+  │     intents · filterAddOn (governance,
+  │     server clock) · limits
+  │     headers: Authorization (service) ·
+  │     x-ms-query-source-authorization (the user)
+  │
+  └── MCP: /knowledgebases/northbank-kb/mcp
+        ?api-version=2026-04-01
+        (tool: knowledge_base_retrieve)
+        → response (grounding chunks) · references
+          · activity
             ▲
- knowledge base "northbank-kb" (effort: minimal · output: extractiveData · no model)
-            │
-            ├── POST /knowledgebases('northbank-kb')/retrieve?api-version=2026-10-01
-            │       intents · filterAddOn (governance, server clock) · limits
-            │       headers: Authorization (service) · x-ms-query-source-authorization (the user)
-            │
-            └── MCP: /knowledgebases/northbank-kb/mcp?api-version=2026-04-01  (tool: knowledge_base_retrieve)
-                    → response (grounding chunks) · references · activity
-                         ▲
- Foundry project ── connection "northbank-kb-mcp" (RemoteTool, preview · project managed identity)
-            │
-            └── POST {project}/agents/northbank-faq/versions?api-version=v1
-                    prompt agent · one mcp tool · allowed_tools [knowledge_base_retrieve]
-                    headers: x-ms-query-source-authorization = {{search_auth_token}} (required structured input)
-                 POST {project}/openai/v1/responses · agent_reference · structured_inputs { search_auth_token }
+Foundry project
+  ── connection "northbank-kb-mcp"
+     (RemoteTool, preview · project managed identity)
+  │
+  └── POST {project}/agents/northbank-faq/versions
+        ?api-version=v1
+        prompt agent · one mcp tool ·
+        allowed_tools [knowledge_base_retrieve]
+        headers: x-ms-query-source-authorization
+          = {{search_auth_token}}
+          (required structured input)
+      POST {project}/openai/v1/responses ·
+        agent_reference ·
+        structured_inputs { search_auth_token }
 ```
 
 Why a senior engineer cares: a managed retrieval layer removes orchestration code, but it doesn't remove your responsibilities. Governance, per-user permissions and treating results as data still have to be wired in correctly.

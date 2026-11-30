@@ -7,12 +7,33 @@
 This step joins Modules 5–8 into one TypeScript service: `POST { question }` returns a cited answer or a reasoned "I don't know". Each stage is a function you have already built, and every check fails closed:
 
 ```text
- POST {question} ─► readQuestion (400) ─► governed semantic search ─► abstain? (no-results, ungoverned-results, low-relevance)
-                                          server date, keyless        │
-                                                                      ▼
-   200 {answer, citations[{label,title,sourceUri}], abstained} ◄─ checks ◄─ zod ◄─ chat (structured outputs) ◄─ evidence prompt
-   200 {IDK, [], true, reason}  ◄──────────── any failed check: invalid-model-output, model-abstained, unsupported-claims
-   502 {error} (no details)     ◄──────────── search or model unavailable
+POST {question}
+  │
+  ▼
+readQuestion (400)
+  │
+  ▼
+governed semantic search
+  server date, keyless
+  │
+  ▼
+abstain? (no-results, ungoverned-results,
+          low-relevance)
+  │
+  ▼
+evidence prompt ─► chat (structured outputs)
+  ─► zod ─► checks
+  │
+  ▼
+200 {answer, citations[{label,title,sourceUri}],
+     abstained}
+
+any failed check: invalid-model-output,
+model-abstained, unsupported-claims
+  ─► 200 {IDK, [], true, reason}
+
+search or model unavailable
+  ─► 502 {error} (no details)
 ```
 
 Why a senior engineer cares: the components are easy to get right one at a time. The service is where they get bypassed: a shortcut for empty results, a "repair" of bad JSON, an error message that leaks an endpoint. The tests here pin the whole contract.

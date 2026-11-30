@@ -5,10 +5,23 @@
 Modules 0–2 cost nothing: everything runs on your machine. From Module 3 the course creates **real, billable Azure resources**, because some things (a real index, the semantic ranker, an indexer pulling from Blob storage) cannot be faked honestly. This step explains the money and the safety rails *before* anything exists, so that you decide when resources exist and you can prove when they are gone.
 
 ```text
-plan (read-only) ──► up (type "create") ──► work ──► down (type the group name) ──► verify (sweep) ──► banner clears
-       │                                                                                    │
-       └── live list prices, region and model checks                                       └── only a clean sweep of the
-                                                                                               recorded subscription clears it
+plan (read-only)
+  │  live list prices, region and model checks
+  ▼
+up (type "create")
+  │
+  ▼
+work
+  │
+  ▼
+down (type the group name)
+  │
+  ▼
+verify (sweep)
+  │  only a clean sweep of the recorded
+  │  subscription clears the banner
+  ▼
+banner clears
 ```
 
 ## Theory

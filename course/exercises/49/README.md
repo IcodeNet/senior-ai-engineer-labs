@@ -7,11 +7,31 @@
 The answer API asks the model for JSON (`answer`, `citations`, `abstained`) and validates it with zod before anything reaches a user. That validation is essential, and it is also easy to over-trust:
 
 ```text
- model reply ─► JSON.parse ─► zod schema ──────────► evidence checks ──────────────► number check ─────────► accept
-               not JSON?      shape, types, sizes,   every citation was offered,      every number appears
-               → reject       strict keys, cross-    every [Sx] in the text is        in a cited source
-                              field rules → reject   listed → reject                  → reject
-               ◄────────── structure ──────────►     ◄──────────────── grounding (a part of truth) ────────────►
+model reply
+  │
+  ▼
+── structure ─────────────────────────────
+JSON.parse
+  not JSON? → reject
+  │
+  ▼
+zod schema
+  shape, types, sizes, strict keys,
+  cross-field rules → reject
+  │
+  ▼
+── grounding (a part of truth) ───────────
+evidence checks
+  every citation was offered, every [Sx]
+  in the text is listed → reject
+  │
+  ▼
+number check
+  every number appears in a cited source
+  → reject
+  │
+  ▼
+accept
 ```
 
 Why a senior engineer cares: "the response passed schema validation" is often reported as if it meant "the response is right". It means the response has the right shape. `{"answer": "An arranged overdraft costs 29.9% EAR [S2]", "citations": ["S2"], "abstained": false}` is perfectly valid and perfectly wrong.

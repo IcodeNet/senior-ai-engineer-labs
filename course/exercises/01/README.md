@@ -7,15 +7,22 @@ This course teaches one subject properly: **Azure AI Search** (Microsoft now doc
 You build one system from first principles to production: **Northbank Support**, a governed FAQ knowledge base for a fictional bank. Northbank's rule is simple and strict: **only approved, in-date content may ever reach the model.** Every module adds one layer.
 
 ```text
-Module 1–2   search foundations and index design        (offline: you build the mechanisms)
-Module 3     provision and load a real index            (paid: Azure, with set-up and shutdown)
-Module 4–6   chunking and embeddings, retrieval modes, governance and security   (paid: optional live tests)
-Module 7     evaluation                                  (offline)
-Module 8     a grounded-answer API with citations        (paid: optional live test)
-Module 9     a React FAQ app on that API                 (offline)
-Module 10    an agent that uses Search as a tool         (paid: optional live test)
-Module 11    operate, shut down, capstone                (offline)
-Advanced     agents and MCP, production AI, architecture drills
+Module 1–2  search foundations and index design
+            offline: you build the mechanisms
+Module 3    provision and load a real index
+            paid: Azure, with set-up and shutdown
+Module 4–6  chunking and embeddings, retrieval modes,
+            governance and security
+            paid: optional live tests
+Module 7    evaluation (offline)
+Module 8    a grounded-answer API with citations
+            paid: optional live test
+Module 9    a React FAQ app on that API (offline)
+Module 10   an agent that uses Search as a tool
+            paid: optional live test
+Module 11   operate, shut down, capstone (offline)
+Advanced    agents and MCP, production AI,
+            architecture drills
 ```
 
 Why a senior engineer cares: most "RAG" failures are retrieval and governance failures, not model failures. A model can only quote what retrieval gave it, and can only leak what retrieval was allowed to return. If you can design, measure and explain the retrieval layer, you can explain the whole system.

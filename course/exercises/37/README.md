@@ -7,9 +7,19 @@
 Governance answers "may anyone see this?". Security trimming answers "may *this user* see this?". Northbank's FAQ is mostly public. The mortgage answer is for mortgage customers, though, and the fraud-escalation playbook is for the fraud team only. Both are approved and in date, so step 6.1's filter lets them through. A second filter, built from the caller's identity on the server, removes them for everyone else:
 
 ```text
- validated token ──► identity { oid, groups } ──► (governance) and (groupIds/any(g: search.in(g, 'public|grp-…', '|')))
- (signature, aud,      groups claim only;          ▲
-  issuer, expiry)      overage → Microsoft Graph   └─ request body groups: refused
+validated token
+(signature, aud, issuer, expiry)
+  │
+  ▼
+identity { oid, groups }
+  groups claim only;
+  overage → Microsoft Graph
+  │
+  ▼
+(governance) and
+(groupIds/any(g: search.in(g, 'public|grp-…', '|')))
+  ▲
+  └─ request body groups: refused
 ```
 
 Why a senior engineer cares: a RAG system that retrieves a document the user can't open has leaked it, even if the answer only paraphrases it. Trimming belongs in retrieval, before any text reaches a model.

@@ -7,8 +7,19 @@
 The semantic ranker is **not a retrieval method**. It is a second stage. A BM25, vector or hybrid query finds and orders candidates first. Then the semantic ranker takes the **top 50** of that result, scores each one against the query with Microsoft's language-understanding models, reorders them, and extracts captions and, optionally, answers:
 
 ```text
- query ──► BM25 / vector / hybrid (RRF) ──► top 50 candidates ──► semantic ranker ──► reranked results
-           (retrieval: which documents)                           (L2: which order)   + captions, answers
+query
+  │
+  ▼
+BM25 / vector / hybrid (RRF)
+  │  retrieval: which documents
+  ▼
+top 50 candidates
+  │
+  ▼
+semantic ranker
+  │  L2: which order
+  ▼
+reranked results + captions, answers
 ```
 
 Why a senior engineer cares: it is often the cheapest large relevance gain for prose content like an FAQ. But it can only reorder what retrieval found, it has its own throughput limits and billing plan, and its scores mean something different from every other score in the response.

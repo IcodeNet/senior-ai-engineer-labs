@@ -7,12 +7,22 @@
 Step 5.4 (The retrieval bake-off) compared retrieval modes with one number, MRR@5. A senior engineer needs a small vocabulary of metrics, each of which answers a different question about the top k results:
 
 ```text
- ranked results (top 5)      a   b   c   d   e        labels: a = 3 (the answer), c = 2, x = 1 (never retrieved)
- relevant?                   ✓   ·   ✓   ·   ·
- Precision@5 = 2/5    how much of what we show is relevant
- Recall@5    = 2/3    how much of what is relevant we found       ← needs every relevant document labelled
- MRR@5       = 1      how soon the first relevant result appears
- NDCG@5      ≈ 0.905  how close the order is to the ideal order, with graded relevance
+ranked results (top 5)   a   b   c   d   e
+relevant?                ✓   ·   ✓   ·   ·
+
+labels: a = 3 (the answer), c = 2,
+        x = 1 (never retrieved)
+
+Precision@5 = 2/5
+  how much of what we show is relevant
+Recall@5    = 2/3
+  how much of what is relevant we found
+  (needs every relevant document labelled)
+MRR@5       = 1
+  how soon the first relevant result appears
+NDCG@5      ≈ 0.905
+  how close the order is to the ideal order,
+  with graded relevance
 ```
 
 Why a senior engineer cares: in RAG, retrieval is where most wrong answers start. A model can't cite a passage it never received. These metrics tell you whether the right evidence reaches the prompt, before anyone argues about the model.

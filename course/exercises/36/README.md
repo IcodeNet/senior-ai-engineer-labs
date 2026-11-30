@@ -7,9 +7,22 @@
 Northbank's rule is simple: only approved, in-date answers may reach a model or a customer. Step 2.3 (Query syntax and OData filters) wrote that rule as an OData filter. This step makes it impossible to skip. The server builds every query, the governance filter is always its first top-level conjunct, and nothing the caller sends can widen it:
 
 ```text
- caller ──► { search, filter: [clauses], top } ──► server query builder ──► gate ──► Azure AI Search ──► hit check
-            structured, allow-listed               (governance) and (…)    isGoverned               assertGovernedHits
-            no raw OData, no dates, no status       date from server clock
+caller
+  │  { search, filter: [clauses], top }
+  │  structured, allow-listed;
+  │  no raw OData, no dates, no status
+  ▼
+server query builder
+  │  (governance) and (…)
+  │  date from server clock
+  ▼
+gate: isGoverned
+  │
+  ▼
+Azure AI Search
+  │
+  ▼
+hit check: assertGovernedHits
 ```
 
 Why a senior engineer cares: a governance filter that the client, the prompt or a "please only use approved content" instruction is responsible for is a suggestion. Auditors, and the first draft answer that leaks, judge the system by what the server enforces.

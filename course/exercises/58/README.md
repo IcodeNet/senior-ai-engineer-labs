@@ -7,13 +7,24 @@
 The **Model Context Protocol (MCP)** is an open protocol through which an agent discovers and calls tools on a server. Here you build Northbank's own MCP server with the official TypeScript SDK. It has one read tool, `search_faq`, and one action, `flag_answer_for_review`. The server, not the model, owns governance, trimming and authorization.
 
 ```text
- agent (MCP client) ──tools/call search_faq { query, top }──► Northbank MCP server
-                                                             │ session: identity + roles from the validated token
-                                                             │ trimmedQuery(args, session.identity, server date)  ← step 6.2 (Per-user security trimming)
-                                                             ▼
-                                                       Azure AI Search (governed, trimmed)
- agent ──tools/call flag_answer_for_review { sourceUri, reason, approvalId }──► role? approval bound to user + source? unused?
-                                                                               └─► audit record (allowed or denied)
+agent (MCP client)
+  │ tools/call search_faq { query, top }
+  ▼
+Northbank MCP server
+  │ session: identity + roles from the
+  │   validated token
+  │ trimmedQuery(args, session.identity,
+  │   server date)
+  │   ← step 6.2 (Per-user security trimming)
+  ▼
+Azure AI Search (governed, trimmed)
+
+agent
+  │ tools/call flag_answer_for_review
+  │   { sourceUri, reason, approvalId }
+  ▼
+role? approval bound to user + source? unused?
+  └─► audit record (allowed or denied)
 ```
 
 Why a senior engineer cares: an MCP tool is an API that a model calls on behalf of a user. It needs the same discipline as any API: a strict contract, server-side authorization, and no trust in its inputs.

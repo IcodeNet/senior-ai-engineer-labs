@@ -7,10 +7,16 @@
 The most expensive answer a bank's FAQ can give is a confident one with no evidence behind it. A grounded API therefore has three outcomes, not one: answer with citations, abstain because retrieval found nothing usable, or abstain because the model, given the sources, says they don't cover the question:
 
 ```text
- hits ──► none? ─────────────────────► abstain "no-results"        (no model call)
-      └─► top reranker score < 2? ───► abstain "low-relevance"     (no model call)
-      └─► prompt the model ──► reply is the I-don't-know sentence? ─► abstain "model-abstained"
-                           └─► otherwise ─────────────────────────────► answer (checked in steps 8.3–8.4)
+hits
+├─► none?
+│     → abstain "no-results" (no model call)
+├─► top reranker score < 2?
+│     → abstain "low-relevance" (no model call)
+└─► prompt the model
+    ├─► reply is the I-don't-know sentence?
+    │     → abstain "model-abstained"
+    └─► otherwise
+          → answer (checked in steps 8.3–8.4)
 ```
 
 Why a senior engineer cares: abstention is a product feature with its own metrics. Too little and the system invents answers. Too much and it refuses questions it could answer, and users stop trusting it.

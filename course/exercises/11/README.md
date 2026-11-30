@@ -35,7 +35,7 @@ Why a senior engineer cares: governance is a **schema property**. If `status` is
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=javascript) · quickstart · about 20 min · to go deeper. Creates, loads and queries an index with the JavaScript SDK (@azure/search-documents) that the TypeScript track uses.
+> - [Quickstart: Full-text search (TypeScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=typescript) · quickstart · about 20 min · to go deeper. Creates, loads and queries an index in TypeScript with the Azure SDK (@azure/search-documents), the language of the TypeScript track.
 > - [Quickstart: Full-text search (C# tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=csharp) · quickstart · about 20 min · to go deeper. Creates, loads and queries the same kind of index with the .NET SDK (Azure.Search.Documents), the Azure AI Search library for C#.
 <!-- learn:end -->
 

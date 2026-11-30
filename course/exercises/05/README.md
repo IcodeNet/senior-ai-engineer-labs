@@ -5,9 +5,22 @@
 A language model knows what it was trained on, up to a date, and nothing about Northbank's fees, today's policy or which answers compliance has approved. **Retrieval-augmented generation (RAG)** fixes that: for each question, retrieve a few relevant, permitted passages and give them to the model as evidence.
 
 ```text
-question ──► governance filter ──► retrieve top k ──► pack into the context budget ──► model ──► answer + citations
-                   ▲
-                   └── approved, in force today; enforced on the server
+question
+  │
+  ▼
+governance filter ◄── approved, in force today;
+  │                   enforced on the server
+  ▼
+retrieve top k
+  │
+  ▼
+pack into the context budget
+  │
+  ▼
+model
+  │
+  ▼
+answer + citations
 ```
 
 Why a senior engineer cares: retrieval is where you control **what the model is allowed to know**. It decides relevance, freshness, permissions and cost per request. Azure AI Search is the retrieval layer in this course; the model only composes an answer from what Search returned.

@@ -54,6 +54,10 @@ if (only && only !== "typescript") {
     for (const name of problemFiles)
       if (name !== manifest.entry)
         assert.equal(await readFile(join(step.problem, name), "utf8"), await readFile(join(step.solution, name), "utf8"), `${step.id} ${only}: only ${manifest.entry} may differ, not ${name}`);
+    // A .NET project that restores from a lock file must ship it, so CI restores the same packages in locked mode.
+    for (const name of problemFiles.filter((n) => n.endsWith(".csproj")))
+      if (/<RestorePackagesWithLockFile>true</.test(await readFile(join(step.problem, name), "utf8")))
+        assert.ok(problemFiles.includes("packages.lock.json"), `${step.id} ${only}: ${name} restores with a lock file, so packages.lock.json must be committed`);
     const adapter = registry.require(manifest.runtime);
     for (const variant of ["problem", "solution"]) {
       const workspace = await mkdtemp(join(tmpdir(), `icode-${only}-${step.id}-`));

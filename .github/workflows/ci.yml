@@ -78,12 +78,6 @@ jobs:
         run: npm run setup
       - name: Validate the .NET track
         run: npm run validate -- --track dotnet
-      - name: Print generated NuGet lock files (temporary)
-        run: |
-          for d in exercises/*/tracks/dotnet/solution; do
-            dotnet restore "$d" > /dev/null
-            echo "::group::$d/packages.lock.json"; cat "$d/packages.lock.json"; echo "::endgroup::"
-          done
       - name: .NET track acceptance (starters fail, solutions pass)
         env:
           ICODE_TRACK: dotnet

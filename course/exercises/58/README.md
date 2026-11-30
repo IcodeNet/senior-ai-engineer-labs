@@ -83,9 +83,3 @@ The tests connect a real MCP client over `InMemoryTransport`. They check the fil
 ## Recap and next
 
 You can build an MCP server whose tools are governed and trimmed from the caller's identity, expose an action that needs authorization the model can't forge, audit every call, and keep retrieved text in the data channel. **Next:** step 10.3 (Foundry IQ knowledge bases and agentic retrieval) uses Microsoft's managed version of this idea: a Foundry IQ knowledge base, its retrieve action and its `knowledge_base_retrieve` MCP tool.
-
-## Further reading
-
-- [Call a knowledge base's MCP endpoint (Microsoft's managed MCP tool)](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve#call-the-mcp-endpoint)
-- [Secure MCP servers (recommended practices)](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
-- [Document-level access control in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)

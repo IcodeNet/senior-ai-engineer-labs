@@ -88,9 +88,3 @@ The tests cover a page finder, the Northbank FAQ, a fixed review process, an ope
 ## Recap and next
 
 You can tell RAG, workflows and agents apart, explain why authorization, confirmation, approval and audit belong to the application, and argue when an agent is the wrong choice. **Next:** step 10.2 (Azure AI Search as an MCP tool) builds Northbank's search as an MCP tool, governed on the server, with one authorized and audited action.
-
-## Further reading
-
-- [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
-- [Agentic retrieval overview](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview)
-- [Secure MCP servers (recommended practices)](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)

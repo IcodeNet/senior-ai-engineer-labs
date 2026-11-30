@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Northbank.Course;
 
 /// <summary>A major.minor.patch version, compared numerically.</summary>
-public readonly record struct Version(int Major, int Minor, int Patch) : IComparable<Version>
+public readonly record struct ToolVersion(int Major, int Minor, int Patch) : IComparable<ToolVersion>
 {
-    public int CompareTo(Version other) =>
+    public int CompareTo(ToolVersion other) =>
         Major != other.Major ? Major.CompareTo(other.Major) : Minor != other.Minor ? Minor.CompareTo(other.Minor) : Patch.CompareTo(other.Patch);
 
     public override string ToString() => $"{Major}.{Minor}.{Patch}";
@@ -42,23 +42,23 @@ public sealed record Report(bool Ready, bool Billable, IReadOnlyList<Check> Chec
 
 public static class Readiness
 {
-    public static readonly Version MinimumNode = new(22, 13, 0);
-    public static readonly Version MinimumDotnet = new(8, 0, 0);
+    public static readonly ToolVersion MinimumNode = new(22, 13, 0);
+    public static readonly ToolVersion MinimumDotnet = new(8, 0, 0);
     public static readonly IReadOnlyList<string> CostMarkers = ["env.json", "resources-may-exist.json", "cost-status-unknown.json"];
 
     private static readonly Regex VersionPattern = new(@"(\d+)\.(\d+)(?:\.(\d+))?", RegexOptions.CultureInvariant);
 
-    public static Version ParseVersion(string text)
+    public static ToolVersion ParseVersion(string text)
     {
         // TODO: extract major.minor[.patch] from text such as "v22.13.0" or "git version 2.47.1"; throw FormatException("Not a version: ...") otherwise.
         throw new NotImplementedException("Not implemented: ParseVersion");
     }
 
-    public static bool AtLeast(Version version, Version minimum) =>
-        // TODO: compare major, minor and patch in order (Version.CompareTo does it).
+    public static bool AtLeast(ToolVersion version, ToolVersion minimum) =>
+        // TODO: compare major, minor and patch in order (ToolVersion.CompareTo does it).
         throw new NotImplementedException("Not implemented: AtLeast");
 
-    private static Version? TryParse(string? text)
+    private static ToolVersion? TryParse(string? text)
     {
         if (string.IsNullOrEmpty(text)) return null;
         try { return ParseVersion(text); } catch (FormatException) { return null; }

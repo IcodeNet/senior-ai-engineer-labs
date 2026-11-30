@@ -59,7 +59,8 @@ function trackFiles(dir: string): string[] {
 
 /**
  * Track hands-on in `exercises/NN/tracks/<track>/`: a declared track, with only lab.json, problem/ and solution/, the
- * same files in both, and only the entry file different. The lesson stays shared in the step.
+ * same files in both, and only the entry file different. The lesson stays shared in the step. Every finding here is an
+ * error, so the review fails on it.
  */
 function reviewTracks(base: string, rel: string, declared: Set<string>): Finding[] {
   const findings: Finding[] = [];
@@ -71,28 +72,28 @@ function reviewTracks(base: string, rel: string, declared: Set<string>): Finding
       continue;
     }
     for (const name of readdirSync(dir).sort())
-      if (!TRACK_ENTRIES.includes(name)) findings.push(warn('course-step-layout', `${where}/${name}`, `Unexpected ${name} in track hands-on; it contains only lab.json, problem/ and solution/.`));
+      if (!TRACK_ENTRIES.includes(name)) findings.push(error('course-step-layout', `${where}/${name}`, `Unexpected ${name} in track hands-on; it contains only lab.json, problem/ and solution/.`));
     let entry: string | undefined;
     try {
       entry = (json(join(dir, 'lab.json')) as { entry?: string }).entry;
     } catch {
-      findings.push(warn('course-config', `${where}/lab.json`, 'Track lab.json is missing or not valid JSON.'));
+      findings.push(error('course-config', `${where}/lab.json`, 'Track lab.json is missing or not valid JSON.'));
       continue;
     }
     if (!entry) {
-      findings.push(warn('course-config', `${where}/lab.json`, 'Track lab.json must name its entry file.'));
+      findings.push(error('course-config', `${where}/lab.json`, 'Track lab.json must name its entry file.'));
       continue;
     }
     const [problem, solution] = VARIANTS.map(v => trackFiles(join(dir, v)));
-    if (problem.join() !== solution.join()) findings.push(warn('course-variant-parity', where, 'problem/ and solution/ must contain the same files.'));
+    if (problem.join() !== solution.join()) findings.push(error('course-variant-parity', where, 'problem/ and solution/ must contain the same files.'));
     for (const name of solution.filter(n => n !== entry && problem.includes(n)))
       if (readFileSync(join(dir, 'problem', name), 'utf8') !== readFileSync(join(dir, 'solution', name), 'utf8'))
-        findings.push(warn('course-variant-parity', `${where}/problem/${name}`, `${name} differs between problem and solution; only ${entry} may differ.`));
+        findings.push(error('course-variant-parity', `${where}/problem/${name}`, `${name} differs between problem and solution; only ${entry} may differ.`));
     const read = (v: string) => (existsSync(join(dir, v, entry!)) ? readFileSync(join(dir, v, entry!), 'utf8') : '');
     const [starter, reference] = [read('problem'), read('solution')];
-    if (!starter.includes('Not implemented')) findings.push(warn('course-starter', `${where}/problem/${entry}`, 'Starter should fail on "Not implemented" errors, not on setup.'));
-    if (/Not implemented|TODO/.test(reference)) findings.push(warn('course-solution', `${where}/solution/${entry}`, 'Reference solution still contains a stub or TODO.'));
-    if (starter !== '' && starter === reference) findings.push(warn('course-starter', `${where}/problem/${entry}`, 'Starter is identical to the solution.'));
+    if (!starter.includes('Not implemented')) findings.push(error('course-starter', `${where}/problem/${entry}`, 'Starter should fail on "Not implemented" errors, not on setup.'));
+    if (/Not implemented|TODO/.test(reference)) findings.push(error('course-solution', `${where}/solution/${entry}`, 'Reference solution still contains a stub or TODO.'));
+    if (starter !== '' && starter === reference) findings.push(error('course-starter', `${where}/problem/${entry}`, 'Starter is identical to the solution.'));
   }
   return findings;
 }

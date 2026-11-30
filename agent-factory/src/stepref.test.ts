@@ -30,6 +30,14 @@ it('catches the second id in a mixed list and bare id lists', () => {
   expect(lines('and, for 17–21, 23, 27 live tests\n')).toEqual(['x.md:1']);
 });
 
+it('flags a bare one-digit folder id after a step keyword, but not module.step numbers or counts', () => {
+  expect(folderIdsIn('BM25 (step 7), vectors (step 5.1)')).toEqual(['7']);
+  expect(folderIdsIn('see steps 4 and 5')).toEqual(['4', '5']);
+  expect(lines('BM25 (step 7) ranks matches.\n')).toEqual(['x.md:1']);
+  for (const line of ['See step 3.1, Provision.', 'It takes 3 steps.', 'Three steps, 3 of them live.', 'Step A1.1 and step 10.2.'])
+    expect(folderIdsIn(line), line).toEqual([]);
+});
+
 it('has no false positives on prices, years, API versions, ports, counts and module numbers', () => {
   const clean = [
     'A session costs about 0.40 USD; a forgotten one 2.42 USD a day.',

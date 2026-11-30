@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Northbank.Course;
 
 /// <summary>A major.minor.patch version, compared numerically.</summary>
-public readonly record struct Version(int Major, int Minor, int Patch) : IComparable<Version>
+public readonly record struct ToolVersion(int Major, int Minor, int Patch) : IComparable<ToolVersion>
 {
-    public int CompareTo(Version other) =>
+    public int CompareTo(ToolVersion other) =>
         Major != other.Major ? Major.CompareTo(other.Major) : Minor != other.Minor ? Minor.CompareTo(other.Minor) : Patch.CompareTo(other.Patch);
 
     public override string ToString() => $"{Major}.{Minor}.{Patch}";
@@ -42,22 +42,25 @@ public sealed record Report(bool Ready, bool Billable, IReadOnlyList<Check> Chec
 
 public static class Readiness
 {
-    public static readonly Version MinimumNode = new(22, 13, 0);
-    public static readonly Version MinimumDotnet = new(8, 0, 0);
+    public static readonly ToolVersion MinimumNode = new(22, 13, 0);
+    public static readonly ToolVersion MinimumDotnet = new(8, 0, 0);
     public static readonly IReadOnlyList<string> CostMarkers = ["env.json", "resources-may-exist.json", "cost-status-unknown.json"];
 
     private static readonly Regex VersionPattern = new(@"(\d+)\.(\d+)(?:\.(\d+))?", RegexOptions.CultureInvariant);
 
-    public static Version ParseVersion(string text)
+    public static ToolVersion ParseVersion(string text)
     {
         var match = VersionPattern.Match(text);
         if (!match.Success) throw new FormatException($"Not a version: {text}");
         return new(int.Parse(match.Groups[1].Value), int.Parse(match.Groups[2].Value), match.Groups[3].Success ? int.Parse(match.Groups[3].Value) : 0);
     }
 
-    public static bool AtLeast(Version version, Version minimum) => version.CompareTo(minimum) >= 0;
+    public static bool AtLeast(ToolVersion version, ToolVersion minimum) => version.CompareTo(minimum) >= 0;
 
-    private static Version? TryParse(string? text)
+    /// <summary>The first seven characters of a commit, or all of it when it is shorter.</summary>
+    private static string Short(string commit) => commit.Length > 7 ? commit[..7] : commit;
+
+    private static ToolVersion? TryParse(string? text)
     {
         if (string.IsNullOrEmpty(text)) return null;
         try { return ParseVersion(text); } catch (FormatException) { return null; }
@@ -83,9 +86,9 @@ public static class Readiness
         if (facts.EngineCommit is null)
             checks.Add(new("engine", Status.Fail, "Engine not installed: run `npm run setup`"));
         else if (facts.EngineCommit != facts.PinnedCommit)
-            checks.Add(new("engine", Status.Warn, $"Engine {facts.EngineCommit[..7]} differs from the pinned {facts.PinnedCommit[..7]}; fine for a local ICODE_ENGINE_DIR, otherwise run `npm run setup`"));
+            checks.Add(new("engine", Status.Warn, $"Engine {Short(facts.EngineCommit)} differs from the pinned {Short(facts.PinnedCommit)}; fine for a local ICODE_ENGINE_DIR, otherwise run `npm run setup`"));
         else
-            checks.Add(new("engine", Status.Pass, $"Engine pinned at {facts.PinnedCommit[..7]}"));
+            checks.Add(new("engine", Status.Pass, $"Engine pinned at {Short(facts.PinnedCommit)}"));
         checks.Add(facts.AzureCli is { } az
             ? new("azure-cli", Status.Pass, $"Azure CLI {az}")
             : new("azure-cli", Status.Warn, "Azure CLI not found; you need it only from Module 3, the first paid step"));

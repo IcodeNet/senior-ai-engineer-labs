@@ -282,4 +282,10 @@ it('track hands-on keeps parity: same files, only the entry differs, a failing s
     'course-starter course/exercises/02/tracks/dotnet/problem/Code.cs',
     'course-solution course/exercises/03/tracks/dotnet/solution/Code.cs',
   ]);
+  expect(new Set(reviewCourse(root).map(f => f.severity))).toEqual(new Set(['error']));
+});
+
+it('an extra file beside lab.json in a track folder is an error, so the review fails', () => {
+  const root = course({ '01': dotnet({ 'tracks/dotnet/Stray.cs': 'x\n' }) }, ['01'], 'm', TRACKS);
+  expect(reviewCourse(root).map(f => [f.rule, f.severity, f.file])).toEqual([['course-step-layout', 'error', 'course/exercises/01/tracks/dotnet/Stray.cs']]);
 });

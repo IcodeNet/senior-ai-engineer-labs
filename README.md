@@ -21,6 +21,8 @@ npm run setup   # installs the pinned Icode engine and the course dependencies
 npm start       # opens the workshop at http://127.0.0.1:5173
 ```
 
+To update, run `git pull && npm start` in `course/`. `npm start` checks the engine checkout against the pin in `course/icode/engine.json` and moves it there first when they differ.
+
 Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress are saved locally; **Reset your code to the starter** restores the starter.
 
 | Module | Steps | Status |

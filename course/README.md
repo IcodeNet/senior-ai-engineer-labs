@@ -24,7 +24,7 @@ npm start         # opens the workshop at http://127.0.0.1:5173 (API on 4317)
 
 Choose a lesson, read it, edit **Your code**, then **Run tests**. Open **Compare** to see your code next to the solution when you are stuck. Your work and progress are stored in `.workshop/` (git-ignored), so they survive restarts; **Reset your code to the starter** (in the **⋯** menu) restores the starter and keeps a backup.
 
-The engine is pinned by commit in `icode/engine.json`. To use a local engine checkout instead, set `ICODE_ENGINE_DIR=/path/to/Icode-workshop`.
+To update the course, run `git pull && npm start`. The engine is pinned by commit in `icode/engine.json`, and every course command except `npm run setup` checks `.icode/engine` against the pin before it runs. When they differ, or the checkout is missing, it prints `Updating the engine to <commit> (pinned in icode/engine.json)…` and runs the same steps as `npm run setup`. If the update cannot run (offline, or local changes in `.icode/engine`, which are never discarded), the command stops and says to run `npm run setup`. `ICODE_SKIP_ENGINE_CHECK=1` runs the engine as it is, with a warning. To use a local engine checkout instead, set `ICODE_ENGINE_DIR=/path/to/Icode-workshop`; that checkout is not checked against the pin.
 
 ## Tracks
 
@@ -180,7 +180,7 @@ npm run typecheck     # strict TypeScript over every starter and solution
 npm run validate      # engine course validation
 npm test              # through the engine: every starter fails, every solution passes, learner journey
 npm run test:browser  # real UI in Chromium (needs: npx playwright install chromium)
-npm run test:tools    # Azure setup/shutdown decision logic, offline
+npm run test:tools    # engine pin check and Azure setup/shutdown decision logic, offline
 ```
 
 `npm test` writes `acceptance-results/icode.json`. CI (`course` job in `.github/workflows/ci.yml`) runs all of the above.

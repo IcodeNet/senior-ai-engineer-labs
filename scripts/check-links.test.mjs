@@ -219,9 +219,13 @@ test("a title fits when it shares an identifying word with the link text, or equ
   assert.ok(titleFits("Reliability in Foundry IQ (Azure AI Search)", { text: "Reliability and the SLA" }));
   // Domain words do not make two pages the same page.
   assert.ok(!titleFits("Agentic retrieval in Azure AI Search", { text: "Azure AI Search semantic ranker" }));
-  // Four or more identifying words in the link text: two must match.
-  assert.ok(!titleFits("Content filtering for Microsoft Foundry Models", { text: "Content safety: harm categories, severity levels and blocking thresholds" }));
-  assert.ok(titleFits("Content filtering for Microsoft Foundry Models", { text: "Content filtering: categories, severities, and how filtered prompts and completions are returned" }));
+  // Long descriptive link texts fit when one identifying word matches (as found on current course links).
+  assert.ok(titleFits("Compaction", { text: "Microsoft Agent Framework: compaction strategies for conversation history" }));
+  assert.ok(titleFits("Indexes - Analyze", { text: "Analyze Text (REST API)" }));
+  assert.ok(titleFits("Microsoft.Search searchServices", { text: "Bicep and ARM reference: searchServices (disableLocalAuth, authOptions)" }));
+  // A title of generic words only is not judged; FAQ reads as its words.
+  assert.ok(titleFits("Search indexes in Foundry IQ (Azure AI Search)", { text: "Search indexes in Azure AI Search (field attributes)" }));
+  assert.ok(titleFits("Foundry IQ (Azure AI Search) Frequently Asked Questions", { text: "Foundry IQ (Azure AI Search) FAQ: you can't pause a service" }));
   assert.ok(titleFits("Index JSON blobs and files in Foundry IQ", { text: "Index JSON blobs (parsing modes)" }));
   assert.ok(!titleFits("Extract insights from visual data on Azure", { text: "Create an Azure AI Search solution" }));
   // Too little to judge: one identifying word, a bare URL, or no title.

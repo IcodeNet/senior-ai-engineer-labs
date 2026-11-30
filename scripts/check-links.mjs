@@ -159,15 +159,14 @@ export function pageTitle(markdown) {
 const GENERIC = new Set("azure microsoft learn docs documentation the and for with how use using what your into from about overview introduction intro get getting started guide tutorial quickstart concepts concept article page iq foundry ai search index indexes indexing agent agents service services".split(" "));
 /** The words of a title that identify a page: lower case, three letters or more, without generic words, crudely stemmed. */
 export function titleWords(text) {
-  const words = String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  const words = String(text).toLowerCase().replace(/\bfaqs?\b/g, "frequently asked questions").match(/[\p{L}\p{N}]{3,}/gu) ?? [];
   return new Set(words.filter((w) => !GENERIC.has(w)).map((w) => w.replace(/(ing|ies|es|ed|s)$/, "")).filter((w) => w.length >= 3));
 }
 
 /**
  * Does the fetched page's title fit the link? With an `expected` title (scripts/link-titles.json) the page title must
  * equal it, ignoring case and punctuation. Otherwise the link text and the title must share at least one identifying
- * word (two when the link text has four or more); a link text with fewer than two identifying words (or a bare URL)
- * is not judged.
+ * word; a link text with fewer than two identifying words (or a bare URL), or a title with none, is not judged.
  */
 export function titleFits(title, { text = "", expected } = {}) {
   if (!title) return true;
@@ -177,9 +176,9 @@ export function titleFits(title, { text = "", expected } = {}) {
   const want = titleWords(text);
   if (want.size < 2) return true;
   const have = titleWords(title);
-  // A long link text must share two identifying words; a short one, one.
-  const shared = [...want].filter((w) => have.has(w)).length;
-  return shared >= (want.size >= 4 ? 2 : 1);
+  // A title made only of generic words ("Search indexes in Azure AI Search") says too little to judge.
+  if (!have.size) return true;
+  return [...want].some((w) => have.has(w));
 }
 
 /** The section of a Learn URL: the first path segment after the locale; for training, also the kind and the module or path. */

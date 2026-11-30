@@ -95,6 +95,20 @@ describe("the token budget trims the oldest turns", () => {
     assert.ok(messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget, "system, memory and question together fit the budget");
   });
 
+  test("the question counts toward the budget: a longer question leaves room for fewer turns", () => {
+    const thread = make();
+    const system = estimateTokens(`${SYSTEM}\n${MEMORY_RULE}`);
+    const perTurn = estimateTokens(`<memory kind="turn">\n${thread.turns[0].content}\n</memory>`);
+    const short = "And then?";
+    const budget = system + estimateTokens(short) + 2 * perTurn;
+    assert.equal(buildContext({ system: SYSTEM, thread, question: short, budget }).trimmed, 4);
+    const long = `${short} ${"y".repeat(perTurn * 4)}`;
+    const result = buildContext({ system: SYSTEM, thread, question: long, budget });
+    assert.equal(result.trimmed, 5, "the extra question tokens push one more turn out");
+    assert.ok(result.messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget);
+    assert.throws(() => buildContext({ system: SYSTEM, thread, question: "y".repeat(4 * (budget - system) + 4), budget }), RangeError);
+  });
+
   test("a large budget keeps everything; a budget below the fixed part is an error", () => {
     const thread = make();
     assert.equal(buildContext({ system: SYSTEM, thread, question: "q", budget: 10_000 }).trimmed, 0);

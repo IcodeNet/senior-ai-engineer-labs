@@ -4,7 +4,7 @@
   "description": "Implement dot product, norms, normalisation, cosine and Euclidean distance; rank chunks by similarity; refuse to compare embeddings from different models or dimensions.",
   "cost": {
     "kind": "paid-optional",
-    "note": "This step runs offline and costs nothing, but this module's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
     "link": "Azure set-up and shutdown"
   },
   "runtime": "node",

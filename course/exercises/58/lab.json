@@ -4,7 +4,7 @@
   "description": "Build an MCP server whose search_faq tool is governed and trimmed on the server from the caller's identity, with one authorized, audited action and injection-safe results.",
   "cost": {
     "kind": "paid-optional",
-    "note": "This step runs offline and costs nothing, but this module's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
     "link": "Azure set-up and shutdown"
   },
   "runtime": "node",

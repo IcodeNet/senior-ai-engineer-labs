@@ -10,12 +10,12 @@ const KEYWORD_LIST = new RegExp(String.raw`\b(?:steps?|lessons?)\s+(${RANGE}(?:\
 /** A bare folder-id list: a range of two-digit ids followed by more ids, such as "for 17–21, 23, 27". */
 const BARE_ID_LIST = /\bfor\s+\d{2}\s*[–-]\s*\d{2}(?:\s*,\s*\d{2})+/i;
 
-/** The folder ids in a line: two-digit items in a list after a step keyword, and bare id lists. */
+/** The folder ids in a line: one- or two-digit items in a list after a step keyword ("step 7", "step 17"), and bare id lists. */
 export function folderIdsIn(line: string): string[] {
   const found: string[] = [];
   for (const m of line.matchAll(KEYWORD_LIST))
     for (const item of m[1].split(/\s*(?:[–-]|,|\band\b|\bor\b)\s*/))
-      if (/^\d{2}$/.test(item.trim())) found.push(item.trim());
+      if (/^\d{1,2}$/.test(item.trim())) found.push(item.trim());
   const bare = BARE_ID_LIST.exec(line);
   if (bare) found.push(...(bare[0].match(/\d{2}/g) ?? []));
   return found;

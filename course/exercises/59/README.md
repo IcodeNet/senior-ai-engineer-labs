@@ -128,13 +128,3 @@ The **live test** (skipped without `.azure/env.json`) needs the Northbank index 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
 You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, create a Foundry agent with that tool through the project endpoint with the user's token per request, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.
-
-## Further reading
-
-- [Tutorial: an end-to-end agentic retrieval solution](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-pipeline)
-- [Query a knowledge base: retrieve action and MCP endpoint](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve)
-- [Create a knowledge base](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-knowledge-base)
-- [Create a search index knowledge source](https://learn.microsoft.com/en-us/azure/search/agentic-knowledge-source-how-to-search-index)
-- [Set the retrieval reasoning effort](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-set-retrieval-reasoning-effort)
-- [Connect a Foundry IQ (Azure AI Search) knowledge base to Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect)
-- [Customize agent behavior at runtime with structured inputs](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/structured-inputs)

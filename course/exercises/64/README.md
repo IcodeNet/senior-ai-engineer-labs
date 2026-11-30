@@ -101,11 +101,3 @@ explanation: >-
 ## Recap and next
 
 You can read the platform metrics and know their limits, turn resource logs into a throttling rate and p95 latency, set alerts that don't fire on noise, read indexer run history past the overall status, and rebuild an index behind an alias with no downtime. **Next:** step 11.3 (Shut down, verify and capstone) shuts the course down, verifies cost is zero, and checks that everything you built is present and passing.
-
-## Further reading
-
-- [Monitor query requests (metrics, logs, alerts)](https://learn.microsoft.com/en-us/azure/search/search-monitor-queries)
-- [Monitoring data reference (metrics and log schema)](https://learn.microsoft.com/en-us/azure/search/monitor-azure-cognitive-search-data-reference)
-- [Configure diagnostic logging](https://learn.microsoft.com/en-us/azure/search/search-monitor-enable-logging)
-- [Monitor indexer status and results](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
-- [Create an index alias](https://learn.microsoft.com/en-us/azure/search/search-how-to-alias)

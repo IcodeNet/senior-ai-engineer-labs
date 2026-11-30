@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Connect agents to Model Context Protocol servers",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol",
+      "type": "how-to",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "Foundry's tool approval for MCP calls, a non-empty allowed_tools list, and tool results treated as untrusted input."
+    }
+  ]
 }

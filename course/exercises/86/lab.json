@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Architecture strategies for safe deployment practices",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments",
+      "type": "guide",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "Progressive exposure, health models, bake time and when to roll back or forward, from the Well-Architected Framework."
+    }
+  ]
 }

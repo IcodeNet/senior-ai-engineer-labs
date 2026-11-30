@@ -31,6 +31,14 @@ A candidate that misses any bar is rejected with every reason listed. The surviv
 
 **In production.** Replace point estimates with ranges (best/worst case per value), compute the weight at which the winner flips exactly, and record the scorecard as an ADR in `docs/architecture/`.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Select, deploy, and evaluate Microsoft Foundry models](https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/) · module · about 50 min · alongside this step. Comparing catalog models on quality, safety, cost and performance benchmarks, then evaluating the choice, with an exercise.
+> - [Choose a custom AI agent development path](https://learn.microsoft.com/en-us/training/modules/choose-ai-agent-development-path/) · module · about 40 min · alongside this step. The build-or-buy side of the decision: Copilot Studio, Foundry and the Agents SDKs compared against business and technical criteria.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

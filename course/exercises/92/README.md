@@ -25,6 +25,13 @@ AI-specific failure modes are often **silent**: drifted embeddings, stale docume
 
 **In production.** Weight severity by affected users, add an owner and due date per action, and generate test cases (Module 7) from every high-severity failure mode.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Architecture strategies for performing failure mode analysis](https://learn.microsoft.com/en-us/azure/well-architected/reliability/failure-mode-analysis) · guide · about 25 min · alongside this step. Failure mode analysis per flow, with blast radius, detection and mitigation, from the Well-Architected Framework.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

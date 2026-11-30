@@ -21,6 +21,13 @@ The embedding in the tests is a toy concept counter so the arithmetic is visible
 
 **In production.** Tune the threshold on labelled question pairs and report the wrong-hit rate, cap entries per scope with LRU eviction, subscribe to index updates to invalidate automatically, and cache retrieval results separately from generated answers.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Enable semantic caching for LLM APIs in Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching) · how-to · about 25 min · alongside this step. The gateway's semantic cache lookup and store policies, with vary-by partitioning and a tunable score threshold.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

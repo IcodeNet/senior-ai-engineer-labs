@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Architecture strategies for defining reliability targets",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics",
+      "type": "guide",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "SLOs, SLIs and composite targets from the Well-Architected Framework, including correctness targets beside availability."
+    }
+  ]
 }

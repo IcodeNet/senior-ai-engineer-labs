@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Build agent-driven workflows using Microsoft Foundry",
+      "url": "https://learn.microsoft.com/en-us/training/modules/build-agent-workflows-microsoft-foundry/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "Workflows that own the steps around agents, with routing, loops and human-in-the-loop escalation, as a managed version of an explicit plan."
+    }
+  ]
 }

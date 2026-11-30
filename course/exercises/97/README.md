@@ -82,10 +82,12 @@ explanation: >-
 - [Foundry Models sold by Azure: embeddings](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#embeddings)
 - [Azure OpenAI Embedding skill: supported dimensions](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)
 - [Embedding model migration best practices](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models)
-- [Manage Azure OpenAI quota (TPM, RPM and their ratio)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
 - [Provisioned throughput: sizing from call shape](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/provisioned-throughput)
 - [Hybrid search ranking with RRF](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking)
 - [Estimate and manage capacity](https://learn.microsoft.com/en-us/azure/search/search-capacity-planning)
 - [Plan and manage costs of a search service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs)
+
+**Microsoft Learn: training, credentials and guides**
+- [Get started with AI architecture design](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/ai-get-started) (Azure Architecture Center: AI services, a baseline Foundry chat architecture and the reference architectures to review a design against)
 
 That completes Advanced A3 and the course's advanced modules.

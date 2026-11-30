@@ -18,6 +18,13 @@ Why a senior engineer cares: step 11.2 (Monitoring and operations) alerts on thr
 
 **In production.** Add a refusal-rate SLI, per-tenant SLOs for a multi-tenant service, and an error-budget policy check that blocks a deployment (Module 7) when the quality budget is exhausted.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Architecture strategies for defining reliability targets](https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics) · guide · about 25 min · alongside this step. SLOs, SLIs and composite targets from the Well-Architected Framework, including correctness targets beside availability.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -7,7 +7,7 @@ public class ReadinessTests
 {
     private const string Pin = "c4099e4f2e43805cd1cc1797960fbb72bc006bd3";
     private static readonly Facts Healthy = new(
-        Node: "v22.13.0", Npm: "10.9.2", Dotnet: "8.0.404", Git: "git version 2.47.1",
+        Node: "v22.13.0", Npm: "10.9.2", Dotnet: "10.0.100", Git: "git version 2.47.1",
         EngineCommit: Pin, PinnedCommit: Pin, AzureCli: "2.67.0", AzureMarkers: []);
 
     private static Status? StatusOf(Facts facts, string id) => Readiness.Evaluate(facts).Checks.FirstOrDefault(c => c.Id == id)?.Status;
@@ -17,7 +17,7 @@ public class ReadinessTests
     {
         Assert.Equal(new ToolVersion(22, 13, 0), Readiness.ParseVersion("v22.13.0"));
         Assert.Equal(new ToolVersion(2, 47, 1), Readiness.ParseVersion("git version 2.47.1"));
-        Assert.Equal(new ToolVersion(8, 0, 404), Readiness.ParseVersion("8.0.404"));
+        Assert.Equal(new ToolVersion(10, 0, 100), Readiness.ParseVersion("10.0.100"));
         Assert.Equal(new ToolVersion(24, 1, 0), Readiness.ParseVersion("24.1"));
         var error = Assert.Throws<FormatException>(() => Readiness.ParseVersion("not installed"));
         Assert.Contains("Not a version", error.Message);
@@ -29,7 +29,7 @@ public class ReadinessTests
         Assert.True(Readiness.AtLeast(new(22, 13, 0), new(22, 13, 0)));
         Assert.False(Readiness.AtLeast(new(22, 9, 9), new(22, 13, 0)));
         Assert.True(Readiness.AtLeast(new(23, 0, 0), new(22, 13, 0)));
-        Assert.False(Readiness.AtLeast(new(7, 0, 410), new(8, 0, 0)));
+        Assert.False(Readiness.AtLeast(new(9, 0, 100), new(10, 0, 0)));
     }
 
     [Fact]
@@ -49,8 +49,8 @@ public class ReadinessTests
         Assert.Equal(Status.Fail, StatusOf(Healthy with { Node = "" }, "node"));
         Assert.Equal(Status.Fail, StatusOf(Healthy with { Npm = null }, "npm"));
         Assert.Equal(Status.Fail, StatusOf(Healthy with { Dotnet = null }, "dotnet"));
-        Assert.Equal(Status.Fail, StatusOf(Healthy with { Dotnet = "7.0.410" }, "dotnet"));
-        Assert.Equal(Status.Pass, StatusOf(Healthy with { Dotnet = "9.0.100" }, "dotnet"));
+        Assert.Equal(Status.Fail, StatusOf(Healthy with { Dotnet = "9.0.100" }, "dotnet"));
+        Assert.Equal(Status.Pass, StatusOf(Healthy with { Dotnet = "11.0.100" }, "dotnet"));
         Assert.Equal(Status.Fail, StatusOf(Healthy with { Git = null }, "git"));
         Assert.False(Readiness.Evaluate(Healthy with { Git = null }).Ready);
     }

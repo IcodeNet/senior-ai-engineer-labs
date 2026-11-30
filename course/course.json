@@ -15,7 +15,7 @@
       "title": ".NET (C#)",
       "language": "C#",
       "runtime": "dotnet",
-      "description": "C# on .NET 8 or later with xUnit. The lessons are shared; the hands-on code is C#. Steps not yet ported show as not in this track.",
+      "description": "C# on .NET 10 (LTS) or later with xUnit. The lessons are shared; the hands-on code is C#. Steps not yet ported show as not in this track.",
       "steps": [
         "01",
         "02",

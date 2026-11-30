@@ -1,0 +1,24 @@
+name: tmp-lockfiles
+on:
+  push:
+    branches: [chore/dotnet-10]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet --info
+      - run: |
+          for p in Microsoft.NET.Test.Sdk xunit xunit.runner.visualstudio; do dotnet package search "$p" --exact-match --source https://api.nuget.org/v3/index.json --format json | head -c 4000; echo; done
+      - run: |
+          for f in $(find course -name '*.csproj'); do dotnet restore "$f" --force-evaluate -p:RestoreLockedMode=false; done
+      - run: tar czf locks.tgz $(find course -name packages.lock.json)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: locks
+          path: locks.tgz

@@ -429,6 +429,13 @@
           "steps": [
             "60"
           ]
+        },
+        {
+          "id": "multi-agent-router",
+          "title": "Multi-agent router with a shared approval gate",
+          "steps": [
+            "61"
+          ]
         }
       ]
     },

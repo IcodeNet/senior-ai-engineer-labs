@@ -93,7 +93,7 @@ The tests check that a follow-up resolves from history (a fake search finds the 
 
 ## Recap and next
 
-You can keep conversation memory per user, budget it with a window and a summary, rewrite follow-ups for retrieval, and keep memory text from acting as instructions, and you can say how Foundry conversations and threads store and truncate history. **Next:** Module 11 sizes, monitors and shuts down the service, starting with step 11.1 (Capacity and cost).
+You can keep conversation memory per user, budget it with a window and a summary, rewrite follow-ups for retrieval, and keep memory text from acting as instructions, and you can say how Foundry conversations and threads store and truncate history. **Next:** step 10.5 (Multi-agent router with a shared approval gate) splits the agent into a router and two specialists, with one approval gate for side effects.
 
 ## Further reading
 

@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Plan and manage costs of a Foundry IQ (Azure AI Search) service",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Microsoft's cost model for a search service: what bills while it exists, and how to monitor and reduce it."
+    }
   ]
 }

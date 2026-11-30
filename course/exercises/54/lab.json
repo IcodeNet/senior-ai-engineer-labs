@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Responsible AI in Azure workloads",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/ai/responsible-ai",
+      "type": "guide",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Explains why an answer should link the sources it used, and how to show them without overwhelming the user."
+    },
+    {
+      "title": "azure-search-openai-javascript sample",
+      "url": "https://github.com/Azure-Samples/azure-search-openai-javascript",
+      "type": "sample",
+      "minutes": 30,
+      "relation": "deeper",
+      "why": "A reference chat front end that renders citations and supporting content beside each answer."
+    }
   ]
 }

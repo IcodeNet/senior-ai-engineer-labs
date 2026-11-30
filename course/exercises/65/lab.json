@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Microsoft Certified: Azure AI Apps and Agents Developer Associate",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/",
+      "type": "credential",
+      "minutes": 60,
+      "relation": "deeper",
+      "why": "The certification after the capstone; its page links the AI-103 study guide and the practice assessment."
+    }
   ]
 }

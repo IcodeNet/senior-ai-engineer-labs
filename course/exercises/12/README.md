@@ -38,6 +38,14 @@ Why a senior engineer cares: most "search is broken" tickets are a query sent to
 2. **Parenthesise caller filters.** `and` binds tighter than `or`, so `governance and a or b` means `(governance and a) or b`, and `b` bypasses governance. Always send `(governance) and (caller)`.
 3. **The server owns the governance clause.** The client never sends it and can never remove it.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Querying in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-query-overview) · doc · about 15 min · alongside this step. Compares full-text, vector, hybrid and agentic queries, and the plain-text query forms such as filters.
+> - [Filters for keyword search in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-filters) · doc · about 15 min · alongside this step. Explains how a filter on filterable fields narrows a search, and the limits on a filter's size.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

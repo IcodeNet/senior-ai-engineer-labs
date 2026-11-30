@@ -29,6 +29,13 @@ Why a senior engineer cares: existing field definitions are **largely locked for
 
 **Validate before you send.** The service rejects invalid definitions, but a local validator in CI catches mistakes in review, documents your intent and runs in milliseconds. That is what you build here.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Full-text search in the Azure portal](https://learn.microsoft.com/en-us/azure/search/search-get-started-portal) · quickstart · about 20 min · alongside this step. Shows field attributes on a real index in the portal, and which of them you can't change after creation.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -38,7 +38,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval, conversation memory and threads | 10.1–10.4 | authored |
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review, module recap | 11.1–11.4 | authored |
 | Advanced A1 · Agent engineering and MCP, module recap | A1.1–A1.9 | authored |
-| Advanced A2 · Production AI | A2.1–A2.8 | authored |
+| Advanced A2 · Production AI, module recap | A2.1–A2.9 | authored |
 | Advanced A3 · Architecture and interview drills | A3.1–A3.8 | authored |
 
 **Tracks:** TypeScript now; .NET and FastAPI planned (shared lessons, per-track hands-on). The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).

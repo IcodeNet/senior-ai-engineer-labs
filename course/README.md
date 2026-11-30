@@ -48,7 +48,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 10.1–10.4 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live); per-user conversation memory with a budgeted window, summaries and follow-up rewriting |
 | 11.1–11.4 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker; a module recap with production notes |
 | A1.1–A1.9 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation; a module recap with production notes |
-| A2.1–A2.8 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety |
+| A2.1–A2.9 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety; a module recap with production notes |
 | A3.1–A3.8 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
 
 Every advanced module uses the step template (concept, theory, check questions, hands-on, recap). A3's lessons also keep a model answer outline after the check questions.
@@ -157,7 +157,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** £0. Models are scripted fakes; MCP servers and clients talk over the SDK's `InMemoryTransport` (no process, port or network). No cloud resources are created, so there is nothing to clean up or verify afterwards.
 - **Limitations:** no real model is called, so the lab proves the control code around a model, not a model's behaviour; the injection heuristics in step A1.8 (Agent evaluation and prompt injection) are a teaching aid that paraphrased attacks will evade; step A1.7's client covers the handshake, capabilities, pagination and tool calls, not notifications, cancellation, sampling or HTTP transports.
 
-## Advanced A2 — production AI (local; steps A2.1–A2.8)
+## Advanced A2 — production AI (local; steps A2.1–A2.9)
 
 **Objective:** harden a RAG service for production in a regulated firm: enforce access in retrieval, keep PII out of prompts and logs, resist prompt injection and measure it, survive provider failures, share capacity fairly, cache safely, observe every request, and release changes behind metrics-driven rollback.
 
@@ -202,6 +202,6 @@ The review factory checks both rules on every pull request.
 
 **Learn alongside.** A step can list 1–3 Microsoft Learn resources in its `lab.json` under `"learn"`: `title`, `url` (learn.microsoft.com, or a Microsoft GitHub organisation for samples), `type` (learning path, module, exercise, quickstart, tutorial, how-to, guide, sample, doc or credential), `minutes`, `relation` (`ahead`, `alongside` or `deeper`) and a one-sentence `why`. `npm run learn:write` renders the list as a callout before the check questions, and `npm run test:tools` checks that every list is valid and every lesson matches its list. Recaps don't have a box; they list Learn training, credentials and guides in their Further reading. The course home page ([`exercises/README.md`](exercises/README.md)) holds "Your Microsoft Learn path", with the credentials and the AI-103 skills table.
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 and 11, and Advanced A1, have one; recaps for the other modules are planned.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 and 11, and Advanced A1 and A2, have one; recaps for the other modules are planned.
 
 Tests are practice feedback that learners can read and edit; they are not tamper-resistant grading.

@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Plan and manage costs of a Foundry IQ (Azure AI Search) service",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "What a service bills for by search unit and add-on, and how to monitor and reduce it."
+    },
+    {
+      "title": "Tips for better performance in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-performance-tips",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Works through when a higher tier costs the same as more units on a lower one, and query designs that cost capacity."
+    }
   ]
 }

@@ -43,6 +43,14 @@ Older services and a few regions have lower limits, and older Basic services all
 
 **Failure modes.** Watch for a plan built from a vendor QPS figure instead of a load test, one replica in production with an SLA promised to the business, vectors forgotten in the storage maths, and old index versions kept behind aliases that silently consume the index count.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Plan and manage costs of a Foundry IQ (Azure AI Search) service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs) · doc · about 20 min · alongside this step. What a service bills for by search unit and add-on, and how to monitor and reduce it.
+> - [Tips for better performance in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-performance-tips) · doc · about 20 min · to go deeper. Works through when a higher tier costs the same as more units on a lower one, and query designs that cost capacity.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

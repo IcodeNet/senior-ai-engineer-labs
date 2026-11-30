@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Monitor query requests in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-monitor-queries",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Covers QPS, search latency and throttled queries, query strings in Log Analytics, and metric alerts."
+    }
   ]
 }

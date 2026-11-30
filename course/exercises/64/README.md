@@ -42,6 +42,13 @@ AzureDiagnostics
 
 **Failure modes.** Watch for alerts on averages that miss the tail, latency percentiles that include instant 503s (which makes a throttled service look fast), dashboards that read "running" as healthy, and a swap to an index that is still loading.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Monitor query requests in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-monitor-queries) · doc · about 20 min · alongside this step. Covers QPS, search latency and throttled queries, query strings in Log Analytics, and metric alerts.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

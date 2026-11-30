@@ -149,6 +149,16 @@ describe("approval is still required", () => {
     assert.throws(() => gate.decide(b.approvalId, { userId: "alice", approve: true, nonce: a.nonce }), /nonce doesn't match/);
   });
 
+  test("a decided approval leaves the user's prompts, whether approved or denied", () => {
+    const first = pendingFor();
+    const second = pendingFor();
+    assert.equal(gate.promptsFor("alice").length, 2);
+    approve(first);
+    assert.deepEqual(gate.promptsFor("alice").map((p) => p.approvalId), [second.approvalId]);
+    gate.decide(second.approvalId, { userId: "alice", approve: false, nonce: second.nonce });
+    assert.deepEqual(gate.promptsFor("alice"), []);
+  });
+
   test("an approval can't be requested without the user id from the validated token", () => {
     assert.throws(() => gate.request("", "cases", OPEN), /needs the user id/);
   });

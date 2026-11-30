@@ -57,6 +57,9 @@ explanation: >-
 
 - [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 - [Safety system messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
+- [Azure OpenAI reasoning models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)
+- [Manage Azure OpenAI quota](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
+- [RAG prompt engineering](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering)
 - [Semantic ranking: reranker scores from 0 to 4](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
 - [Structured outputs in Azure OpenAI (json_schema, strict, the supported JSON Schema subset, v1 endpoint)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
 - [Foundry RAG evaluators: groundedness and relevance](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)

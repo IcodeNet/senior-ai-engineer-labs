@@ -7,11 +7,23 @@
 Step 3.5's enrichments went into a search index through output field mappings. A **knowledge store** sends the same enrichment tree somewhere else: tables, JSON objects and image files in Azure Storage, for analytics, data science or downstream apps that are not search.
 
 ```text
-enrichment tree                                   Azure Storage
-/document/chunkShape ─┬─ table projection  ─────► Table northbankChunks       (one row per document)
-                      ├─ table projection  ─────► Table northbankKeyPhrases   (/document/chunkShape/keyPhrases/*: one row per phrase)
-                      └─ object projection ─────► container northbank-enriched (one JSON blob per document)
-/document/normalized_images/* ── file projection ► container of image files
+enrichment tree ──► Azure Storage
+
+/document/chunkShape
+├─ table projection
+│    ► Table northbankChunks
+│      (one row per document)
+├─ table projection
+│    ► Table northbankKeyPhrases
+│      (/document/chunkShape/keyPhrases/*:
+│       one row per phrase)
+└─ object projection
+     ► container northbank-enriched
+       (one JSON blob per document)
+
+/document/normalized_images/*
+└─ file projection
+     ► container of image files
 ```
 
 Why a senior engineer cares: it is the cheapest way to reuse paid enrichment outside search, and a common source of storage that nobody remembers to delete.

@@ -8,7 +8,8 @@ For each distinct query term `t` in a document `d`:
 
 ```text
 idf(t)      = ln(1 + (N − df + 0.5) / (df + 0.5))
-weight(t,d) = idf(t) × tf × (k1 + 1) / (tf + k1 × (1 − b + b × len(d) / avgLen))
+weight(t,d) = idf(t) × tf × (k1 + 1)
+              / (tf + k1 × (1 − b + b × len(d) / avgLen))
 score(d)    = Σ weight(t,d) over the query's distinct terms
 ```
 

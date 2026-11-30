@@ -7,14 +7,29 @@
 Steps 4.1–4.3 chunked and embedded in your own code, then pushed vectors. **Integrated vectorization** moves both into the search service: the indexer's skillset splits each document and calls the embedding model; **index projections** turn every chunk into its own search document; and a **vectorizer** on the index embeds text queries with the same model at query time.
 
 ```text
-guides/northbank-guides.json ─► indexer (jsonArray: one guide per element)
-                                 └─ skillset
-                                    ├─ Text Split  /document/body → /document/pages/*   (600 chars, 150 overlap)
-                                    ├─ Azure OpenAI Embedding  /document/pages/* → /document/pages/*/vector
-                                    └─ index projections: one document per page in northbank-guides-vec-v1
-                                         chunk, chunkVector, + title, sourceUri, status, effectiveDate, expiryDate from the guide
-query: { "vectorQueries": [ { "kind": "text", "text": "…", "fields": "chunkVector", "k": 3 } ], "filter": "<governance>" }
-                                 └─ vectorizer (same deployment, same model) embeds the text in the service
+guides/northbank-guides.json
+  │
+  ▼
+indexer (jsonArray: one guide per element)
+└─ skillset
+   ├─ Text Split
+   │    /document/body → /document/pages/*
+   │    (600 chars, 150 overlap)
+   ├─ Azure OpenAI Embedding
+   │    /document/pages/* → /document/pages/*/vector
+   └─ index projections: one document per page
+      in northbank-guides-vec-v1
+        chunk, chunkVector, + title, sourceUri,
+        status, effectiveDate, expiryDate
+        from the guide
+
+query:
+{ "vectorQueries": [ { "kind": "text",
+    "text": "…", "fields": "chunkVector",
+    "k": 3 } ],
+  "filter": "<governance>" }
+└─ vectorizer (same deployment, same model)
+   embeds the text in the service
 ```
 
 Why a senior engineer cares: one configuration does the work of a chunking job, an embedding job, retry logic and a query-side embedding call, and it keeps indexing-time and query-time embeddings consistent, as long as the skill and the vectorizer really are the same model.

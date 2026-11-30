@@ -5,9 +5,22 @@
 Module 3 indexed FAQ answers that came already split. Real content arrives as whole documents: guides, policies, PDFs. **Chunking** decides the unit of retrieval: what one search document, one embedding and one citation contain. Everything downstream, from recall to the answer's grounding, inherits that decision.
 
 ```text
-whole guide (1,100 chars) ──► fixed 300        [An overdraft lets…] [ …costs 39.9% EAR var] [iable. Interest is…]   answer cut in two
-                         ──► sentence 400     [3 whole sentences ] [3 whole sentences  ]                        sentences intact, sections mixed
-                         ──► structure 500    [Overdrafts explained > How much an arranged overdraft costs ⏎ …]  one section, with its context
+whole guide (1,100 chars)
+│
+├─► fixed 300
+│     [An overdraft lets…]
+│     [ …costs 39.9% EAR var]
+│     [iable. Interest is…]
+│     answer cut in two
+│
+├─► sentence 400
+│     [3 whole sentences]
+│     [3 whole sentences]
+│     sentences intact, sections mixed
+│
+└─► structure 500
+      [Overdrafts explained > …arranged overdraft costs ⏎ …]
+      one section, with its context
 ```
 
 Why a senior engineer cares: a chunk that cuts an answer in half cannot be retrieved whole, and a chunk that mixes two topics is retrieved for both and helps with neither. No ranking model downstream fixes a bad unit of retrieval.

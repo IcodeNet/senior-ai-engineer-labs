@@ -5,9 +5,16 @@
 An **embedding** is a vector of numbers that a model produces for a piece of text, placed so that texts with related meaning land near each other. Vector search embeds the query with the **same model**, then finds the stored chunks whose vectors are nearest. "Near" is a similarity metric.
 
 ```text
-"What does an arranged overdraft cost?" ──embed──► q = [0.012, −0.031, …]  (1,536 numbers for text-embedding-3-small)
-chunk vectors in the index ────────────────────────► d₁, d₂, …, dₙ
-nearest = argmax cosine(q, dᵢ)  =  argmax (q · dᵢ) / (|q| |dᵢ|)
+"What does an arranged overdraft cost?"
+  │ embed
+  ▼
+q = [0.012, −0.031, …]
+    (1,536 numbers for text-embedding-3-small)
+
+chunk vectors in the index: d₁, d₂, …, dₙ
+
+nearest = argmax cosine(q, dᵢ)
+        = argmax (q · dᵢ) / (|q| |dᵢ|)
 ```
 
 Why a senior engineer cares: embeddings make paraphrases findable ("am I charged for going overdrawn?" finds "unarranged overdraft"), but only if the query and the chunks were embedded by the same model with the same dimensions and compared with the metric that model was trained for. Get any of those wrong and the system returns confident nonsense without an error.

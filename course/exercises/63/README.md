@@ -7,13 +7,19 @@
 Every earlier module ran Northbank on one Basic search unit. Production asks harder questions: how many queries a second at peak, what availability the business has promised, how big the index grows, and what it all costs each month. On dedicated tiers you answer them with three settings: the **tier**, the number of **replicas** and the number of **partitions**.
 
 ```text
-                 partitions (storage, vector quota, indexing)
-                 ┌──────────┬──────────┐
- replicas   r1   │  P1 copy │  P2 copy │      search units = replicas × partitions
- (queries,  r2   │  P1 copy │  P2 copy │      billed per unit, per hour, around the clock
- SLA)       r3   │  P1 copy │  P2 copy │
-                 └──────────┴──────────┘
- 3 replicas × 2 partitions = 6 search units = 6 × the tier's hourly rate
+              partitions (storage, vector
+              quota, indexing)
+              ┌─────────┬─────────┐
+replicas  r1  │ P1 copy │ P2 copy │
+(queries, r2  │ P1 copy │ P2 copy │
+ SLA)     r3  │ P1 copy │ P2 copy │
+              └─────────┴─────────┘
+
+search units = replicas × partitions,
+billed per unit, per hour, around the clock
+
+3 replicas × 2 partitions = 6 search units
+                          = 6 × the tier's hourly rate
 ```
 
 Why a senior engineer cares: capacity is the largest line on a search bill, and it is fixed. A service that idles at night costs as much as one at peak. Sizing from measurements, with the reasons written down, is what keeps that line defensible in a design review.

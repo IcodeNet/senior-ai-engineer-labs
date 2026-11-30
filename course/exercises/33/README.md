@@ -7,10 +7,17 @@
 Steps 5.1–5.3 built four ways to retrieve evidence. Which one should Northbank Support use? You don't decide that from a demo query. You run a **bake-off**: the same labelled questions through every mode, scored with the same metric.
 
 ```text
-10 labelled questions ──► BM25 ──────────────┐
-                      ──► vector ─────────────┤
-                      ──► hybrid (RRF) ───────┼──► MRR@5 per mode ──► choose, with evidence
-                      ──► hybrid + semantic ──┘
+10 labelled questions
+├─► BM25 ──────────────┐
+├─► vector ────────────┤
+├─► hybrid (RRF) ──────┤
+└─► hybrid + semantic ─┘
+                       │
+                       ▼
+                MRR@5 per mode
+                       │
+                       ▼
+             choose, with evidence
 ```
 
 Why a senior engineer cares: retrieval quality is the ceiling on answer quality. A measured comparison turns "hybrid plus semantic is best" from a claim into evidence, and shows where each mode fails.

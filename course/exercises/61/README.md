@@ -7,16 +7,25 @@
 One agent with every tool grows a long prompt, a wide attack surface and a hard-to-test tool choice. A common alternative is a **router** in front of **specialists**: the router decides which specialist handles a message, and each specialist has a narrow job and only the tools for it. Northbank has two: `faq` answers policy questions and can only search, and `cases` looks up and opens support cases. Opening a case is the one side effect, so it goes through an **approval gate** that every specialist shares:
 
 ```text
- message ──► router (classifier ≥ threshold, else trigger words; tie or none → "clarify")
-               │                              │
-               ▼                              ▼
-         faq: [search_faq]          cases: [get_case_status, open_case]
-               │                              │
-               └──────► dispatch: own tools only ◄──┘
-                          read-only → run
-                          side effect → ApprovalGate (shared)
-                              request → pending + nonce ──► UI · user presses Approve (token + nonce)
-                              consume: same user · same specialist · same call · once → run
+message
+  │
+  ▼
+router (classifier ≥ threshold, else trigger
+        words; tie or none → "clarify")
+  │
+  ├─► faq: [search_faq] ────────────────────┐
+  └─► cases: [get_case_status, open_case] ──┤
+                                            │
+  ┌─────────────────────────────────────────┘
+  ▼
+dispatch: own tools only
+├─ read-only → run
+└─ side effect → ApprovalGate (shared)
+   ├─ request → pending + nonce
+   │    ──► UI · user presses Approve
+   │        (token + nonce)
+   └─ consume: same user · same specialist
+      · same call · once → run
 ```
 
 Why a senior engineer cares: splitting an agent into roles is only safer if the split holds. If tools leak between roles, or a route, a handoff or a sentence in memory can stand in for the user's approval, the system has more moving parts and the same risks.

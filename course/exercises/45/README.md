@@ -7,22 +7,36 @@
 An evaluation that someone runs by hand, now and then, doesn't stop regressions. A **quality gate** runs the same evaluation on every change to prompts, chunking, analyzers, retrieval settings or models. It compares the candidate with the baseline from `main`, question by question, and gives one verdict:
 
 ```text
- baseline run (main)  ─┐   same questions,      paired bootstrap of        per metric:
-                       ├─► same order      ───► candidate − baseline ───►  below min?                → fail
- candidate run (PR)  ──┘   (held-out set)       → mean diff + 95% CI       significant drop, critical → fail
-                                                                           significant drop > maxDrop → fail
-                                                                           drop within noise/tolerance → warn
-                                                                           otherwise                   → pass
+baseline run (main) ──┐
+candidate run (PR) ───┤  same questions, same order
+                      │  (held-out set)
+                      ▼
+paired bootstrap of candidate − baseline
+→ mean diff + 95% CI
+                      │
+                      ▼
+per metric:
+  below min?                  → fail
+  significant drop, critical  → fail
+  significant drop > maxDrop  → fail
+  drop within noise/tolerance → warn
+  otherwise                   → pass
 ```
 
 In CI the gate is one job of a workflow. Beside it, Foundry's evaluation GitHub Action (**preview**) can evaluate the agents themselves on the same pinned dataset:
 
 ```text
-pull_request ─► course-gate (every PR, offline)              foundry-eval (preview, opt-in, same-repo PRs only)
-                ├─ verify dataset sha256                      ├─ verify dataset sha256
-                └─ eval:gate on stored scores                 ├─ azure/login (OpenID Connect, no secret)
-                   └─ verdict fail → exit 1 → PR blocked      └─ ai-agent-evals: agent-ids baseline,candidate
-                                                                 baseline-agent-id, data-path = that dataset
+pull_request
+├─► course-gate (every PR, offline)
+│   ├─ verify dataset sha256
+│   └─ eval:gate on stored scores
+│      └─ verdict fail → exit 1 → PR blocked
+│
+└─► foundry-eval (preview, opt-in, same-repo PRs only)
+    ├─ verify dataset sha256
+    ├─ azure/login (OpenID Connect, no secret)
+    └─ ai-agent-evals: agent-ids baseline,candidate
+       baseline-agent-id, data-path = that dataset
 ```
 
 Why a senior engineer cares: a tweak that raises answer fluency but quietly drops Recall@5 is a release that answers from the wrong evidence. The gate must catch that, and it must not block every pull request on noise, or people learn to ignore it.

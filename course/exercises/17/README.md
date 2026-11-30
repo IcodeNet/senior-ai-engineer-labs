@@ -7,11 +7,20 @@
 Module 2 designed the Northbank index on your machine. Module 3 makes it real: a search service in Azure, the index on it, documents loaded two ways (push and pull), and queries against it. This step is about the service itself: what you are renting, what it costs per hour, and how one Bicep file creates it with no keys anywhere.
 
 ```text
-azure/main.bicep  ──►  one resource group, tagged course=senior-ai-engineer-labs
-                       ├─ Azure AI Search, Basic, 1 search unit, system-assigned identity, keys off
-                       ├─ Azure OpenAI (S0): "embed" and "chat" deployments, keys off
-                       ├─ Storage account (StorageV2, LRS): container "northbank-faq", shared keys off
-                       └─ role assignments: you → search, OpenAI, blobs; search identity → blobs (read), OpenAI (use)
+azure/main.bicep
+  │
+  ▼
+one resource group,
+tagged course=senior-ai-engineer-labs
+├─ Azure AI Search: Basic, 1 search unit,
+│  system-assigned identity, keys off
+├─ Azure OpenAI (S0): "embed" and "chat"
+│  deployments, keys off
+├─ Storage account (StorageV2, LRS):
+│  container "northbank-faq", shared keys off
+└─ role assignments:
+   you → search, OpenAI, blobs
+   search identity → blobs (read), OpenAI (use)
 ```
 
 Why a senior engineer cares: the tier decides features, limits and the bill, and most of it cannot be changed later without rebuilding. Infrastructure as code makes the decision reviewable, repeatable and removable.

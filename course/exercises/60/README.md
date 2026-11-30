@@ -7,13 +7,30 @@
 A support conversation has more than one question: "Tell me about sending money abroad" is followed by "What does it cost in dollars?". The second question only makes sense with the first. **Conversation memory** keeps earlier turns so that the agent can answer follow-ups. It also adds three new risks: one customer's history reaching another, a context that grows until it costs too much or no longer fits, and stored text that tries to give the agent instructions:
 
 ```text
- request (validated token: userId) ──► ThreadStore.get(threadId, userId) ── not yours? "thread not found"
-                                              │
-                    follow-up ──► standaloneQuery(question, turns) ──► search (one query, not the whole chat)
-                                              │
- buildContext: system rules + MEMORY_RULE │ <memory kind="summary">…</memory> │ newest turns that fit │ question
-                                            ◄──────── oldest turns trimmed first, or compacted into the summary
- model proposes a tool ──► authorizeToolCall: granted? confirmed in THIS request? (memory text never confirms)
+request (validated token: userId)
+  │
+  ▼
+ThreadStore.get(threadId, userId)
+  │  not yours? → "thread not found"
+  ▼
+follow-up
+  ──► standaloneQuery(question, turns)
+  ──► search (one query, not the whole chat)
+  │
+  ▼
+buildContext, in order:
+  1. system rules + MEMORY_RULE
+  2. <memory kind="summary">…</memory>
+  3. newest turns that fit
+  4. question
+  oldest turns are trimmed first,
+  or compacted into the summary
+  │
+  ▼
+model proposes a tool
+  ──► authorizeToolCall: granted?
+      confirmed in THIS request?
+      (memory text never confirms)
 ```
 
 Why a senior engineer cares: memory is personal data with a retention period, it is part of every prompt's cost, and it is untrusted input that persists. Each of those needs a design decision, not a default.

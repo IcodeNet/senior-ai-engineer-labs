@@ -7,10 +7,21 @@
 The answer text and every source title and URL started as model output or indexed content. A browser treats them as untrusted input. The FAQ renders them so that nothing in them can run, and nothing can turn into a link the bank didn't approve:
 
 ```text
- "…returned unpaid [S1]."  ─► splitAnswer ─► text nodes + <sup><a href="#cite-S1" aria-label="Source 1">1</a></sup>
- { title, sourceUri }      ─► safeSourceUrl: https only, exact allow-listed host, no credentials, no port
-                               ├─ allowed  ─► <a href=… target="_blank" rel="noopener noreferrer">title</a>
-                               └─ refused  ─► title as text + "(link not shown: not an approved Northbank address)"
+"…returned unpaid [S1]."
+  ─► splitAnswer
+  ─► text nodes +
+     <sup><a href="#cite-S1"
+       aria-label="Source 1">1</a></sup>
+
+{ title, sourceUri }
+  ─► safeSourceUrl: https only, exact
+     allow-listed host, no credentials, no port
+     ├─ allowed ─► <a href=… target="_blank"
+     │             rel="noopener noreferrer">
+     │             title</a>
+     └─ refused ─► title as text + "(link not
+                   shown: not an approved
+                   Northbank address)"
 ```
 
 Why a senior engineer cares: a RAG UI is an XSS and phishing surface fed by your own index. Step 6.4 (Prompt injection inside retrieved text) showed how retrieved text can carry an exfiltration link. The UI is the last place to stop it.

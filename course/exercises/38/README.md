@@ -7,10 +7,16 @@
 Steps 6.1 and 6.2 decide *which documents* a query may return. This step decides *who may call the service at all*, and with what powers. The Northbank design has no secrets to leak: API keys are disabled, every caller presents a Microsoft Entra ID token, and each workload holds the smallest role that does its job:
 
 ```text
- FAQ API (managed identity) ── Search Index Data Reader ──────► query
- loader / CI (managed identity) ─ Search Index Data Contributor ► load (+ query)
- platform engineer ──────────── Search Service Contributor ─────► create indexes, indexers, skillsets
- search service's own identity ─ Storage Blob Data Reader, OpenAI User ► indexers and vectorizers (outbound)
+FAQ API (managed identity)
+  ── Search Index Data Reader ──► query
+loader / CI (managed identity)
+  ── Search Index Data Contributor ──► load (+ query)
+platform engineer
+  ── Search Service Contributor
+     ──► create indexes, indexers, skillsets
+search service's own identity
+  ── Storage Blob Data Reader, OpenAI User
+     ──► indexers and vectorizers (outbound)
 ```
 
 Why a senior engineer cares: an admin key in a config file is full read-write access to every index, with no identity attached and no way to revoke it per caller. Roles make every call attributable, revocable and scoped.

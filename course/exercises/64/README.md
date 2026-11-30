@@ -7,13 +7,23 @@
 Capacity planning (step 11.1, Capacity and cost) is a forecast. Monitoring tells you whether the forecast holds: whether queries are being dropped, whether latency is drifting, whether the indexer that keeps Northbank fresh is actually succeeding, and whether you can rebuild the index without an outage.
 
 ```text
- search service ──► platform metrics (1-minute grain, 30 days)  ──► metric alerts: latency, throttled %
-       │              SearchLatency · SearchQueriesPerSecond · ThrottledSearchQueriesPercentage
-       │
-       └─ diagnostic setting ──► resource logs (OperationLogs) ──► Log Analytics (KQL) or Blob storage
-                                   one record per operation: Query.Search, durationMS, resultSignature
- indexers ──► Get Indexer Status: status, lastResult, executionHistory (up to 50 runs)
- app ──► alias "northbank" ──► northbank-v2   (swap to northbank-v3 without changing the app)
+search service
+├─► platform metrics (1-minute grain, 30 days)
+│     SearchLatency · SearchQueriesPerSecond ·
+│     ThrottledSearchQueriesPercentage
+│     ──► metric alerts: latency, throttled %
+│
+└─► diagnostic setting
+      ──► resource logs (OperationLogs)
+          one record per operation:
+          Query.Search, durationMS, resultSignature
+      ──► Log Analytics (KQL) or Blob storage
+
+indexers ──► Get Indexer Status: status, lastResult,
+             executionHistory (up to 50 runs)
+
+app ──► alias "northbank" ──► northbank-v2
+        (swap to northbank-v3 without changing the app)
 ```
 
 Why a senior engineer cares: throttled queries are silent to the person running the service and loud to customers. An indexer can report `running` while every run fails. Operations is where these gaps get caught.

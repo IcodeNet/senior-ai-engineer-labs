@@ -34,6 +34,14 @@ The tests are practice feedback, not grading. You can read them, and you should:
 
 **Failure modes this course is designed against:** treating "the model said so" as evidence; filtering in the prompt instead of the server; believing a green schema check means a true answer; and leaving a billable service running over a weekend.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Study guide for Exam AI-103: Developing AI Apps and Agents on Azure](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103) · doc · about 15 min · before this step. Lists the skills measured, so you can see which ones this course builds towards.
+> - [Create a knowledge mining solution with Azure AI Search](https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/) · module · about 60 min · before this step. A portal tour of indexing, AI skills, search and a knowledge store before you write any code.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

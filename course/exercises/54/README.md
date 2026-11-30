@@ -25,6 +25,14 @@ Why a senior engineer cares: a RAG UI is an XSS and phishing surface fed by your
 
 **Opening sources.** `target="_blank"` with `rel="noopener noreferrer"` stops the opened page from reaching back through `window.opener`, and doesn't leak the FAQ's URL. An answer is a good reason to keep the user's place.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Responsible AI in Azure workloads](https://learn.microsoft.com/en-us/azure/well-architected/ai/responsible-ai) · guide · about 20 min · alongside this step. Explains why an answer should link the sources it used, and how to show them without overwhelming the user.
+> - [azure-search-openai-javascript sample](https://github.com/Azure-Samples/azure-search-openai-javascript) · sample · about 30 min · to go deeper. A reference chat front end that renders citations and supporting content beside each answer.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

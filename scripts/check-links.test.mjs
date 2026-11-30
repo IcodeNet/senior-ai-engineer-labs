@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OPEN_GATE, anchorsOf, checkAll, checkHttp, checkLearn, createGate, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -60,7 +60,7 @@ test("a moved Learn page is reported with its canonical URL, keeping the anchor"
 
 test("a dead Learn page and a missing anchor fail", async () => {
   const mcp = fakeMcp({ "https://learn.microsoft.com/en-us/azure/search/limits": PAGE });
-  const fetchImpl = async () => response(200);
+  const fetchImpl = async (url, { method }) => (method === "GET" && url.endsWith("/gone") ? response(404) : response(200));
   assert.equal((await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/gone" }, { mcp, fetchImpl, retry: noWait })).status, "dead");
   const missing = await checkLearn({ url: "https://learn.microsoft.com/en-us/azure/search/limits#nope" }, { mcp, fetchImpl, retry: noWait });
   assert.equal(missing.status, "anchor-missing");
@@ -201,3 +201,151 @@ test("the MCP client initializes once, sends the session id, and reads SSE and J
   assert.equal(await mcp.call("microsoft_docs_fetch", { url: "v" }), "# Page");
   assert.deepEqual(sent, [["initialize", null], ["notifications/initialized", "s1"], ["tools/call", "s1"], ["tools/call", "s1"]]);
 });
+
+// A retired training module that Learn now serves as a learning path about something else (seen on Learn).
+const RETIRED = "![](/en-us/training/achievements/generic-badge.svg)\n\n# Extract insights from visual data on Azure\n\n- Learning Path\n- 8 Modules\n\n" + "Use generative AI and computer vision. ".repeat(20);
+const MODULE = "# Create a knowledge mining solution with Azure AI Search\n\n- Module\n- 9 Units\n\n" + "Unlock hidden insights. ".repeat(30);
+
+test("page titles, identifying words and Learn sections", () => {
+  assert.equal(pageTitle(RETIRED), "Extract insights from visual data on Azure");
+  assert.equal(pageTitle("no heading"), "");
+  assert.deepEqual([...titleWords("Get started with Azure AI Search indexes and agents")], []);
+  assert.deepEqual([...titleWords("Hybrid ranking with RRF")], ["hybrid", "rank", "rrf"]);
+  assert.equal(learnSection("https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/3-unit"), "training/modules/create-azure-cognitive-search-solution");
+  assert.equal(learnSection("https://learn.microsoft.com/azure/search/search-limits"), "azure");
+});
+
+test("a title fits when it shares an identifying word with the link text, or equals the recorded title", () => {
+  assert.ok(titleFits("Reliability in Foundry IQ (Azure AI Search)", { text: "Reliability and the SLA" }));
+  // Domain words do not make two pages the same page.
+  assert.ok(!titleFits("Agentic retrieval in Azure AI Search", { text: "Azure AI Search semantic ranker" }));
+  // Long descriptive link texts fit when one identifying word matches (as found on current course links).
+  assert.ok(titleFits("Compaction", { text: "Microsoft Agent Framework: compaction strategies for conversation history" }));
+  assert.ok(titleFits("Indexes - Analyze", { text: "Analyze Text (REST API)" }));
+  assert.ok(titleFits("Microsoft.Search searchServices", { text: "Bicep and ARM reference: searchServices (disableLocalAuth, authOptions)" }));
+  // A title of generic words only is not judged; FAQ reads as its words.
+  assert.ok(titleFits("Search indexes in Foundry IQ (Azure AI Search)", { text: "Search indexes in Azure AI Search (field attributes)" }));
+  assert.ok(titleFits("Foundry IQ (Azure AI Search) Frequently Asked Questions", { text: "Foundry IQ (Azure AI Search) FAQ: you can't pause a service" }));
+  assert.ok(titleFits("Index JSON blobs and files in Foundry IQ", { text: "Index JSON blobs (parsing modes)" }));
+  assert.ok(!titleFits("Extract insights from visual data on Azure", { text: "Create an Azure AI Search solution" }));
+  // Too little to judge: one identifying word, a bare URL, or no title.
+  assert.ok(titleFits("Anything", { text: "here" }));
+  assert.ok(titleFits("Anything", { text: "https://learn.microsoft.com/x" }));
+  assert.ok(titleFits("", { text: "Create an Azure AI Search solution" }));
+  // A recorded title wins over the heuristic, both ways.
+  assert.ok(titleFits("Plan a search service", { text: "Capacity", expected: "plan a Search service" }));
+  assert.ok(!titleFits("Reliability in Foundry IQ", { text: "Reliability and the SLA", expected: "Reliability in Azure AI Search" }));
+});
+
+test("silent moves are reported as moved with the actual title, and they fail the run", async () => {
+  const url = "https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/";
+  const ok200 = async () => response(200);
+  // A retired module served as an unrelated learning path, with HTTP 200 and no redirect.
+  const retired = await checkLearn({ url, text: "Create an Azure AI Search solution" }, { mcp: fakeMcp({ [url]: RETIRED }), fetchImpl: ok200, retry: noWait });
+  assert.equal(retired.status, "moved");
+  assert.equal(retired.title, "Extract insights from visual data on Azure");
+  assert.match(retired.detail, /training module URL that shows a learning path; the page is now "Extract insights from visual data on Azure"/);
+  assert.ok(FAILING.has("moved"));
+  // The same kind of page with a title that does not fit the link text.
+  const other = await checkLearn({ url, text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait });
+  assert.equal(other.status, "moved");
+  assert.match(other.detail, /title does not match the link text "Train a custom vision model"/);
+  // A title that fits is ok; a recorded expected title is checked instead of the link text.
+  const fits = await checkLearn({ url, text: "Knowledge mining with AI Search" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait });
+  assert.equal(fits.status, "ok");
+  const recorded = await checkLearn({ url, text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: MODULE }), fetchImpl: ok200, retry: noWait, titles: { [url]: "Create a knowledge mining solution with Azure AI Search" } });
+  assert.equal(recorded.status, "ok");
+});
+
+test("a redirect into another section is a move, not a rewrite; within the section it stays a redirect", async () => {
+  const url = "https://learn.microsoft.com/en-us/training/modules/intro-to-azure-search/";
+  const mcp = fakeMcp({ [url]: MODULE });
+  const toDocs = await checkLearn({ url, text: "Knowledge mining" }, { mcp, fetchImpl: async () => response(301, { headers: { location: "/en-us/azure/search/" } }), retry: noWait });
+  assert.deepEqual([toDocs.status, toDocs.canonical], ["moved", "https://learn.microsoft.com/en-us/azure/search/"]);
+  assert.match(toDocs.detail, /another section \(training\/modules\/intro-to-azure-search → azure\)/);
+  const toModule = await checkLearn({ url, text: "Knowledge mining" }, { mcp, fetchImpl: async () => response(301, { headers: { location: "/en-us/training/modules/other-module/" } }), retry: noWait });
+  assert.equal(toModule.status, "moved");
+  const docs = "https://learn.microsoft.com/en-us/azure/search/old";
+  const within = await checkLearn({ url: docs, text: "Service limits" }, { mcp: fakeMcp({ [docs]: PAGE }), fetchImpl: async () => response(301, { headers: { location: "/en-us/azure/search/new" } }), retry: noWait });
+  assert.equal(within.status, "redirect");
+});
+
+test("a flaky fetch is retried; an error, timeout or empty answer that persists is unverified, never dead", async () => {
+  const url = "https://learn.microsoft.com/en-us/azure/search/introduction-foundry-iq";
+  const fetchImpl = async () => response(200);
+  // Fails twice (a 503 from the MCP server, then a timeout), then answers: ok.
+  let calls = 0;
+  const flaky = { call: async () => (++calls === 1 ? Promise.reject(Object.assign(new Error("MCP HTTP 503"), { status: 503 })) : calls === 2 ? Promise.reject(new Error("The operation was aborted due to timeout")) : PAGE) };
+  assert.deepEqual([(await checkLearn({ url }, { mcp: flaky, fetchImpl, retry: noWait })).status, calls], ["ok", 3]);
+  // An error on every try: unverified, and it does not fail the run.
+  const down = { call: async () => Promise.reject(new Error("MCP HTTP 502")) };
+  const failed = await checkLearn({ url }, { mcp: down, fetchImpl, retry: noWait });
+  assert.equal(failed.status, "unverified");
+  assert.match(failed.detail, /MCP HTTP 502/);
+  assert.ok(!FAILING.has(failed.status));
+  // Empty answers: unverified.
+  assert.equal((await checkLearn({ url }, { mcp: { call: async () => "  " }, fetchImpl, retry: noWait })).status, "unverified");
+  // "Could not be retrieved" while the page answers 200 over HTTP: a network problem, not a dead page.
+  assert.equal((await checkLearn({ url }, { mcp: fakeMcp({}), fetchImpl, retry: noWait })).status, "unverified");
+  // The same answer after a flaky first try, with the page answering 404: dead.
+  let tries = 0;
+  const gone = { call: async () => (++tries === 1 ? Promise.reject(new Error("socket hang up")) : "The provided URL points to a page that could not be retrieved (possibly a 404 or network error).") };
+  const dead = await checkLearn({ url }, { mcp: gone, fetchImpl: async (u, { method }) => (method === "GET" ? response(404) : response(200)), retry: noWait });
+  assert.deepEqual([dead.status, tries], ["dead", 3]);
+  assert.match(dead.detail, /HTTP 404/);
+});
+
+test("the MCP client gives up on a request after its timeout", async () => {
+  const signals = [];
+  const fetchImpl = async (_url, init) => {
+    signals.push(init.signal);
+    return { ok: true, status: 200, headers: { get: (k) => (k === "content-type" ? "application/json" : null) }, text: async () => JSON.stringify({ jsonrpc: "2.0", id: 1, result: {} }) };
+  };
+  await learnMcp({ fetchImpl, timeoutMs: 5000 }).call("x", {}).catch(() => {});
+  assert.ok(signals.length > 0 && signals.every((s) => s instanceof AbortSignal));
+});
+
+test("a link to a section is judged by the section's heading as well as the page title", async () => {
+  const url = "https://learn.microsoft.com/en-us/azure/search/search-pagination-page-layout";
+  const page = "# Shape search results or modify search results composition in Foundry IQ (Azure AI Search)\n\n## Hit highlighting\n\nText.\n";
+  const r = await checkLearn({ url: url + "#hit-highlighting", text: "Hit highlighting" }, { mcp: fakeMcp({ [url]: page }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(r.status, "ok");
+  const wrong = await checkLearn({ url: url + "#hit-highlighting", text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: page }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(wrong.status, "moved");
+});
+
+test("--fix never rewrites into the classic documentation; it leaves that redirect for a person", () => {
+  const results = [
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters", canonical: "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/content-filters", file: "41.md", line: 74 },
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/search/old", canonical: "https://learn.microsoft.com/en-us/azure/search/new", file: "24.md", line: 3 },
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/foundry-classic/agents/a", canonical: "https://learn.microsoft.com/en-us/azure/foundry-classic/agents/b", file: "60.md", line: 9 },
+    { status: "ok", url: "https://learn.microsoft.com/en-us/azure/search/x" },
+  ];
+  const { fixes, manual } = planFixes(results);
+  assert.deepEqual(fixes.map((f) => f.file), ["24.md", "60.md"], "a classic link may follow its own move within classic");
+  assert.deepEqual(manual.map((m) => [m.file, m.line, m.to]), [["41.md", 74, "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/content-filters"]]);
+  assert.ok(isClassic("https://learn.microsoft.com/azure/foundry-classic/x") && !isClassic("https://learn.microsoft.com/azure/foundry/x"));
+});
+
+test("a proposed replacement is never a classic page for a current link", async () => {
+  const mcp = fakeMcp({}, [
+    { title: "Configure content filters (classic)", contentUrl: "https://learn.microsoft.com/azure/foundry-classic/openai/how-to/content-filters" },
+    { title: "Configure content filters", contentUrl: "https://learn.microsoft.com/azure/foundry/guardrails/content-filters" },
+  ]);
+  const best = await proposeReplacement({ url: "https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters", text: "Configure content filters", heading: "" }, { mcp, retry: noWait });
+  assert.equal(best.url, "https://learn.microsoft.com/azure/foundry/guardrails/content-filters");
+});
+
+test("a page retired in place is moved; a page about retiring something else is not", async () => {
+  const url = "https://learn.microsoft.com/en-us/credentials/applied-skills/build-search-solutions/";
+  const retired = "# Applied Skills: Build search solutions\n\nThis credential has been retired. You can still view it on your profile.\n\n" + "Text. ".repeat(80);
+  const r = await checkLearn({ url, text: "Applied Skills: build search solutions" }, { mcp: fakeMcp({ [url]: retired }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(r.status, "moved");
+  assert.match(r.detail, /says it is retired \("This credential has been retired/);
+  assert.equal(retiredNotice("# Module\n\nThis module is retired and is no longer available.\n"), "This module is retired and is no longer available");
+  // Model retirement guidance mentions retirement far into the page, or of other things.
+  const models = "# Model deprecations and retirements\n\n" + "Plan upgrades ahead of time. ".repeat(60) + "\nGPT-4 is retired on a later date.\n";
+  assert.equal(retiredNotice(models), null);
+  assert.equal(retiredNotice("# Retirement\n\nModels can be retired after a notice period.\n"), null);
+});
+

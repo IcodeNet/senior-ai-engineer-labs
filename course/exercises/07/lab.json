@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Relevance in keyword search (BM25 scoring)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/index-similarity-and-scoring",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Covers BM25 parameters, score variation and how scoring statistics are computed per shard."
+    }
   ]
 }

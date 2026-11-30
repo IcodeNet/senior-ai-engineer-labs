@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Structured outputs (JavaScript tab)",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs",
+      "type": "how-to",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Shows strict JSON Schema output with Zod helpers, and the schema subset the model enforces."
+    }
   ]
 }

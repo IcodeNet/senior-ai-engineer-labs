@@ -57,9 +57,15 @@ explanation: >-
 
 - [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 - [Safety system messages](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
+- [Azure OpenAI reasoning models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)
+- [Manage Azure OpenAI quota](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota)
 - [Semantic ranking: reranker scores from 0 to 4](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
-- [Structured outputs in Azure OpenAI (json_schema, strict, the supported JSON Schema subset, v1 endpoint)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs)
 - [Foundry RAG evaluators: groundedness and relevance](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators)
 - [Connect your app using identities (keyless)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
+
+**Microsoft Learn: training, credentials and guides**
+- [Develop generative AI apps in Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-openai/) (learning path, six modules: planning, model choice, the Foundry SDK, tools, optimization and responsible AI)
+- [Select, deploy, and evaluate Microsoft Foundry models](https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/) (module with an exercise: benchmarks, deployment and evaluation)
+- [Large language model end-to-end evaluation](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-llm-evaluation-phase) (Azure Architecture Center: evaluating grounded answers)
 
 **Next:** Module 9 builds the React FAQ app on this API, with citations and safe rendering.

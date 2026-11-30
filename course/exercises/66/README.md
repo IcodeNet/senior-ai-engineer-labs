@@ -53,7 +53,6 @@ explanation: >-
 - [Estimate and manage capacity](https://learn.microsoft.com/en-us/azure/search/search-capacity-planning)
 - [Choose a pricing model and tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
 - [Reliability and the SLA](https://learn.microsoft.com/en-us/azure/reliability/reliability-foundry-iq)
-- [Monitor query requests (metrics, logs, alerts)](https://learn.microsoft.com/en-us/azure/search/search-monitor-queries)
 - [Monitoring data reference (metrics and log schema)](https://learn.microsoft.com/en-us/azure/search/monitor-azure-cognitive-search-data-reference)
 - [Configure diagnostic logging](https://learn.microsoft.com/en-us/azure/search/search-monitor-enable-logging)
 - [Monitor indexer status and results](https://learn.microsoft.com/en-us/azure/search/search-monitor-indexers)
@@ -61,5 +60,10 @@ explanation: >-
 - [Delete an Azure resource group](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/delete-resource-group)
 - [Recover or purge deleted Foundry resources](https://learn.microsoft.com/en-us/azure/ai-services/recover-purge-resources)
 - [Create and manage budgets (alerts, not caps)](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+
+
+**Microsoft Learn: training, credentials and guides**
+- [Develop AI agents on Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-agents-azure/) (learning path, ten modules: Foundry agents, tools, MCP, Foundry IQ, workflows and multi-agent orchestration, ahead of the advanced modules)
+- [AI workloads on Azure](https://learn.microsoft.com/en-us/azure/well-architected/ai/get-started) (Well-Architected: design areas for operating an AI workload)
 
 **Next:** the advanced modules, starting with A1 at step A1.1 (Tool schemas and argument validation), take agents, production AI and architecture drills further.

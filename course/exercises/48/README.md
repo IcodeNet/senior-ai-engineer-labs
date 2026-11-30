@@ -27,6 +27,13 @@ Why a senior engineer cares: abstention is a product feature with its own metric
 
 **The user experience.** "I don't know" should still help. The React app (Module 9) can offer a search link or a route to a human, but the API's job is to say clearly that it has no approved answer.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [RAG prompt engineering](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering) · guide · about 25 min · alongside this step. Covers grounding instructions, how a prompt handles missing or conflicting context, and common anti-patterns.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

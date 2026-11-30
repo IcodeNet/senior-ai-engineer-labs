@@ -31,6 +31,13 @@ Why a senior engineer cares: "search didn't find it" is almost always an analysi
 
 **Filterable is not searchable.** A filterable string field is stored verbatim, not word-broken. `$filter=title eq 'card'` does not match "Lost card". Filters are exact; search is analyzed.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Full-text search in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-lucene-query-architecture) · doc · about 25 min · alongside this step. Walks a query through parsing, lexical analysis, the inverted index and scoring in the engine itself.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

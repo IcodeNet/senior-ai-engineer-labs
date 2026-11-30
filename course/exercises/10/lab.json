@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Quickstart: Full-text search in the Azure portal",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-portal",
+      "type": "quickstart",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Shows field attributes on a real index in the portal, and which of them you can't change after creation."
+    }
   ]
 }

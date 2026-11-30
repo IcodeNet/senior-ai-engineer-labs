@@ -16,7 +16,7 @@ public readonly record struct ToolVersion(int Major, int Minor, int Patch) : ICo
 /// </summary>
 /// <param name="Node">`node --version`, for example "v22.13.0". The workshop engine runs on Node.js in every track.</param>
 /// <param name="Npm">`npm --version`, or null when npm is not on the PATH.</param>
-/// <param name="Dotnet">`dotnet --version`, for example "8.0.404", or null when the .NET SDK is not on the PATH.</param>
+/// <param name="Dotnet">`dotnet --version`, for example "10.0.100", or null when the .NET SDK is not on the PATH.</param>
 /// <param name="Git">`git --version` output such as "git version 2.47.1", or null.</param>
 /// <param name="EngineCommit">Commit of the engine checkout in `.icode/engine`, or null when setup has not run.</param>
 /// <param name="PinnedCommit">Commit pinned in `icode/engine.json`.</param>
@@ -43,7 +43,7 @@ public sealed record Report(bool Ready, bool Billable, IReadOnlyList<Check> Chec
 public static class Readiness
 {
     public static readonly ToolVersion MinimumNode = new(22, 13, 0);
-    public static readonly ToolVersion MinimumDotnet = new(8, 0, 0);
+    public static readonly ToolVersion MinimumDotnet = new(10, 0, 0);
     public static readonly IReadOnlyList<string> CostMarkers = ["env.json", "resources-may-exist.json", "cost-status-unknown.json"];
 
     private static readonly Regex VersionPattern = new(@"(\d+)\.(\d+)(?:\.(\d+))?", RegexOptions.CultureInvariant);

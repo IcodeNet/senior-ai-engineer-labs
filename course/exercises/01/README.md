@@ -101,7 +101,7 @@ Implement in your track's entry file. The table names the entry file and each fu
 | `readiness` | `Readiness.Evaluate` |
 | `summary` | `Readiness.Summary` |
 
-On .NET, `Readiness.Evaluate` also checks the .NET SDK: a `dotnet` check after `npm` fails when the SDK is missing or older than 8.0. `ParseVersion` throws a `FormatException` whose message starts `Not a version`.
+On .NET, `Readiness.Evaluate` also checks the .NET SDK: a `dotnet` check after `npm` fails when the SDK is missing or older than 10.0. `ParseVersion` throws a `FormatException` whose message starts `Not a version`.
 
 - `parseVersion(text)` reads `major.minor[.patch]` from strings such as `v22.13.0` or `git version 2.47.1`, and throws `Not a version` otherwise.
 - `atLeast(version, minimum)` compares numerically (22.9 is older than 22.13).

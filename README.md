@@ -13,7 +13,7 @@ The repository contains two things:
 
 Runs on your own machine (laptop or desktop). Modules 0–2, 7, 9 and 11 and the advanced modules cost nothing: no cloud account or API key. Modules 3–6, 8 and 10 add live Azure tests, paid while their resources exist.
 
-**Prerequisites:** Node.js 22.13 or later, Git, and for the .NET track only the [.NET SDK](https://dotnet.microsoft.com/download) 8 or later.
+**Prerequisites:** Node.js 22.13 or later, Git, and for the .NET track only the [.NET 10 SDK](https://dotnet.microsoft.com/download) or later (on an Apple Silicon Mac, use the Arm64 installer).
 
 ```sh
 cd course

@@ -1,0 +1,4 @@
+{
+  "runtime": "dotnet",
+  "entry": "Queries.cs"
+}

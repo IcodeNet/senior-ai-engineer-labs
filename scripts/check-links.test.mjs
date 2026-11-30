@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILING, OPEN_GATE, isClassic, planFixes, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -209,13 +209,19 @@ const MODULE = "# Create a knowledge mining solution with Azure AI Search\n\n- M
 test("page titles, identifying words and Learn sections", () => {
   assert.equal(pageTitle(RETIRED), "Extract insights from visual data on Azure");
   assert.equal(pageTitle("no heading"), "");
-  assert.deepEqual([...titleWords("Get started with Azure AI Search indexes")], ["search", "index"]);
+  assert.deepEqual([...titleWords("Get started with Azure AI Search indexes and agents")], []);
+  assert.deepEqual([...titleWords("Hybrid ranking with RRF")], ["hybrid", "rank", "rrf"]);
   assert.equal(learnSection("https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/3-unit"), "training/modules/create-azure-cognitive-search-solution");
   assert.equal(learnSection("https://learn.microsoft.com/azure/search/search-limits"), "azure");
 });
 
 test("a title fits when it shares an identifying word with the link text, or equals the recorded title", () => {
   assert.ok(titleFits("Reliability in Foundry IQ (Azure AI Search)", { text: "Reliability and the SLA" }));
+  // Domain words do not make two pages the same page.
+  assert.ok(!titleFits("Agentic retrieval in Azure AI Search", { text: "Azure AI Search semantic ranker" }));
+  // Four or more identifying words in the link text: two must match.
+  assert.ok(!titleFits("Content filtering for Microsoft Foundry Models", { text: "Content safety: harm categories, severity levels and blocking thresholds" }));
+  assert.ok(titleFits("Content filtering for Microsoft Foundry Models", { text: "Content filtering: categories, severities, and how filtered prompts and completions are returned" }));
   assert.ok(titleFits("Index JSON blobs and files in Foundry IQ", { text: "Index JSON blobs (parsing modes)" }));
   assert.ok(!titleFits("Extract insights from visual data on Azure", { text: "Create an Azure AI Search solution" }));
   // Too little to judge: one identifying word, a bare URL, or no title.
@@ -324,5 +330,18 @@ test("a proposed replacement is never a classic page for a current link", async 
   ]);
   const best = await proposeReplacement({ url: "https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters", text: "Configure content filters", heading: "" }, { mcp, retry: noWait });
   assert.equal(best.url, "https://learn.microsoft.com/azure/foundry/guardrails/content-filters");
+});
+
+test("a page retired in place is moved; a page about retiring something else is not", async () => {
+  const url = "https://learn.microsoft.com/en-us/credentials/applied-skills/build-search-solutions/";
+  const retired = "# Applied Skills: Build search solutions\n\nThis credential has been retired. You can still view it on your profile.\n\n" + "Text. ".repeat(80);
+  const r = await checkLearn({ url, text: "Applied Skills: build search solutions" }, { mcp: fakeMcp({ [url]: retired }), fetchImpl: async () => response(200), retry: noWait });
+  assert.equal(r.status, "moved");
+  assert.match(r.detail, /says it is retired \("This credential has been retired/);
+  assert.equal(retiredNotice("# Module\n\nThis module is retired and is no longer available.\n"), "This module is retired and is no longer available");
+  // Model retirement guidance mentions retirement far into the page, or of other things.
+  const models = "# Model deprecations and retirements\n\n" + "Plan upgrades ahead of time. ".repeat(60) + "\nGPT-4 is retired on a later date.\n";
+  assert.equal(retiredNotice(models), null);
+  assert.equal(retiredNotice("# Retirement\n\nModels can be retired after a notice period.\n"), null);
 });
 

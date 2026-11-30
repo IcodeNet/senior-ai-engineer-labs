@@ -155,7 +155,8 @@ export function pageTitle(markdown) {
 }
 
 // Words that say nothing about which page a link means.
-const GENERIC = new Set("azure microsoft learn docs documentation the and for with how use using what your into from about overview introduction intro get getting started guide tutorial quickstart concepts concept article page iq foundry".split(" "));
+// The domain words of this course (search, index, agent, AI) are on most pages, so they do not tell two pages apart.
+const GENERIC = new Set("azure microsoft learn docs documentation the and for with how use using what your into from about overview introduction intro get getting started guide tutorial quickstart concepts concept article page iq foundry ai search index indexes indexing agent agents service services".split(" "));
 /** The words of a title that identify a page: lower case, three letters or more, without generic words, crudely stemmed. */
 export function titleWords(text) {
   const words = String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
@@ -165,7 +166,8 @@ export function titleWords(text) {
 /**
  * Does the fetched page's title fit the link? With an `expected` title (scripts/link-titles.json) the page title must
  * equal it, ignoring case and punctuation. Otherwise the link text and the title must share at least one identifying
- * word; a link text with fewer than two identifying words (or a bare URL) is not judged.
+ * word (two when the link text has four or more); a link text with fewer than two identifying words (or a bare URL)
+ * is not judged.
  */
 export function titleFits(title, { text = "", expected } = {}) {
   if (!title) return true;
@@ -175,13 +177,25 @@ export function titleFits(title, { text = "", expected } = {}) {
   const want = titleWords(text);
   if (want.size < 2) return true;
   const have = titleWords(title);
-  return [...want].some((w) => have.has(w));
+  // A long link text must share two identifying words; a short one, one.
+  const shared = [...want].filter((w) => have.has(w)).length;
+  return shared >= (want.size >= 4 ? 2 : 1);
 }
 
 /** The section of a Learn URL: the first path segment after the locale; for training, also the kind and the module or path. */
 export function learnSection(href) {
   const parts = new URL(href).pathname.replace(/^\/[a-z]{2}-[a-z]{2}(?=\/)/i, "").split("/").filter(Boolean).map((p) => p.toLowerCase());
   return parts[0] === "training" ? parts.slice(0, 3).join("/") : parts[0] ?? "";
+}
+
+/**
+ * A page retired in place: Learn keeps the URL and says so near the top ("This credential has been retired",
+ * "This module is retired"). Only the opening of the page counts, so a page about retiring something else is not one.
+ */
+export function retiredNotice(markdown) {
+  const body = markdown.replace(/^[\s\S]*?^#\s+.+$/m, "").slice(0, 1200);
+  const m = /\b(?:this|the)\b[^.\n]{0,60}?\b(?:has been|have been|is|was|are)\s+retired\b[^.\n]*/i.exec(body);
+  return m ? m[0].trim() : null;
 }
 
 /** Training pages say what they are: "- Module" or "- Learning Path" under the title. */
@@ -315,6 +329,8 @@ export async function checkLearn(link, { mcp, fetchImpl = fetch, retry = withRet
   const kind = learnSection(bare).startsWith("training/") ? learnSection(bare).split("/")[1] : null;
   const shows = trainingKind(page);
   if (kind && shows && kind !== shows) return moved("a training " + kind.replace(/s$/, "") + " URL that shows a " + (shows === "paths" ? "learning path" : "module"));
+  const notice = retiredNotice(page);
+  if (notice) return moved('the page says it is retired ("' + notice.slice(0, 120) + '")');
   const expected = titles[bare] ?? titles[bare.replace(/\/$/, "")] ?? titles[bare + "/"];
   // A link to a section names the section: its heading counts as well as the page title.
   const section = anchor ? headingFor(page, anchor) : "";

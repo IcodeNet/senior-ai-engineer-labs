@@ -86,7 +86,12 @@ explanation: >-
 
 ## Hands-on
 
-Implement in `index.ts` the shape of an Azure Create Index request body and a validator for it:
+Implement in your track's entry file the shape of an Azure Create Index request body and a validator for it. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Schema.cs` |
+| --- | --- |
+| `effectiveAttributes` | `Schema.EffectiveAttributes` |
+| `validateIndex` | `Schema.ValidateIndex` |
 
 - `effectiveAttributes(field)`: the attributes a field gets through the REST API when some are omitted (see the table in the tests).
 - `validateIndex(definition)`: return a `Problem` for each broken rule, index-level problems first, then each field in order: `index-name`, `key-count`, `field-name`, `duplicate-field`, `unsupported-type`, `key-type`, `key-retrievable`, `searchable-type`, `sortable-type`, `analyzer-target`, `vector-searchable`, `vector-attributes`, `vector-dimensions`, `vector-profile` and `dimensions-target`. Use the effective attributes, not just the flags that were written down.

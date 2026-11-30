@@ -100,7 +100,17 @@ explanation: >-
 
 ## Hands-on
 
-Implement the decisions behind the course's cost rails in `index.ts`. The test rates are illustrative numbers for arithmetic, not prices.
+Implement the decisions behind the course's cost rails in your track's entry file. The test rates are illustrative numbers for arithmetic, not prices. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Costs.cs` |
+| --- | --- |
+| `estimate` | `Costs.Estimate` |
+| `hoursWithinBudget` | `Costs.HoursWithinBudget` |
+| `bannerFor` | `Costs.BannerFor` |
+| `canClearBanner` | `Costs.CanClearBanner` |
+| `confirmed` | `Costs.Confirmed` |
+
+On .NET, money is `decimal`, the plan fields are PascalCase (`Hours`, `SearchUnits`, …), the banner reasons are `BannerReason.Unknown`, `MayExist` and `Exists`, and the errors are `ArgumentOutOfRangeException` or `ArgumentException` with the messages below.
 
 - `estimate(plan, rates)` returns the search cost (`units × hours × searchUnitHour`), the token cost (input and output priced per million) and the total, each rounded to the cent. Reject negative or non-finite plan values with `invalid plan: <key> must be a non-negative number`, so the message names the field (`hours`, `searchUnits`, …).
 - `hoursWithinBudget(budget, units, rates)` returns the whole hours of search cost that fit in a budget. Units or a rate of zero or less fail with `searchUnits and searchUnitHour must be positive`.

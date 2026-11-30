@@ -78,10 +78,21 @@ explanation: >-
 
 ## Hands-on
 
-The Northbank FAQ is in `corpus.ts` (synthetic data). Implement in `index.ts`:
+The Northbank FAQ (synthetic data) is in the corpus file. Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
 
-- `estimateTokens(text)`: `Math.ceil(characters / 4)`.
-- `eligible(faq, today)`: approved, `effectiveDate` on or before today, and `expiryDate`, if present, on or after today. ISO dates compare correctly as strings.
+| TypeScript: `index.ts` | .NET (C#): `Retrieval.cs` |
+| --- | --- |
+| `corpus.ts` (given) | `Corpus.cs` (given) |
+| `estimateTokens` | `Retrieval.EstimateTokens` |
+| `eligible` | `Retrieval.Eligible` |
+| `overlapRetrieve` | `Retrieval.OverlapRetrieve` |
+| `packContext` | `Retrieval.PackContext` |
+| `retrieveForPrompt` | `Retrieval.RetrieveForPrompt` |
+
+On .NET the dates are `DateOnly` values and `ExpiryDate` is null when absent.
+
+- `estimateTokens(text)`: characters / 4, rounded up.
+- `eligible(faq, today)`: approved, `effectiveDate` on or before today, and `expiryDate`, if present, on or after today. In TypeScript the ISO dates compare correctly as strings.
 - `overlapRetrieve(query, faqs, k)`: score each FAQ by the number of distinct query words in its title or text, drop zero scores, sort by score then id, keep `k`.
 - `packContext(ranked, budget)`: take passages in rank order; skip any that would exceed the budget and keep going.
 - `retrieveForPrompt(query, faqs, today, k, budget)`: filter, then retrieve, then pack.

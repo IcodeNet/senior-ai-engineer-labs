@@ -76,6 +76,17 @@ try {
   const lessons = page.locator('[id^="module-steps-"] button.exercise');
   await lessons.first().waitFor();
   assert.equal(await lessons.count(), ids.length, "sidebar must list every step");
+  // The guided tour starts on the first step a learner opens, unless it was finished or skipped before (the
+  // preference tourDone; this browser starts with no local storage). Its first stop sits beside the lesson, over the
+  // workbench, so skip it the way a learner does before the journey, and check that it stays closed.
+  const preferences = JSON.parse(await readFile(join(root, ".workshop/preferences.json"), "utf8").catch(() => "{}"));
+  const tour = page.locator(".tour[role=dialog]");
+  await lessons.first().click();
+  if (preferences.ui?.tourDone !== true) {
+    await tour.waitFor();
+    await tour.getByRole("button", { name: "Skip tour", exact: true }).click();
+  }
+  await tour.waitFor({ state: "detached" });
   for (const [index, id] of ids.entries()) {
     const { title } = JSON.parse(await readFile(join(root, "exercises", id, "lab.json"), "utf8"));
     await lessons.nth(index).click();
@@ -90,6 +101,7 @@ try {
   const firstSolution = await readFile(join(root, "exercises", first, "solution", firstLab.entry), "utf8");
   await lessons.first().click();
   await until(async () => (await page.locator(".heading h1").textContent()) === firstLab.title, `step ${first} must reopen`);
+  assert.equal(await tour.count(), 0, "the guided tour stays closed during the journey");
   const status = page.getByTestId("test-output").first();
   const runTests = page.getByRole("button", { name: "Run tests", exact: true });
   await until(() => runTests.isEnabled(), "Run tests must become available");

@@ -14,10 +14,11 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet --info
       - run: |
-          for p in Microsoft.NET.Test.Sdk xunit xunit.runner.visualstudio; do dotnet package search "$p" --exact-match --source https://api.nuget.org/v3/index.json --format json | head -c 4000; echo; done
-      - run: |
           for f in $(find course -name '*.csproj'); do dotnet restore "$f" --force-evaluate -p:RestoreLockedMode=false; done
       - run: tar czf locks.tgz $(find course -name packages.lock.json)
+      - run: |
+          sha256sum $(find course -name packages.lock.json)
+          echo LOCKS-BEGIN; base64 -w0 locks.tgz; echo; echo LOCKS-END
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: locks

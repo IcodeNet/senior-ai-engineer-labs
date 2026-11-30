@@ -9,7 +9,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 ### 0.1 · What you'll build and how this course works
 
 - **The problem.** A course, or a team, where "it works on my machine" is the readiness check loses its first hour to the wrong Node.js version, a missing engine or a forgotten paid service, and nobody can say which.
-- **Our approach.** Tests as the specification, starters that fail with `Not implemented`, and a readiness check split into probing the machine for plain `Facts` and a pure `readiness` function that judges them: fail on what blocks the work, warn on what only later modules need, and always warn when a cost marker exists.
+- **Our approach.** Tests as the specification, starters that fail with `Not implemented`, and a readiness check split into probing the machine for plain `Facts` and a pure `readiness` function (`Readiness.Evaluate` in C#) that judges them: fail on what blocks the work, warn on what only later modules need, and always warn when a cost marker exists.
 - **In production?** Yes, the split is the production pattern for any doctor or health check: probes at the edge, a pure decision you can unit-test, and messages that tell you the command to run next. At work the same check runs in CI and in a dev container, with the versions pinned in one place (`engines`, `.nvmrc`, the container image) rather than repeated in the check.
 
 ### 0.2 · Costs, setup and shutdown

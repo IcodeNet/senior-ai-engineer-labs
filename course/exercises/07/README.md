@@ -107,7 +107,17 @@ source: handoff
 
 ## Hands-on
 
-`inverted.ts` contains your working step 1.2 (Analyzers and the inverted index). Implement in `index.ts`:
+The analysis file contains your working step 1.2 (Analyzers and the inverted index). Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Bm25.cs` |
+| --- | --- |
+| `inverted.ts` (given) | `Analysis.cs` (given) |
+| `idf` | `Ranking.Idf` |
+| `termWeight` | `Ranking.TermWeight` |
+| `bm25` | `Ranking.Bm25` |
+| `explain` | `Ranking.Explain` |
+
+On .NET the options are a `Bm25Options(K1, B, Top)` record, and `Ranking.Explain` returns one `TermExplanation` per term.
 
 - `idf(N, df)`: the formula above; throw when `df` is outside `0..N`.
 - `termWeight(tf, len, avgLen, idf, k1 = 1.2, b = 0.75)`: one term's contribution; `0` when `tf` is 0.

@@ -97,7 +97,20 @@ explanation: >-
 
 ## Hands-on
 
-`schema.ts` is your step 2.1 (Field attributes) model and `odata.ts` tokenizes a subset of OData. Implement in `index.ts`:
+The schema file is your step 2.1 (Field attributes) model and the OData file tokenizes a subset of OData. Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Queries.cs` |
+| --- | --- |
+| `schema.ts` (given) | `Schema.cs` (given) |
+| `odata.ts` (given) | `OData.cs` (given) |
+| `escapeODataString` | `Queries.EscapeODataString` |
+| `governanceFilter` | `Queries.GovernanceFilter` |
+| `withGovernance` | `Queries.WithGovernance` |
+| `requiredQueryType` | `Queries.RequiredQueryType` |
+| `lowercasePartialTerms` | `Queries.LowercasePartialTerms` |
+| `validateFilter` | `Queries.ValidateFilter` |
+
+On .NET the design is `ApprovalDesign.Status` or `ApprovalDesign.Approved`, `asOf` is a `DateOnly`, and the query type is `QueryType.Full` or `QueryType.Simple`.
 
 - `escapeODataString(value)`: quote and double embedded quotes.
 - `governanceFilter(design, asOf)`: for `"status"` or `"approved"`, the approval clause, then `effectiveDate le <asOf>T00:00:00Z and (expiryDate eq null or expiryDate ge <asOf>T00:00:00Z)`. Reject a malformed date.

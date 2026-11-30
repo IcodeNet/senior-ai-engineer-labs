@@ -79,7 +79,17 @@ explanation: >-
 
 ## Hands-on
 
-`schema.ts` contains your working step 2.1 (Field attributes). Implement in `index.ts`:
+The schema file contains your working step 2.1 (Field attributes). Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `NorthbankSchema.cs` |
+| --- | --- |
+| `schema.ts` (given) | `Schema.cs` (given) |
+| `northbankIndex` | `NorthbankSchema.NorthbankIndex` |
+| `documentKey` | `NorthbankSchema.DocumentKey` |
+| `toSearchDocuments` | `NorthbankSchema.ToSearchDocuments` |
+| `reviewGovernance` | `NorthbankSchema.ReviewGovernance` |
+
+On .NET the dates in a `SearchDocument` are `DateTimeOffset` values at midnight UTC, and `ReviewGovernance` returns `Finding` records.
 
 - `northbankIndex(dimensions)`: the table above, with **every attribute set explicitly** on non-vector fields, and a `vectorSearch` section with one `hnsw` algorithm and one profile. It must pass step 2.1's `validateIndex`.
 - `documentKey(sourceUri, chunkIndex)`: base64url of `<sourceUri>#<chunkIndex>`; reject empty URIs, bad indexes and keys over 1,024 characters.

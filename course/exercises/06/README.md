@@ -87,7 +87,15 @@ explanation: >-
 
 ## Hands-on
 
-Implement in `index.ts`:
+Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Analysis.cs` |
+| --- | --- |
+| `tokenize` | `Analysis.Tokenize` |
+| `analyze` | `Analysis.Analyze` |
+| `buildIndex` | `Analysis.BuildIndex` |
+| `matchAny` | `Analysis.MatchAny` |
+| `matchAll` | `Analysis.MatchAll` |
 
 - `tokenize(text)`: runs of Unicode letters and digits, keeping an apostrophe between letters (`northbank's`) and a dot or comma between digits (`39.9`, `1,000`) inside the token. This is a simplified standard tokenizer.
 - `analyze(text, analyzer)`: tokenize, lower-case if configured, remove stopwords (compared lower-cased) and keep each surviving token's **original** position.

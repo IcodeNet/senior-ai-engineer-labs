@@ -85,7 +85,16 @@ explanation: >-
 
 Write the course **readiness check**: the logic behind a doctor command. It is split in two: probing the machine produces a plain `Facts` object, and a pure function judges it.
 
-Implement in `index.ts`:
+Implement in your track's entry file. The table names the entry file and each function on your track; the bullets use the TypeScript names.
+
+| TypeScript: `index.ts` | .NET (C#): `Readiness.cs` |
+| --- | --- |
+| `parseVersion` | `Readiness.ParseVersion` |
+| `atLeast` | `Readiness.AtLeast` |
+| `readiness` | `Readiness.Evaluate` |
+| `summary` | `Readiness.Summary` |
+
+On .NET, `Readiness.Evaluate` also checks the .NET SDK: a `dotnet` check after `npm` fails when the SDK is missing or older than 8.0. `ParseVersion` throws a `FormatException` whose message starts `Not a version`.
 
 - `parseVersion(text)` reads `major.minor[.patch]` from strings such as `v22.13.0` or `git version 2.47.1`, and throws `Not a version` otherwise.
 - `atLeast(version, minimum)` compares numerically (22.9 is older than 22.13).

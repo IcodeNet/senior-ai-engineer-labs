@@ -4,12 +4,18 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ensureEnginePinned, installPinned, syncEngine } from "./engine-lib.mjs";
+import { ensureEnginePinned, installPinned, readPin, syncEngine } from "./engine-lib.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const engine = resolve(root, process.env.ICODE_ENGINE_DIR || ".icode/engine");
 const command = process.argv[2] || "start";
-const pin = JSON.parse(readFileSync(join(root, "icode/engine.json"), "utf8"));
+let pin;
+try {
+  pin = readPin(join(root, "icode/engine.json"));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 // setup moves the engine to the pin and installs it. Every other command first checks the engine is on the pin and,
 // when it is not, runs the same steps (ICODE_SKIP_ENGINE_CHECK=1 only warns). ICODE_ENGINE_DIR checkouts run as they are.

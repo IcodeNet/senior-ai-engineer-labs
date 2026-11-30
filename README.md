@@ -37,7 +37,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview, module recap | 9.1–9.4 | authored |
 | 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval, conversation memory and threads, a multi-agent router with a shared approval gate, module recap | 10.1–10.6 | authored |
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review, module recap | 11.1–11.4 | authored |
-| Advanced A1 · Agent engineering and MCP | A1.1–A1.8 | authored |
+| Advanced A1 · Agent engineering and MCP, module recap | A1.1–A1.9 | authored |
 | Advanced A2 · Production AI | A2.1–A2.8 | authored |
 | Advanced A3 · Architecture and interview drills | A3.1–A3.8 | authored |
 

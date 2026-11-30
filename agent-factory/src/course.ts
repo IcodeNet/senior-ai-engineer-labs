@@ -134,7 +134,10 @@ export function reviewCourse(root: string): Finding[] {
   }
   for (const id of onDisk)
     if (!seen.has(id)) findings.push(warn('course-step-registration', `course/exercises/${id}`, `Step ${id} exists but is not listed in course.json.`));
-  if (listed.join() !== [...listed].sort().join())
+  // Recap steps are exempt: the advanced blocks have no spare IDs, so their recaps live in 95–97 and are listed last in
+  // their modules (docs/course-step-map.md). reviewRecapFurtherReading still requires each recap to end its module.
+  const ordered = listed.filter(id => !isRecapStep(exercises, id));
+  if (ordered.join() !== [...ordered].sort().join())
     findings.push(warn('course-step-registration', 'course/course.json', 'Steps are not listed in ascending order.'));
 
   for (const id of onDisk) {

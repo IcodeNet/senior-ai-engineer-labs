@@ -181,7 +181,8 @@ it('the step-template rule covers every Module 3 to 11 step step step and every 
   const covered = foundationSteps(config);
   for (const id of ['17', '18', '19', '20', '21', '22', '23', '25', '26', '27', '28', '30', '31', '32', '33', '36', '37', '38', '39', '42', '43', '44', '45', '47', '48', '49', '50', '53', '54', '55', '57', '58', '59', '60', '63', '64', '65']) expect(covered, `step ${id}`).toContain(id);
   for (const id of ['71', '72', '73', '74', '75', '76', '77', '78', '79', '80', '81', '82', '83', '84', '85', '86', '87', '88', '89', '90', '91', '92', '93', '94']) expect(covered, `step ${id}`).toContain(id);
-  expect(covered.some(id => Number(id) >= 95)).toBe(false);
+  // 95–97 hold the advanced module recaps; they are registered in their modules but checked by the recap template.
+  expect(covered.filter(id => Number(id) >= 95).every(id => ['95', '96', '97'].includes(id))).toBe(true);
 });
 
 it('a live-module lesson without check questions is flagged like any foundation lesson', () => {
@@ -228,6 +229,19 @@ it("the recap is the module's last step and holds its Further reading", () => {
   expect(rules(course({ '01': withReading, '02': recap() }))).toEqual(['course-recap course/exercises/01/README.md']);
   expect(rules(course({ '01': recap(), '02': step() }))).toEqual(['course-recap course/course.json']);
   expect(rules(course({ '01': withReading })), 'a module without a recap keeps per-step Further reading').toEqual([]);
+});
+
+it('a recap may sit outside ascending order, as the advanced recaps do, but other steps may not', () => {
+  expect(rules(course({ '01': step(), '02': step(), '95': recap() }, ['01', '95', '02'])), 'still the last step of its module').toEqual(['course-recap course/course.json']);
+  const twoModules = course({ '01': step(), '02': step(), '95': recap() }, ['01', '02']);
+  const config = JSON.parse(readFileSync(join(twoModules, 'course/course.json'), 'utf8'));
+  config.modules = [
+    { id: 'a', title: 'A', exercises: [{ id: 'e', title: 'E', steps: ['01', '95'] }] },
+    { id: 'b', title: 'B', exercises: [{ id: 'e', title: 'E', steps: ['02'] }] },
+  ];
+  writeFileSync(join(twoModules, 'course/course.json'), JSON.stringify(config));
+  expect(rules(twoModules)).toEqual([]);
+  expect(rules(course({ '01': step(), '02': step() }, ['02', '01']))).toEqual(['course-step-registration course/course.json']);
 });
 
 it('recap problems are errors, not warnings', () => {

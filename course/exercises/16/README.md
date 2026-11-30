@@ -8,7 +8,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 
 ### 2.1 · Field attributes
 
-- **The problem.** Attributes decide which data structures the service builds, so a field that turns out to need filtering, sorting or a different analyzer can't be fixed in place, and `retrievable: false` is easily mistaken for access control.
+- **The problem.** Attributes decide which data structures the service builds, so a field that turns out to need filtering, sorting or a different analyzer can't be changed in place, and `retrievable: false` is easily mistaken for access control.
 - **Our approach.** Each attribute and its type rules (`key` is one retrievable `Edm.String`, no sorting on collections, no facets on `GeographyPoint`), the 32 KB limit on filterable strings, the different defaults in REST and the SDKs, and a check that says which changes need a rebuild.
 - **In production?** Yes. Set every attribute explicitly in an index definition kept in source control, so REST and SDK defaults can't differ between environments, and give a field only the attributes a query needs, since each one costs storage. Treat `retrievable: false` as hiding a field from results, never as security: hidden fields still affect ranking, filters and facets.
 

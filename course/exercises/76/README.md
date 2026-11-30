@@ -70,8 +70,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can build an MCP server with tools, resources and prompts, keep access control in the server, return errors in the right form, and test it with a real client over an in-memory transport. **Next:** step A1.7 (An MCP client: handshake and capability negotiation) writes the client side by hand.
-
-## Further reading
-
-- [Call a knowledge base's MCP endpoint](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve#call-the-mcp-endpoint)
-- [Secure MCP servers (recommended practices)](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)

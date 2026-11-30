@@ -27,7 +27,13 @@ if (!process.env.ICODE_ENGINE_DIR) assert.equal(engineHead, pin.commit, "engine 
 
 const steps = discoverSteps(root);
 const course = await courseConfig(root);
-assert.deepEqual(course.ids, steps.map((step) => step.id), "course.json must list every step exactly once, in order");
+assert.deepEqual([...course.ids].sort(), steps.map((step) => step.id), "course.json must list every step exactly once");
+// Ascending ID order, except recap steps: the advanced blocks have no spare IDs, so their recaps live in 95–97 and are
+// listed last in their modules (docs/course-step-map.md). The recap check below still requires each to end its module.
+const isRecap = async (id) => JSON.parse(await readFile(join(root, "exercises", id, "lab.json"), "utf8")).isRecap === true;
+const ordered = [];
+for (const id of course.ids) if (!(await isRecap(id))) ordered.push(id);
+assert.deepEqual(ordered, [...ordered].sort(), "course.json must list steps in ascending ID order (recap steps excepted)");
 
 // A track other than the default runs on its own: `ICODE_TRACK=dotnet npm test`. Each of its steps with track hands-on
 // (exercises/NN/tracks/<track>/) runs through the engine's runtime adapter for that track: the starter must fail on

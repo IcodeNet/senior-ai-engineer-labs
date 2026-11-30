@@ -27,8 +27,8 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 ### 7.4 · Evaluation as a CI quality gate
 
 - **The problem.** An evaluation that someone runs by hand now and then doesn't stop the change that raises fluency but drops Recall@5.
-- **Our approach.** A gate that runs the held-out set on the baseline from main and on the candidate, compares them question by question with a paired bootstrap, fails below a minimum or on a significant drop in a critical metric such as recall, warns on drops within noise, and shows per-question detail to reviewers.
-- **In production?** Yes, this is how the gate should work, and the Foundry evaluation GitHub Action (preview) reports baselines, confidence intervals and significance in the same way. Budget the judge calls per pull request, cache the baseline run per main commit, and run the full set nightly if it is too slow for every change. Review warnings rather than silencing them, and change a threshold only in a reviewed commit.
+- **Our approach.** A gate that runs the held-out set on the baseline from main and on the candidate, compares them question by question with a paired bootstrap, fails below a minimum or on a significant drop in a critical metric such as recall, warns on drops within noise, and shows per-question detail to reviewers. In a GitHub workflow the gate job exits 1 on a fail, and the Foundry evaluation GitHub Action (preview) runs beside it, opt-in, on the same sha256-pinned dataset with its evaluators, pinned actions and a fixed `baseline-agent-id`.
+- **In production?** Yes, this is how the gate should work, and the Foundry evaluation GitHub Action (preview) reports baselines, confidence intervals and significance in the same way. Because it's in preview, keep it reporting beside your own gate rather than as the only one, and keep it off for fork pull requests. Budget the judge calls per pull request, cache the baseline run per main commit, and run the full set nightly if it is too slow for every change. Review warnings rather than silencing them, and change a threshold only in a reviewed commit.
 
 ## Check questions
 

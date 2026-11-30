@@ -38,6 +38,13 @@ Why a senior engineer cares: "I deleted it" is a claim; a verify that sweeps by 
 
 If you never set up Azure, there is nothing to shut down. Verify needs `az login`; without a set-up record it sweeps the signed-in subscription for course-tagged resources and reports what it finds.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Microsoft Certified: Azure AI Apps and Agents Developer Associate](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/) · credential · about 60 min · to go deeper. The certification after the capstone; its page links the AI-103 study guide and the practice assessment.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

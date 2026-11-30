@@ -577,12 +577,17 @@ describe.runIf(posix)("azure.mjs outside the engine (S1)", () => {
 });
 
 describe.runIf(posix)("prices override (S4)", () => {
+  // The fixture's price and meter are sentinels no real Azure price list has (a Basic search unit costs well under
+  // 10 USD an hour, and no meter has this name), so seeing either in the output proves the fixture was used.
+  const FIXTURE_PRICE = 987654.321;
+  const FIXTURE_METER = "Icode Fixture Unit";
+  const FIXTURE = /overridden|987654\.321|Icode Fixture Unit/;
   let server, url, hits;
   beforeAll(async () => {
     server = createServer((req, res) => {
       hits++;
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ Items: [{ type: "Consumption", skuName: "Basic", meterName: "Basic Unit", unitOfMeasure: "1 Hour", retailPrice: 9.99, currencyCode: "USD", armRegionName: "swedencentral" }] }));
+      res.end(JSON.stringify({ Items: [{ type: "Consumption", skuName: "Basic", meterName: FIXTURE_METER, unitOfMeasure: "1 Hour", retailPrice: FIXTURE_PRICE, currencyCode: "USD", armRegionName: "swedencentral" }] }));
     });
     await new Promise((r) => server.listen(0, "127.0.0.1", r));
     url = `http://127.0.0.1:${server.address().port}/prices`;
@@ -593,25 +598,25 @@ describe.runIf(posix)("prices override (S4)", () => {
   test("honoured for the read-only prices command with live Azure off, and announced", async () => {
     const run = await direct("prices", { env: { ICODE_AZURE_PRICES_API: url } });
     expect(run.output).toMatch(/prices overridden for a test/);
-    expect(run.output).toMatch(/9\.99 USD\/hour/);
+    expect(run.output).toContain(`(meter "${FIXTURE_METER}"): ${FIXTURE_PRICE} USD/hour`);
     expect(hits).toBeGreaterThan(0);
   });
   test("ignored for a host that only looks like loopback", async () => {
     const lookalike = url.replace("127.0.0.1", "localhost.evil.invalid");
     const run = await direct("prices", { env: { ICODE_AZURE_PRICES_API: lookalike } });
-    expect(run.output).not.toMatch(/overridden|9\.99/);
+    expect(run.output).not.toMatch(FIXTURE);
     expect(hits).toBe(0);
   }, 180000);
   test("ignored for the prices command unless live Azure is off", async () => {
     const run = await direct("prices", { env: { ICODE_AZURE_PRICES_API: url, ICODE_AZURE_LIVE: "" } });
-    expect(run.output).not.toMatch(/overridden|9\.99/);
+    expect(run.output).not.toMatch(FIXTURE);
     expect(hits).toBe(0);
   }, 180000);
   test("never used for the price shown before “create”, with live Azure off or on", async () => {
     const live = await direct("plan", { env: { ICODE_AZURE_PRICES_API: url, ICODE_AZURE_LIVE: "" } });
-    expect(live.output).not.toMatch(/overridden|9\.99/);
+    expect(live.output).not.toMatch(FIXTURE);
     const plan = await direct("plan", { env: { ICODE_AZURE_PRICES_API: url } });
-    expect(plan.output).not.toMatch(/overridden|9\.99/);
+    expect(plan.output).not.toMatch(FIXTURE);
     expect(hits).toBe(0);
   });
 });

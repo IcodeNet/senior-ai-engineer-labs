@@ -46,12 +46,16 @@ explanation: >-
 - [What is Foundry IQ (Azure AI Search)?](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search)
 - [Retrieval-augmented generation in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/retrieval-augmented-generation-overview)
 - Icode Workshop course authoring: `docs/course-authoring.md` in the [engine repository](https://github.com/IcodeNet/Icode-workshop)
-- [Plan and manage costs of an Azure AI Search service](https://learn.microsoft.com/en-us/azure/search/search-sku-manage-costs)
 - [Choose a pricing model and service tier](https://learn.microsoft.com/en-us/azure/search/search-sku-tier)
 - [Try Azure AI Search for free](https://learn.microsoft.com/en-us/azure/search/search-try-for-free)
 - [Service limits in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity)
 - [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
 - Step 3.1 (real Azure set-up), in this course
 - [Foundry IQ (Azure AI Search) FAQ: you can't pause a service](https://learn.microsoft.com/en-us/azure/search/search-faq-frequently-asked-questions)
+
+
+**Microsoft Learn: training, credentials and guides**
+- [Get started with AI applications and agents on Azure](https://learn.microsoft.com/en-us/training/paths/introduction-generative-ai/) (learning path for beginners, eight modules, including Foundry IQ)
+- [Microsoft Certified: Azure AI Apps and Agents Developer Associate](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/) (exam AI-103: the certification this course builds towards)
 
 **Next:** Module 1 starts the search foundations: why an AI system needs retrieval at all.

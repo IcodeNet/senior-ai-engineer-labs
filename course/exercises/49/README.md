@@ -26,6 +26,13 @@ Why a senior engineer cares: "the response passed schema validation" is often re
 
 **Fail closed.** If any check fails, the API returns an abstention with a reason, such as `invalid-model-output` or `unsupported-claims`, rather than the doubtful answer. Step 8.4 (The grounded answer API) wires this in. Count those reasons in monitoring: a rise means a model, prompt or corpus change needs attention.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Structured outputs (JavaScript tab)](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs) · how-to · about 20 min · alongside this step. Shows strict JSON Schema output with Zod helpers, and the schema subset the model enforces.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

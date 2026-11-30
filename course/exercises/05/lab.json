@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Build knowledge-enhanced AI agents with Foundry IQ",
+      "url": "https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "deeper",
+      "why": "Explains how RAG solves an agent's knowledge problem, with a Foundry IQ exercise."
+    },
+    {
+      "title": "Design and develop a RAG solution",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide",
+      "type": "guide",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Shows where search sits in the RAG request flow and the data pipeline behind it."
+    }
   ]
 }

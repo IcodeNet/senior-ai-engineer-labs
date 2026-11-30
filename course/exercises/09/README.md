@@ -54,11 +54,14 @@ explanation: >-
 - [Filters in vector queries](https://learn.microsoft.com/en-us/azure/search/vector-search-filters)
 - [Analyzers for text processing](https://learn.microsoft.com/en-us/azure/search/search-analyzers)
 - [Add custom analyzers (built-in analyzers and token filters)](https://learn.microsoft.com/en-us/azure/search/index-add-custom-analyzers)
-- [Full-text search in Azure AI Search (query parsing, lexical analysis, inverted index)](https://learn.microsoft.com/en-us/azure/search/search-lucene-query-architecture)
 - [Analyze Text (REST API)](https://learn.microsoft.com/en-us/rest/api/searchservice/indexes/analyze)
-- [Relevance in keyword search (BM25 scoring)](https://learn.microsoft.com/en-us/azure/search/index-similarity-and-scoring)
 - [Configure BM25 relevance scoring](https://learn.microsoft.com/en-us/azure/search/index-ranking-similarity)
 - [Semantic ranking in Azure AI Search](https://learn.microsoft.com/en-us/azure/search/semantic-search-overview)
 - [Hybrid search](https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview)
+
+
+**Microsoft Learn: training, credentials and guides**
+- [Relevance in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-relevance-overview) (how BM25, RRF, semantic ranking and scoring profiles combine)
+- [Add scoring profiles to boost search scores](https://learn.microsoft.com/en-us/azure/search/index-add-scoring-profiles) (weighted fields and freshness, distance and magnitude functions)
 
 **Next:** Module 2 designs a real Azure AI Search index, starting with field attributes.

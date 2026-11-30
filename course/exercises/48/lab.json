@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "RAG prompt engineering",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-prompt-engineering",
+      "type": "guide",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "Covers grounding instructions, how a prompt handles missing or conflicting context, and common anti-patterns."
+    }
   ]
 }

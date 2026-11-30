@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Enrich with a skillset",
-  "description": "Define built-in skills, resolve the enrichment tree and execution order, map enrichments to index fields, and run an enriching indexer.",
+  "description": "Define built-in skills, resolve the enrichment tree and execution order, map enrichments to index fields, and run an enriching indexer. Chunk PDFs with OCR or Document Layout into projected chunk documents, and validate a custom Web API skill's contract.",
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

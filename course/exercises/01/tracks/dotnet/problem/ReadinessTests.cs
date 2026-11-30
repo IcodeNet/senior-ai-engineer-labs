@@ -1,6 +1,5 @@
 using Northbank.Course;
 using Xunit;
-using Version = Northbank.Course.Version;
 
 namespace Northbank.Course.Tests;
 
@@ -16,10 +15,10 @@ public class ReadinessTests
     [Fact]
     public void ParseVersionReadsNodeDotnetAndGitVersionStrings()
     {
-        Assert.Equal(new Version(22, 13, 0), Readiness.ParseVersion("v22.13.0"));
-        Assert.Equal(new Version(2, 47, 1), Readiness.ParseVersion("git version 2.47.1"));
-        Assert.Equal(new Version(8, 0, 404), Readiness.ParseVersion("8.0.404"));
-        Assert.Equal(new Version(24, 1, 0), Readiness.ParseVersion("24.1"));
+        Assert.Equal(new ToolVersion(22, 13, 0), Readiness.ParseVersion("v22.13.0"));
+        Assert.Equal(new ToolVersion(2, 47, 1), Readiness.ParseVersion("git version 2.47.1"));
+        Assert.Equal(new ToolVersion(8, 0, 404), Readiness.ParseVersion("8.0.404"));
+        Assert.Equal(new ToolVersion(24, 1, 0), Readiness.ParseVersion("24.1"));
         var error = Assert.Throws<FormatException>(() => Readiness.ParseVersion("not installed"));
         Assert.Contains("Not a version", error.Message);
     }
@@ -63,6 +62,15 @@ public class ReadinessTests
         Assert.Equal(Status.Fail, missing.Status);
         Assert.Contains("npm run setup", missing.Message);
         Assert.Equal(Status.Warn, StatusOf(Healthy with { EngineCommit = "0123456789abcdef" }, "engine"));
+    }
+
+    [Fact]
+    public void ShortCommitsAreShownWhole()
+    {
+        var engine = Readiness.Evaluate(Healthy with { EngineCommit = "abc", PinnedCommit = "def" }).Checks.Single(c => c.Id == "engine");
+        Assert.Equal(Status.Warn, engine.Status);
+        Assert.Contains("Engine abc differs from the pinned def", engine.Message);
+        Assert.Contains("Engine pinned at abc", Readiness.Evaluate(Healthy with { EngineCommit = "abc", PinnedCommit = "abc" }).Checks.Single(c => c.Id == "engine").Message);
     }
 
     [Fact]

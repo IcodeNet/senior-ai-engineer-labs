@@ -31,6 +31,13 @@ Why a senior engineer cares: governance is a **schema property**. If `status` is
 
 **When not to do this.** If content is tiny and never changes, a JSON file and an in-memory filter may be enough. An index pays off when content is large, changes, must be ranked and must be governed on the server.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Full-text search (JavaScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text) · quickstart · about 20 min · to go deeper. Creates, loads and queries an index with the same JavaScript SDK the course uses.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

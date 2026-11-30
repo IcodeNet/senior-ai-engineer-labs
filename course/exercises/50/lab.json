@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Develop a generative AI chat app with Microsoft Foundry",
+      "url": "https://learn.microsoft.com/en-us/training/modules/foundry-sdk/",
+      "type": "module",
+      "minutes": 50,
+      "relation": "deeper",
+      "why": "Chooses an endpoint, authentication and SDK, and calls the Responses API from an app, with an exercise."
+    },
+    {
+      "title": "azure-search-classic-rag sample",
+      "url": "https://github.com/Azure-Samples/azure-search-classic-rag",
+      "type": "sample",
+      "minutes": 30,
+      "relation": "deeper",
+      "why": "A minimal single-query RAG over Azure AI Search, to compare with this API."
+    }
   ]
 }

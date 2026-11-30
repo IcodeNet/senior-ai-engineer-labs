@@ -54,4 +54,9 @@ explanation: >-
 - [Prompt Shields: document attacks hidden in content](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Connect your app using identities (keyless)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
 
+
+**Microsoft Learn: training, credentials and guides**
+- [Implement a responsible generative AI solution in Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/responsible-ai-studio/) (module with an exercise: map, measure and mitigate harms, then operate responsibly)
+- [Design methodology for AI workloads on Azure](https://learn.microsoft.com/en-us/azure/well-architected/ai/design-methodology) (Well-Architected: designing responsibly and for explainability)
+
 **Next:** Module 10 puts the same search behind an agent's tool, with authorized actions.

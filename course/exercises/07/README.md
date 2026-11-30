@@ -50,6 +50,13 @@ Ranking: **d1, d2, d3**. d1 wins by matching both terms; d2 repeats one term but
 
 **Repeated query terms.** This lab scores distinct query terms. Real query parsers can treat a repeated term as two clauses; keep your test queries free of accidental repeats.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Relevance in keyword search (BM25 scoring)](https://learn.microsoft.com/en-us/azure/search/index-similarity-and-scoring) · doc · about 20 min · alongside this step. Covers BM25 parameters, score variation and how scoring statistics are computed per shard.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

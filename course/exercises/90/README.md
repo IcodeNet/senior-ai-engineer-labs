@@ -6,7 +6,7 @@
 
 "Use a vector database" is not a design. A senior engineer derives the retrieval strategy from requirements and can say **why**.
 
-Why a senior engineer cares: this is the whole Search foundation as one design decision. BM25 (step 7), vectors (step 5.1, Vector queries: k, filters and weights), RRF with k = 60 (step 5.2, Hybrid search and Reciprocal Rank Fusion), semantic reranking of the top 50 (step 5.3, Semantic ranker: reranking, captions and answers), trimming (step 6.2, Per-user security trimming) and labelled evaluation (Module 7).
+Why a senior engineer cares: this is the whole Search foundation as one design decision. BM25 (step 1.3, BM25 ranking), vectors (step 5.1, Vector queries: k, filters and weights), RRF with k = 60 (step 5.2, Hybrid search and Reciprocal Rank Fusion), semantic reranking of the top 50 (step 5.3, Semantic ranker: reranking, captions and answers), trimming (step 6.2, Per-user security trimming) and labelled evaluation (Module 7).
 
 ## Theory
 

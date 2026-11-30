@@ -4,5 +4,6 @@
   "description": "What each Advanced A1 step solved, how the course solved it, and what changes in production; the module's Further reading in one place. No hands-on.",
   "runtime": "node",
   "entry": "notes.md",
-  "isRecap": true
+  "isRecap": true,
+  "task": "Read the recap and note your takeaways in notes.md, then go on. This step has no tests to run."
 }

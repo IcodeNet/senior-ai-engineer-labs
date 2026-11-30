@@ -91,7 +91,7 @@ Implement in `index.ts`:
 - `atLeast(version, minimum)` compares numerically (22.9 is older than 22.13).
 - `readiness(facts)` returns one check per id, in order: `node` (fail below 22.13.0), `npm` and `git` (fail if missing), `engine` (fail if not installed, warn if it differs from the pin), `azure-cli` (warn if missing: only Module 3 onwards needs it) and `cost` (warn when any cost marker is present). `ready` is false only when something failed; `billable` is true when a cost marker exists. Messages the tests check:
   - a passing `node` check: `Node.js 22.13.0` (the version found);
-  - a missing engine: `Engine not installed: run \`npm run setup\``;
+  - a missing engine: `` Engine not installed: run `npm run setup` ``;
   - a cost marker: `Paid Azure resources may exist (<markers>): run "Shut down Azure", then "Verify cost is zero"`.
 - `summary(report)` prints `✔`, `!` or `✖`, the id and the message on one line per check (for example `✔ node: Node.js 22.13.0`), then a verdict: `Ready for the offline modules.` or `Not ready: fix the ✖ items first.`
 

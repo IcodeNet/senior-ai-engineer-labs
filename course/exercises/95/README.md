@@ -81,12 +81,13 @@ explanation: >-
 
 - [Call a knowledge base's MCP endpoint](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-retrieve#call-the-mcp-endpoint)
 - [Secure MCP servers (recommended practices)](https://learn.microsoft.com/en-us/azure/api-management/secure-mcp-servers)
-- [Connect agents to MCP servers: allowed_tools, approvals, untrusted results](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol)
 - [Best practices for using tools in Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/tool-best-practice)
 - [Function calling with Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/function-calling)
 - [Best practices for transient fault handling](https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults)
 - [Idempotent Consumer pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/idempotent-consumer)
-- [Agent evaluators: tool call accuracy, task adherence, task navigation efficiency](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators)
 - [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
+
+**Microsoft Learn: training, credentials and guides**
+- [Defend against indirect prompt injection attacks](https://learn.microsoft.com/en-us/security/zero-trust/sfi/defend-indirect-prompt-injection) (Zero Trust pattern: Prompt Shields, spotlighting, plan drift detection, critic agents, tool chain analysis, least privilege and human-in-the-loop as layers)
 
 **Next:** Advanced A2 takes these systems into production: tenancy, PII, resilience and release safety.

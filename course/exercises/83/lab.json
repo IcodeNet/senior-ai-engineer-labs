@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Enforce token limits for models",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/control-plane/how-to-enforce-limits-models",
+      "type": "how-to",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Token rate and quota limits per counter key in the API Management llm-token-limit policy, the gateway version of the budgets built here."
+    }
+  ]
 }

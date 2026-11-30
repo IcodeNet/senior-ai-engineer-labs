@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Architecture strategies for performing failure mode analysis",
+      "url": "https://learn.microsoft.com/en-us/azure/well-architected/reliability/failure-mode-analysis",
+      "type": "guide",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "Failure mode analysis per flow, with blast radius, detection and mitigation, from the Well-Architected Framework."
+    }
+  ]
 }

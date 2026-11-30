@@ -23,6 +23,13 @@ The fake model in the tests is deliberately gullible, so the difference between 
 
 **In production.** Add encoded and multilingual variants of each attack, a classifier such as Azure AI Content Safety Prompt Shields as another layer, and report attack success rate per category over time. Decide whether quarantined documents should alert the content owner.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Implement generative AI guardrails with Azure AI Content Safety](https://learn.microsoft.com/en-us/training/modules/moderate-content-detect-harm-azure-ai-content-safety/) · module · about 70 min · alongside this step. Harm moderation, groundedness detection and Prompt Shields through the API, with exercises for each.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

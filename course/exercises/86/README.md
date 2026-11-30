@@ -18,6 +18,13 @@ All metrics in the tests are synthetic.
 
 **In production.** Replace the fixed thresholds with confidence intervals (Module 7) so small canaries do not promote on noise, add per-tenant guardrails, and automate the loop: evaluate every 15 minutes, advance or roll back, and record each decision with its metrics as release evidence. Make rollback a configuration flip (model deployment name, prompt version) that does not need a deploy.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Architecture strategies for safe deployment practices](https://learn.microsoft.com/en-us/azure/well-architected/operational-excellence/safe-deployments) · guide · about 25 min · alongside this step. Progressive exposure, health models, bake time and when to roll back or forward, from the Well-Architected Framework.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -28,6 +28,13 @@ The tracer here is a tiny stand-in for the OpenTelemetry API with an injected cl
 
 **In production.** Replace the stand-in with `@opentelemetry/api` and the Azure Monitor distro, run the sampling rules in a Collector tail-sampling processor, and emit per-tenant cost metrics from the token attributes (Module 11). Metrics are never sampled, so counts and costs stay exact while traces are sampled. Rotate the HMAC key and document how that breaks correlation across the rotation. Use step A2.2's full detector instead of `maskFreeText` for free text.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Monitor agents with the Agent Monitoring Dashboard](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard) · how-to · about 20 min · to go deeper. Token usage, latency, run success and evaluation scores read from the same Application Insights traces.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

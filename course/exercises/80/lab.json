@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "What is PII detection in Azure Language?",
+      "url": "https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "A managed detector with entity categories, confidence scores and redaction policies, to compare with the pattern-based detector built here."
+    }
+  ]
 }

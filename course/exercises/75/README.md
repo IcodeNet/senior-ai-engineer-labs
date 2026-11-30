@@ -26,6 +26,13 @@ This is the same separation of duties a finance system already enforces for peop
 
 **In production.** Persist requests so a run can resume after approval, notify approvers in Teams with the exact arguments and the agent's justification, add tiered thresholds (team lead vs finance), and evaluate approval latency and rejection rate — a high rejection rate is an agent-quality signal.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Connect agents to Model Context Protocol servers](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/model-context-protocol) · how-to · about 25 min · alongside this step. Foundry's tool approval for MCP calls, a non-empty allowed_tools list, and tool results treated as untrusted input.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

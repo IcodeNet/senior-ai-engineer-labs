@@ -33,6 +33,13 @@ This step builds the scorer, the quarantine and a small suite, then shows it cat
 
 **In production.** Run each case several times and report pass@k and variance; add an LLM judge for answer quality (Module 7) next to the trajectory checks; red-team with paraphrased and encoded injections the heuristics miss; and trace production runs so new failures become new cases.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Agent evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) · doc · about 20 min · alongside this step. Foundry's tool call accuracy, task adherence and task navigation efficiency evaluators, beside the trajectory checks built here.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

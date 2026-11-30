@@ -5,5 +5,25 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Select, deploy, and evaluate Microsoft Foundry models",
+      "url": "https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/",
+      "type": "module",
+      "minutes": 50,
+      "relation": "alongside",
+      "why": "Comparing catalog models on quality, safety, cost and performance benchmarks, then evaluating the choice, with an exercise."
+    },
+    {
+      "title": "Choose a custom AI agent development path",
+      "url": "https://learn.microsoft.com/en-us/training/modules/choose-ai-agent-development-path/",
+      "type": "module",
+      "minutes": 40,
+      "relation": "alongside",
+      "why": "The build-or-buy side of the decision: Copilot Studio, Foundry and the Agents SDKs compared against business and technical criteria."
+    }
+  ]
 }

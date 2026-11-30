@@ -49,7 +49,28 @@ if (command === "setup" && (!existsSync(join(engine, "node_modules")) || (!proce
   if (!process.env.ICODE_ENGINE_DIR) writeFileSync(marker, pin.commit + "\n");
 }
 
-const child = spawn(process.execPath, [join(engine, "packages/cli/bin.mjs"), ...process.argv.slice(2), "--content", root], {
+// The track a command runs in. ICODE_TRACK wins; otherwise the learner's choice (.workshop/track.json); otherwise the
+// course default, the first track in course.json, with one line saying how to switch. The default is not saved, so
+// the app still offers its track chooser. start, validate and the track commands decide for themselves.
+function trackArgs(args) {
+  const tracks = JSON.parse(readFileSync(join(root, "course.json"), "utf8")).tracks ?? [];
+  if (!tracks.length || ["start", "validate", "track", "tracks"].includes(command)) return [];
+  if (args.includes("--track") || args.includes("--all-tracks")) return [];
+  if (process.env.ICODE_TRACK) return ["--track", process.env.ICODE_TRACK];
+  try {
+    const chosen = JSON.parse(readFileSync(join(root, ".workshop", "track.json"), "utf8")).selected;
+    if (tracks.some((track) => track.id === chosen)) return [];
+  } catch {
+    // Nothing chosen yet.
+  }
+  const fallback = tracks[0].id;
+  const others = tracks.filter((track) => track.id !== fallback).map((track) => track.id);
+  console.error(`Track: ${fallback} (the course default). To switch, run \`npm run track ${others[0] ?? fallback}\` or use the track chooser in the app.`);
+  return ["--track", fallback];
+}
+
+const passed = process.argv.slice(2);
+const child = spawn(process.execPath, [join(engine, "packages/cli/bin.mjs"), ...passed, ...trackArgs(passed), "--content", root], {
   stdio: "inherit",
 });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));

@@ -38,6 +38,13 @@ Why a senior engineer cares: splitting an agent into roles is only safer if the 
 
 Persist approvals with the conversation, so a paused turn can resume without replaying the work before it.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Orchestrate a multi-agent solution using the Microsoft Agent Framework](https://learn.microsoft.com/en-us/training/modules/orchestrate-semantic-kernel-multi-agent-solution/) · module · about 50 min · alongside this step. Concurrent, sequential, group chat, handoff and Magentic orchestration, with an exercise that builds a multi-agent solution.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

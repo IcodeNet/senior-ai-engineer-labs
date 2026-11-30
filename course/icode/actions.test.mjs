@@ -145,6 +145,9 @@ beforeAll(async () => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     cpSync(join(course, path), join(root, path));
   }
+  // The course has tracks; the actions are shared, so the copy runs in the TypeScript track as a learner's would.
+  mkdirSync(join(root, ".workshop"), { recursive: true });
+  writeFileSync(join(root, ".workshop/track.json"), JSON.stringify({ selected: "typescript" }));
   mkdirSync(bin);
   writeFileSync(join(bin, "az"), FAKE_AZ);
   chmodSync(join(bin, "az"), 0o755);

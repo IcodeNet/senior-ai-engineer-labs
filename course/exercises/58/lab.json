@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Integrate MCP Tools with Azure AI Agents",
+      "url": "https://learn.microsoft.com/en-us/training/modules/connect-agent-to-mcp-tools/",
+      "type": "module",
+      "minutes": 45,
+      "relation": "alongside",
+      "why": "The MCP server and client roles in tool discovery and invocation, with an exercise that connects MCP tools to an agent."
+    }
   ]
 }

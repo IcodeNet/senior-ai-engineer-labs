@@ -49,7 +49,54 @@ function hiddenEntries(dir: string, prefix = ''): string[] {
   return found;
 }
 
-type CourseConfig = { modules?: { id?: string; exercises?: { steps?: string[] }[] }[] };
+type CourseConfig = { modules?: { id?: string; exercises?: { steps?: string[] }[] }[]; tracks?: { id?: unknown }[] };
+const TRACK_ENTRIES = ['lab.json', 'problem', 'solution'];
+
+/** A track's files, without the build outputs a .NET or other toolchain leaves behind. */
+function trackFiles(dir: string): string[] {
+  return files(dir).filter(name => !name.split('/').some(part => part === 'bin' || part === 'obj'));
+}
+
+/**
+ * Track hands-on in `exercises/NN/tracks/<track>/`: a declared track, with only lab.json, problem/ and solution/, the
+ * same files in both, and only the entry file different. The lesson stays shared in the step. Every finding here is an
+ * error, so the review fails on it.
+ */
+function reviewTracks(base: string, rel: string, declared: Set<string>): Finding[] {
+  const findings: Finding[] = [];
+  for (const track of readdirSync(join(base, 'tracks')).sort()) {
+    const dir = join(base, 'tracks', track);
+    const where = `${rel}/tracks/${track}`;
+    if (!declared.has(track)) {
+      findings.push(error('course-track', where, `Track ${track} is not declared in course.json#tracks.`));
+      continue;
+    }
+    for (const name of readdirSync(dir).sort())
+      if (!TRACK_ENTRIES.includes(name)) findings.push(error('course-step-layout', `${where}/${name}`, `Unexpected ${name} in track hands-on; it contains only lab.json, problem/ and solution/.`));
+    let entry: string | undefined;
+    try {
+      entry = (json(join(dir, 'lab.json')) as { entry?: string }).entry;
+    } catch {
+      findings.push(error('course-config', `${where}/lab.json`, 'Track lab.json is missing or not valid JSON.'));
+      continue;
+    }
+    if (!entry) {
+      findings.push(error('course-config', `${where}/lab.json`, 'Track lab.json must name its entry file.'));
+      continue;
+    }
+    const [problem, solution] = VARIANTS.map(v => trackFiles(join(dir, v)));
+    if (problem.join() !== solution.join()) findings.push(error('course-variant-parity', where, 'problem/ and solution/ must contain the same files.'));
+    for (const name of solution.filter(n => n !== entry && problem.includes(n)))
+      if (readFileSync(join(dir, 'problem', name), 'utf8') !== readFileSync(join(dir, 'solution', name), 'utf8'))
+        findings.push(error('course-variant-parity', `${where}/problem/${name}`, `${name} differs between problem and solution; only ${entry} may differ.`));
+    const read = (v: string) => (existsSync(join(dir, v, entry!)) ? readFileSync(join(dir, v, entry!), 'utf8') : '');
+    const [starter, reference] = [read('problem'), read('solution')];
+    if (!starter.includes('Not implemented')) findings.push(error('course-starter', `${where}/problem/${entry}`, 'Starter should fail on "Not implemented" errors, not on setup.'));
+    if (/Not implemented|TODO/.test(reference)) findings.push(error('course-solution', `${where}/solution/${entry}`, 'Reference solution still contains a stub or TODO.'));
+    if (starter !== '' && starter === reference) findings.push(error('course-starter', `${where}/problem/${entry}`, 'Starter is identical to the solution.'));
+  }
+  return findings;
+}
 
 /**
  * Steps the step-template rule applies to: every step of every foundation module (`module-NN-…`) and of Advanced A1–A3, Modules 0–11,
@@ -70,8 +117,10 @@ export function reviewCourse(root: string): Finding[] {
 
   let listed: string[] = [];
   let foundation = new Set<string>();
+  let declared = new Set<string>();
   try {
     const config = json(join(course, 'course.json')) as CourseConfig;
+    declared = new Set((config.tracks ?? []).map(t => t.id).filter((id): id is string => typeof id === 'string'));
     listed = (config.modules ?? []).flatMap(m => (m.exercises ?? []).flatMap(e => e.steps ?? []));
     foundation = new Set(foundationSteps(config));
   } catch {
@@ -96,10 +145,11 @@ export function reviewCourse(root: string): Finding[] {
     const rel = `course/exercises/${id}`;
     // Only the lesson, its config and the two variants belong in a step; node_modules is the only local artefact.
     for (const name of readdirSync(base).sort())
-      if (!STEP_ENTRIES.includes(name) && name !== 'node_modules' && !name.startsWith('.'))
+      if (!STEP_ENTRIES.includes(name) && name !== 'node_modules' && !name.startsWith('.') && !(name === 'tracks' && declared.size > 0))
         findings.push(warn('course-step-layout', `${rel}/${name}`, `Unexpected ${name} in a step; a step contains only lab.json, README.md, problem/ and solution/.`));
     // Dot entries anywhere in a step (outside node_modules) are flagged too: a hidden ".index.ts" or ".scratch/" would
     // otherwise slip past both this rule and variant parity. No step on main needs one, so there is no allowlist.
+    if (declared.size > 0 && existsSync(join(base, 'tracks'))) findings.push(...reviewTracks(base, rel, declared));
     for (const path of hiddenEntries(base))
       findings.push(warn('course-step-layout', `${rel}/${path}`, `Unexpected hidden ${path} in a step; dot files and folders do not belong in a step.`));
     let entry = 'index.ts';

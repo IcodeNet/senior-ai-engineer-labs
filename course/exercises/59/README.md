@@ -54,6 +54,15 @@ The user's token still has to reach the knowledge base. When the caller is the u
 
 **Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, an agent tool with an empty or wide `allowed_tools`, a user token stored in the agent definition instead of a placeholder, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Build knowledge-enhanced AI agents with Foundry IQ](https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/) · module · about 60 min · alongside this step. Knowledge bases as a shared retrieval layer for agents, their data sources and cited answers, with an exercise.
+> - [Tutorial: Build an end-to-end agentic retrieval solution using Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-how-to-create-pipeline) · tutorial · about 60 min · alongside this step. The same chain as this step, from knowledge base to MCP project connection to agent, including the per-request user token.
+> - [Quickstart: Agentic retrieval](https://learn.microsoft.com/en-us/azure/search/search-get-started-agentic-retrieval) · quickstart · about 30 min · before this step. Knowledge sources and knowledge bases on their own, in JavaScript or TypeScript, before an agent is involved.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

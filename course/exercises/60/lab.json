@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Create and use memory in Foundry Agent Service (preview)",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/memory-usage",
+      "type": "how-to",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "Managed memory stores, scoping memory to one user and how memory updates are written, to compare with the threads built here."
+    }
   ]
 }

@@ -6,3 +6,5 @@ coverage/
 *.tsbuildinfo
 .pnpm-store/
 agent-factory/agent-review.json
+bin/
+obj/

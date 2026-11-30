@@ -122,6 +122,9 @@ describe("each weakened workflow is caught", () => {
     caught((w) => (w.jobs["course-gate"].permissions = { contents: "read", "id-token": "write" }), /course-gate: id-token must not be write/);
     caught((w) => delete w.jobs["foundry-eval"].permissions, /needs id-token: write/);
   });
+  test("a job that grants contents: write", () => caught((w) => (w.jobs["foundry-eval"].permissions = { contents: "write", "id-token": "write" }), /foundry-eval: contents permission must be read[\s\S]*foundry-eval: contents must not be write/));
+  test("a Foundry job without the evaluation Action", () =>
+    caught((w) => (w.jobs["foundry-eval"].steps = w.jobs["foundry-eval"].steps.filter((s) => !s.uses?.startsWith(`${FOUNDRY_EVAL_ACTION}@`))), /foundry-eval: no step uses microsoft\/ai-agent-evals/));
   test("a short SHA pin is not a full commit SHA", () => caught((w) => (w.jobs["course-gate"].steps[0].uses = "actions/checkout@aaaaaaa"), /actions\/checkout is not pinned to a full commit SHA/));
   test("no deployment-name for the judge", () => caught((w) => delete w.jobs["foundry-eval"].steps[3].with!["deployment-name"], /deployment-name is required/));
   test("agent ids that aren't name:version", () => caught((w) => (w.jobs["foundry-eval"].steps[3].with!["agent-ids"] = "northbank-faq:7,northbank-faq-latest"), /agent-ids must be name:version/));

@@ -13,7 +13,7 @@ body:
     attributes:
       label: Step
       description: The step number and title, as the step header shows them.
-      placeholder: "3.6 Chunk shapes"
+      placeholder: "4.1 Why chunk: three chunkers compared"
     validations:
       required: true
   - type: dropdown

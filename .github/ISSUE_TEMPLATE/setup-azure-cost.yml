@@ -1,7 +1,7 @@
 name: Setup or Azure cost
 description: Installing, running the workshop, or the live Azure modules (provisioning, shutdown, unexpected cost).
 title: "Setup: "
-labels: ["setup"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -18,6 +18,16 @@ body:
         - azure:plan, azure:up or provisioning
         - azure:down or azure:verify (shutdown)
         - Unexpected Azure cost
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - TypeScript
+        - .NET
+        - Not sure
     validations:
       required: true
   - type: input

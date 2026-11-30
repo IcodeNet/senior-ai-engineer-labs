@@ -1,14 +1,14 @@
 name: Content or accuracy
 description: A lesson, a check question or a link is wrong, unclear or out of date.
 title: "Content: "
-labels: ["content"]
+labels: ["documentation"]
 body:
   - type: input
     id: step
     attributes:
       label: Step
       description: The step number and title.
-      placeholder: "5.2 Hybrid search with RRF"
+      placeholder: "5.2 Hybrid search and Reciprocal Rank Fusion"
     validations:
       required: true
   - type: dropdown

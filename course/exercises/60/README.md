@@ -94,10 +94,3 @@ The tests check that a follow-up resolves from history (a fake search finds the 
 ## Recap and next
 
 You can keep conversation memory per user, budget it with a window and a summary, rewrite follow-ups for retrieval, and keep memory text from acting as instructions, and you can say how Foundry conversations and threads store and truncate history. **Next:** step 10.5 (Multi-agent router with a shared approval gate) splits the agent into a router and two specialists, with one approval gate for side effects.
-
-## Further reading
-
-- [Foundry agents: conversations, items, retention and truncation](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components)
-- [Threads, runs and messages in Foundry Agent Service (classic)](https://learn.microsoft.com/en-us/azure/foundry-classic/agents/concepts/threads-runs-messages)
-- [Microsoft Agent Framework: compaction strategies for conversation history](https://learn.microsoft.com/en-us/agent-framework/concepts/agents/conversations/compaction)
-- [Prompt Shields: document attacks hidden in content](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)

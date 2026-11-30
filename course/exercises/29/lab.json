@@ -9,5 +9,6 @@
   },
   "runtime": "node",
   "entry": "notes.md",
-  "isRecap": true
+  "isRecap": true,
+  "task": "Read the recap and note your takeaways in notes.md, then go on. This step has no tests to run."
 }

@@ -6,7 +6,7 @@ This course teaches one service properly: **Azure AI Search** (documented by Mic
 
 Microsoft Learn has training, labs and credentials for the skills this course teaches. Steps link to them in a **Learn alongside** box, and module recaps list more under Further reading. This page puts them in order. Times are estimates.
 
-**How to use Learn with this course.** Learn modules use Python, C# and the Azure portal; this course uses TypeScript. Use the Learn modules for concepts and portal practice, and this course for the code. Learn exercises create billable resources in your own subscription, so after each one, delete what it created, the same way step 3.7 (Query the live index, then shut down) does.
+**How to use Learn with this course.** Learn modules use Python, C# and the Azure portal; this course's code is in the track you choose: TypeScript for every step, or C# for the steps the .NET track has. Use the Learn modules for concepts and portal practice, and this course for the code. Learn exercises create billable resources in your own subscription, so after each one, delete what it created, the same way step 3.7 (Query the live index, then shut down) does.
 
 ### The path, in order
 

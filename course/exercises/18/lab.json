@@ -20,7 +20,7 @@
       "type": "quickstart",
       "minutes": 20,
       "relation": "alongside",
-      "why": "Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents); this step makes the same index calls over REST."
+      "why": "Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents). This step creates and reads the index over REST; the quickstart also loads and queries it."
     }
   ]
 }

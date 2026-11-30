@@ -19,8 +19,7 @@ whole guide (1,100 chars)
 │     sentences intact, sections mixed
 │
 └─► structure 500
-      [Overdrafts explained >
-       How much an arranged overdraft costs ⏎ …]
+      [Overdrafts explained > …arranged overdraft costs ⏎ …]
       one section, with its context
 ```
 

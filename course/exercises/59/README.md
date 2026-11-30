@@ -7,13 +7,13 @@
 Step 10.2 (Azure AI Search as an MCP tool) built retrieval as an MCP tool by hand. **Foundry IQ** (Azure AI Search) offers a managed version. A **knowledge source** points at searchable content, such as the Northbank index. A **knowledge base** combines one or more sources and runs **agentic retrieval**: optional query planning, parallel subqueries, semantic ranking and either extractive grounding data or a synthesized answer. Each knowledge base is also an MCP server with one tool, `knowledge_base_retrieve`.
 
 ```text
-knowledge source "northbank-ks"
-  └─► index northbank-faq-v1
-      (semantic config, readable citation fields)
-        ▲
 knowledge base "northbank-kb"
 (effort: minimal · output: extractiveData
  · no model)
+  │
+  ├─► knowledge source "northbank-ks"
+  │     └─► index northbank-faq-v1
+  │         (semantic config, readable citation fields)
   │
   ├── POST /knowledgebases('northbank-kb')/retrieve
   │     ?api-version=2026-10-01

@@ -17,10 +17,13 @@ workflow:
 
 agent:
   question ──► model ⇄ tools ──► answer
-               (search_faq, flag_answer_for_review, …)
-  ├── loop capped; tool output is data
-  └── server: authorize per user, confirm side
-      effects, approve, audit
+                │       │
+                │       ├── search_faq,
+                │       │   flag_answer_for_review, …
+                │       └── server: authorize per user,
+                │           confirm side effects,
+                │           approve, audit
+                └── loop capped; tool output is data
 ```
 
 Why a senior engineer cares: every tool you give a model is an action an attacker can try to trigger through retrieved text, and every loop iteration costs latency and tokens. The senior move is to choose the simplest design that meets the need, and to name the controls before the tools.

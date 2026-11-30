@@ -43,7 +43,7 @@ Why a senior engineer cares: an index is a physical structure. Some changes are 
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
-> - [Quickstart: Full-text search (TypeScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=typescript) · quickstart · about 20 min · alongside this step. Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents); this step makes the same index calls over REST.
+> - [Quickstart: Full-text search (TypeScript tab)](https://learn.microsoft.com/en-us/azure/search/search-get-started-text?pivots=typescript) · quickstart · about 20 min · alongside this step. Creates, loads and queries an index on a live service in TypeScript with the Azure SDK (@azure/search-documents). This step creates and reads the index over REST; the quickstart also loads and queries it.
 <!-- learn:end -->
 
 ## Check questions

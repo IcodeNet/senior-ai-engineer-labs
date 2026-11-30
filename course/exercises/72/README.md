@@ -12,7 +12,8 @@ repeat:
   turn = model(messages, toolDefinitions)
   if turn is a final answer: stop
   for each tool call:
-    validate → run → append a tool message with the call's ID
+    validate → run →
+    append a tool message with the call's ID
 ```
 
 Why a senior engineer cares: step 10.1 (RAG or agent) decides when an agent is the right design; this step is the loop that design implies. The step cap and tool-call budget are the controls step 10.1 (RAG or agent) lists, and every tool result is data the model reads, never an instruction (step 6.4, Prompt injection inside retrieved text).

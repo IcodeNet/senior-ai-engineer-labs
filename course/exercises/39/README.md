@@ -22,10 +22,10 @@ label + delimit
   rules in the system message
   │
   ▼
-prompt ◄── tools from the server
+prompt
   │
   ▼
-model
+model ◄── tools from the server
   │
   ▼
 proposed tool call

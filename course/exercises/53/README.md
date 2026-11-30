@@ -8,20 +8,20 @@ Users wait more happily when something happens. Streaming shows progress at once
 
 ```text
 server
-├─► {"type":"status","stage":"retrieving"}
-├─► {"type":"status","stage":"checking"}
-│     (while search and checks run)
-├─► {"type":"delta","text":"No. There is "}
-├─► {"type":"delta","text":"no fee for "} …
-│     (the checked answer, word by word)
-├─► {"type":"citations","citations":[…]}
-└─► {"type":"done","abstained":false}
+  ─► {"type":"status","stage":"retrieving"}
+  ─► {"type":"status","stage":"checking"}
+       (while search and checks run)
+  ─► {"type":"delta","text":"No. There is "}
+  ─► {"type":"delta","text":"no fee for "} …
+       (the checked answer, word by word)
+  ─► {"type":"citations","citations":[…]}
+  ─► {"type":"done","abstained":false}
 
 client
-├─► parse NDJSON across chunk boundaries
-└─► reduce into UI state:
-      idle → loading → streaming
-           → answered | abstained | error
+  ─► parse NDJSON across chunk boundaries
+  ─► reduce into UI state:
+       idle → loading → streaming
+            → answered | abstained | error
 ```
 
 Why a senior engineer cares: "stream the tokens" is the default in every chat tutorial. In a regulated product, a sentence that fails a check later can't be taken back once it has been on screen.

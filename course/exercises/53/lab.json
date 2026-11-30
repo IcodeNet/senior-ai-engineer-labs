@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Get started with the chat using your own data sample for JavaScript",
+      "url": "https://learn.microsoft.com/en-us/azure/developer/javascript/ai/get-started-app-chat-template",
+      "type": "quickstart",
+      "minutes": 45,
+      "relation": "deeper",
+      "why": "Deploys a full JavaScript RAG chat app over Azure AI Search, with a setting to stream responses."
+    }
   ]
 }

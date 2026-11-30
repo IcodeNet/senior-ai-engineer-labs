@@ -100,11 +100,4 @@ The tests check that the router picks correctly, falls back and asks to clarify,
 
 ## Recap and next
 
-You can put a router in front of specialist agents, keep each role's tools to itself, and make every side effect pass one approval gate that a route, a handoff or memory text can't bypass. **Next:** Module 11 sizes, monitors and shuts down the service, starting with step 11.1 (Capacity and cost).
-
-## Further reading
-
-- [Microsoft Agent Framework: workflow orchestrations](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/)
-- [Microsoft Agent Framework: handoff orchestration and tool approval](https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/handoff)
-- [Microsoft Agent Framework: human-in-the-loop](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop)
-- [AI agent orchestration patterns (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns)
+You can put a router in front of specialist agents, keep each role's tools to itself, and make every side effect pass one approval gate that a route, a handoff or memory text can't bypass. **Next:** step 10.6 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 11 sizes, monitors and shuts down the service, starting with step 11.1 (Capacity and cost).

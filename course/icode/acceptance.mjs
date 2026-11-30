@@ -26,11 +26,69 @@ const steps = discoverSteps(root);
 const course = await courseConfig(root);
 assert.deepEqual(course.ids, steps.map((step) => step.id), "course.json must list every step exactly once, in order");
 
+// A track other than the default runs on its own: `ICODE_TRACK=dotnet npm test`. Each of its steps with track hands-on
+// (exercises/NN/tracks/<track>/) runs through the engine's runtime adapter for that track: the starter must fail on
+// "Not implemented", the solution must pass, and only the entry file may differ between them.
+const only = process.env.ICODE_TRACK;
+if (only && only !== "typescript") {
+  const { courseTracks, trackSteps, trackLabManifest } = await load("packages/core/tracks.mjs");
+  const { registry } = await load("packages/web/runtime.mjs");
+  const { cp, mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const track = courseTracks(root).find((t) => t.id === only);
+  assert.ok(track, `course.json declares no track ${only}`);
+  const listFiles = async (dir) =>
+    (await readdir(dir, { recursive: true, withFileTypes: true }))
+      .filter((e) => e.isFile() && !/(^|[\\/])(bin|obj)([\\/]|$)/.test(relative(dir, join(e.parentPath, e.name))))
+      .map((e) => relative(dir, join(e.parentPath, e.name)).split("\\").join("/"))
+      .sort();
+  const trackResults = [];
+  for (const step of trackSteps(root, track)) {
+    if (step.kind !== "track") {
+      console.log(`${step.id} ${only}: shared with every track (checked by the default run)`);
+      continue;
+    }
+    const manifest = trackLabManifest(step, track);
+    const [problemFiles, solutionFiles] = [await listFiles(step.problem), await listFiles(step.solution)];
+    assert.deepEqual(problemFiles, solutionFiles, `${step.id} ${only}: problem/ and solution/ must hold the same files`);
+    for (const name of problemFiles)
+      if (name !== manifest.entry)
+        assert.equal(await readFile(join(step.problem, name), "utf8"), await readFile(join(step.solution, name), "utf8"), `${step.id} ${only}: only ${manifest.entry} may differ, not ${name}`);
+    const adapter = registry.require(manifest.runtime);
+    for (const variant of ["problem", "solution"]) {
+      const workspace = await mkdtemp(join(tmpdir(), `icode-${only}-${step.id}-`));
+      try {
+        await cp(step[variant], workspace, { recursive: true });
+        let output = "";
+        const context = { workspaceRoot: workspace, signal: AbortSignal.timeout(600000), env: { DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" }, emit: (event) => (output = (output + event.text).slice(-50000)) };
+        const diagnostics = await adapter.detect(context);
+        assert.ok(!diagnostics.some((d) => d.level === "error"), `${step.id} ${only}: ${diagnostics.map((d) => d.message).join("; ")}`);
+        await adapter.prepare(context);
+        const result = await adapter.run("test", context);
+        const status = result.exitCode === 0 && !result.aborted ? "passed" : "failed";
+        const expected = variant === "solution" ? "passed" : "failed";
+        const tests = output.match(/(Failed|Passed)!\s+-\s+Failed:\s*\d+,\s*Passed:\s*\d+[^\n]*/)?.[0];
+        trackResults.push({ id: step.id, track: only, variant, status, tests });
+        console.log(`${step.id} ${only} ${variant}: ${status}${tests ? ` (${tests.trim()})` : ""}`);
+        assert.equal(status, expected, `${step.id} ${only} ${variant} must have ${expected}:\n${output.slice(-4000)}`);
+        if (variant === "problem") assert.match(output, /Not implemented/, `${step.id} ${only} starter must fail on the unimplemented code, not on setup:\n${output.slice(-4000)}`);
+      } finally {
+        await rm(workspace, { recursive: true, force: true });
+      }
+    }
+  }
+  assert.ok(trackResults.length > 0, `track ${only} has no steps with its own hands-on`);
+  await mkdir(join(root, "acceptance-results"), { recursive: true });
+  await writeFile(join(root, `acceptance-results/icode-${only}.json`), JSON.stringify({ engine: pin.commit, track: only, results: trackResults }, null, 2) + "\n");
+  console.log(`Acceptance passed for track ${only}: ${trackResults.length / 2} steps, ${trackResults.length} variants, through engine ${pin.commit.slice(0, 7)}.`);
+  process.exit(0);
+}
+
 const hash = (text) => createHash("sha256").update(text).digest("hex");
 async function authoredHashes() {
   const result = {};
   for (const name of await readdir(join(root, "exercises"), { recursive: true }))
-    if (!name.includes("node_modules") && /\.(ts|json|md)$/.test(name))
+    if (!name.includes("node_modules") && !/(^|[\\/])(bin|obj)([\\/]|$)/.test(name) && /\.(ts|json|md|cs|csproj)$/.test(name))
       result[name] = hash(await readFile(join(root, "exercises", name)));
   return result;
 }

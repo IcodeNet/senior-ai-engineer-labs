@@ -1,1 +1,1 @@
-{ "hosts": ["portal.azure.com"], "why": { "portal.azure.com": "Sign-in only: an anonymous request gets the sign-in page, not the linked view." } }
+{ "hosts": ["portal.azure.com", "codespaces.new"], "why": { "portal.azure.com": "Sign-in only: an anonymous request gets the sign-in page, not the linked view.", "codespaces.new": "Sign-in only: an anonymous request is redirected to the GitHub sign-in page before a Codespace can be created." } }

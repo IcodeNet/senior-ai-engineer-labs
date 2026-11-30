@@ -1,0 +1,20 @@
+{
+  // The Icode Workshop for this course in a Codespace or a local dev container: Node.js 22 for the workshop and the
+  // TypeScript track, .NET 8 for the .NET track. `npm run setup` installs the pinned engine and the course
+  // dependencies; then run `npm start` in course/ and open the forwarded port 5173.
+  "name": "Azure AI Search for Apps and Agents",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "8.0" }
+  },
+  "postCreateCommand": "cd course && npm run setup",
+  "forwardPorts": [5173, 4317],
+  "portsAttributes": {
+    "5173": { "label": "Icode Workshop", "onAutoForward": "openBrowser" },
+    "4317": { "label": "OpenTelemetry (OTLP gRPC)", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["course/README.md"] },
+    "vscode": { "extensions": ["ms-dotnettools.csharp", "vitest.explorer"] }
+  }
+}

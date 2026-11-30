@@ -23,6 +23,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Course website generator (question parsing checked against the yaml package)
+        run: node --test scripts/build-site.test.mjs
   course:
     # Icode Workshop course: runs every lesson through the pinned engine, then the real UI in Chromium.
     runs-on: ubuntu-latest
@@ -47,6 +49,8 @@ jobs:
       - name: Compile Azure infrastructure (no deployment)
         run: az bicep build --file azure/main.bicep --stdout > /dev/null
       - run: npm run validate
+      - name: Course website generator (site tokens checked against the pinned engine)
+        run: node --test ../scripts/build-site.test.mjs
       - name: Engine acceptance (starters fail, solutions pass, learner journey)
         run: npm test
       - name: Install browser

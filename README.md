@@ -21,7 +21,11 @@ npm run setup   # installs the pinned Icode engine and the course dependencies
 npm start       # opens the workshop at http://127.0.0.1:5173
 ```
 
+Or run it in the cloud: [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/IcodeNet/senior-ai-engineer-labs?quickstart=1). The dev container (`.devcontainer/devcontainer.json`) has Node.js 22 and .NET 8, runs `npm run setup` in `course/` when it is created, and forwards port 5173 for the workshop; run `npm start` in `course/` to open it.
+
 Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress are saved locally; **Reset your code to the starter** restores the starter.
+
+**The course website.** `scripts/build-site.mjs` renders every lesson, recap and course page into a read-only static site (`site/`, with client-side search over `search-index.json`), and `.github/workflows/pages.yml` publishes it to GitHub Pages on every push to `main`. Run `node scripts/build-site.mjs` to build it locally, and `node --test scripts/build-site.test.mjs` to check that every step renders, internal links resolve and answers stay collapsed. The hands-on stays in the workshop.
 
 | Module | Steps | Status |
 |---|---|---|

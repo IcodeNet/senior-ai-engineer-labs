@@ -29,6 +29,14 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 
 **What is still missing for production.** This module doesn't cover per-user trimming in the live adapter (step 6.2, Per-user security trimming shows how to add it), streaming, retries with backoff for 429s, timeouts, rate limiting, caching, or tracing. A2's steps A2.4–A2.7 cover those patterns. Each is a wrapper around the same service.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Develop a generative AI chat app with Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/foundry-sdk/) · module · about 50 min · to go deeper. Chooses an endpoint, authentication and SDK, and calls the Responses API from an app, with an exercise.
+> - [azure-search-classic-rag sample](https://github.com/Azure-Samples/azure-search-classic-rag) · sample · about 30 min · to go deeper. A minimal single-query RAG over Azure AI Search, to compare with this API.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

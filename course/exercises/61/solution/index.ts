@@ -108,6 +108,14 @@ export interface Approval {
  * One approval gate shared by every specialist. A side effect runs only with an approval for this user, this
  * specialist, this tool and these arguments, given by the user in a request of their own, and used once.
  */
+/** What the UI shows for a pending approval. It carries the nonce, so it never goes into the model's context. */
+export interface ApprovalPrompt {
+  approvalId: string;
+  specialist: string;
+  tool: string;
+  nonce: string;
+}
+
 export class ApprovalGate {
   #approvals = new Map<string, Approval>();
   #next = 1;
@@ -134,6 +142,11 @@ export class ApprovalGate {
     return { ...a };
   }
 
+  /** The pending approvals the UI shows this user, from its authenticated endpoint. Each one carries its nonce. */
+  promptsFor(userId: string): ApprovalPrompt[] {
+    return [...this.#approvals.values()].filter((a) => a.userId === userId && a.state === "pending").map((a) => ({ approvalId: a.id, specialist: a.specialist, tool: a.tool, nonce: a.nonce }));
+  }
+
   /** Spend an approval on the call it was given for. Anything else, or a second use, is refused. */
   consume(id: string | undefined, userId: string, specialist: string, call: ToolCall): { ok: boolean; reason: string } {
     const a = id ? this.#approvals.get(id) : undefined;
@@ -146,7 +159,7 @@ export class ApprovalGate {
   }
 }
 
-export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; nonce: string } | { tool: string; outcome: "refused"; reason: string };
+export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; message: "waiting for the user to approve" } | { tool: string; outcome: "refused"; reason: string };
 
 /**
  * Run one tool call that a specialist proposes. Its own tools only; read-only tools run; a side effect runs only through
@@ -167,8 +180,8 @@ export function dispatch(
   if (team.catalog[input.call.name].sideEffect) {
     if (input.approvalId === undefined) {
       const pending = gate.request(input.userId, s.name, input.call);
-      // The nonce goes to the UI with the approval prompt, never into the model's context.
-      return { tool: input.call.name, outcome: "needs-approval", approvalId: pending.id, nonce: pending.nonce };
+      // The model sees only that the call waits; the nonce reaches the user through gate.promptsFor, never this result.
+      return { tool: input.call.name, outcome: "needs-approval", approvalId: pending.id, message: "waiting for the user to approve" };
     }
     const spent = gate.consume(input.approvalId, input.userId, s.name, input.call);
     if (!spent.ok) return { tool: input.call.name, outcome: "refused", reason: spent.reason };

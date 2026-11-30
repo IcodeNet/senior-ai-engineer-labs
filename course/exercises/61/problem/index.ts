@@ -88,6 +88,14 @@ export interface Approval {
  * One approval gate shared by every specialist. A side effect runs only with an approval for this user, this
  * specialist, this tool and these arguments, given by the user in a request of their own, and used once.
  */
+/** What the UI shows for a pending approval. It carries the nonce, so it never goes into the model's context. */
+export interface ApprovalPrompt {
+  approvalId: string;
+  specialist: string;
+  tool: string;
+  nonce: string;
+}
+
 export class ApprovalGate {
   #approvals = new Map<string, Approval>();
   #next = 1;
@@ -106,6 +114,11 @@ export class ApprovalGate {
     throw new Error("Not implemented: ApprovalGate.decide");
   }
 
+  promptsFor(userId: string): ApprovalPrompt[] {
+    // TODO: this user's pending approvals as { approvalId, specialist, tool, nonce }.
+    throw new Error("Not implemented: ApprovalGate.promptsFor");
+  }
+
   /** Spend an approval on the call it was given for. Anything else, or a second use, is refused. */
   consume(id: string | undefined, userId: string, specialist: string, call: ToolCall): { ok: boolean; reason: string } {
     // TODO: refuse with a reason unless the approval exists for this user, is approved, was given to this specialist, and matches
@@ -114,7 +127,7 @@ export class ApprovalGate {
   }
 }
 
-export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; nonce: string } | { tool: string; outcome: "refused"; reason: string };
+export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; message: "waiting for the user to approve" } | { tool: string; outcome: "refused"; reason: string };
 
 /**
  * Run one tool call that a specialist proposes. Its own tools only; read-only tools run; a side effect runs only through
@@ -127,7 +140,8 @@ export function dispatch(
   run: (call: ToolCall) => unknown,
 ): Outcome {
   // TODO: unknown specialist, or a tool it doesn't own ("<tool> belongs to <owner>, not <specialist>" / "<tool> is not a tool") → refused.
-  // TODO: a side effect without approvalId → needs-approval with the pending approval's id and nonce; with one → gate.consume,
+  // TODO: a side effect without approvalId → needs-approval with the pending approval's id and the message "waiting for the
+  // TODO: user to approve" (never the nonce); with one → gate.consume,
   // TODO: refused on failure.
   // TODO: otherwise run it and return outcome "ran" with the result.
   throw new Error("Not implemented: dispatch");

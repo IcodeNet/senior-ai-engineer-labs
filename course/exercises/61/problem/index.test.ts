@@ -69,7 +69,9 @@ describe("approval is still required", () => {
   const pendingFor = (userId = "alice") => {
     const out = dispatch(team(), gate, { userId, specialist: "cases", call: OPEN }, run);
     assert.equal(out.outcome, "needs-approval");
-    return out as { approvalId: string; nonce: string };
+    const id = (out as { approvalId: string }).approvalId;
+    const prompt = gate.promptsFor(userId).find((p) => p.approvalId === id)!;
+    return { approvalId: id, nonce: prompt.nonce };
   };
   const approve = (p: { approvalId: string; nonce: string }, userId = "alice") => gate.decide(p.approvalId, { userId, approve: true, nonce: p.nonce });
 
@@ -112,8 +114,9 @@ describe("approval is still required", () => {
       [NORTHBANK_SPECIALISTS[0], NORTHBANK_SPECIALISTS[1], { name: "escalations", description: "Escalates cases.", triggers: ["escalate"], tools: ["escalate_case"] }],
       { ...NORTHBANK_TOOLS, escalate_case: { name: "escalate_case", sideEffect: true } },
     );
-    const pending = dispatch(wide, gate, { userId: "alice", specialist: "cases", call: OPEN }, run) as { approvalId: string; nonce: string };
-    const id = pending.approvalId;
+    const out = dispatch(wide, gate, { userId: "alice", specialist: "cases", call: OPEN }, run) as { approvalId: string };
+    const id = out.approvalId;
+    const pending = { approvalId: id, nonce: gate.promptsFor("alice")[0].nonce };
     approve(pending);
     const spent = gate.consume(id, "alice", "escalations", OPEN);
     assert.deepEqual(spent, { ok: false, reason: `approval ${id} was given to cases, not escalations` });
@@ -126,6 +129,24 @@ describe("approval is still required", () => {
     assert.equal(dispatch(team(), gate, { userId: "bob", specialist: "cases", call: OPEN, approvalId: pending.approvalId }, run).outcome, "refused");
     assert.equal(ran.length, 0);
     assert.equal(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN, approvalId: pending.approvalId }, run).outcome, "ran", "still unused, so Alice can spend it");
+  });
+
+  test("the model-facing outcome never carries the nonce; only the user's UI prompt does", () => {
+    const models: Record<string, SpecialistModel> = { faq: () => [], cases: () => [OPEN] };
+    const turn = handleTurn(team(), gate, { userId: "alice", message: "Please open a case" }, models, run);
+    const [prompt] = gate.promptsFor("alice");
+    assert.match(prompt.nonce, /^[0-9a-f]{32}$/);
+    assert.deepEqual(turn.outcomes, [{ tool: "open_case", outcome: "needs-approval", approvalId: prompt.approvalId, message: "waiting for the user to approve" }]);
+    assert.ok(!JSON.stringify(turn).includes(prompt.nonce), "the nonce must not reach the model");
+    assert.deepEqual(gate.promptsFor("bob"), [], "another user's UI sees no prompt");
+  });
+
+  test("each pending approval gets its own nonce", () => {
+    pendingFor();
+    pendingFor();
+    const [a, b] = gate.promptsFor("alice");
+    assert.notEqual(a.nonce, b.nonce);
+    assert.throws(() => gate.decide(b.approvalId, { userId: "alice", approve: true, nonce: a.nonce }), /nonce doesn't match/);
   });
 
   test("an approval can't be requested without the user id from the validated token", () => {

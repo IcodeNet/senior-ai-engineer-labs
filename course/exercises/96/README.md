@@ -45,8 +45,8 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 ### A2.7 · Observability: traces, token attributes and safe logs
 
 - **The problem.** An AI request crosses retrieval, the model and tools, and without traces nobody can say why an answer was slow, expensive or wrong; with careless traces, the telemetry becomes the leak that redaction prevents.
-- **Our approach.** OpenTelemetry traces with GenAI attributes (model, token counts, finish reason) across retrieval and model calls, logs through an allow-list with pseudonymised ids and masking, and one telemetry design that serves both audit and privacy.
-- **In production?** Yes. Export to a monitoring backend such as Application Insights, keep prompt and completion content out of traces by default, and turn content capture on only for a scoped investigation with an approval and a retention limit. Emit token metrics per tenant at the gateway too, so cost and capacity dashboards don't depend on application code.
+- **Our approach.** OpenTelemetry spans with GenAI attributes (`gen_ai.request.model`, input and output token counts) across retrieval and model calls, exported without content through an allow-list, tail sampling that keeps every error, every slow trace and every trace whose online grounding or safety signal failed, and logs through an allow-list with HMAC-pseudonymised ids and masking.
+- **In production?** Yes. Use `@opentelemetry/api` with the Azure Monitor distro and run the tail-sampling rules in a Collector. Keep content recording off, as the Azure SDKs do by default, because anyone with Log Analytics Reader on the workspace can read traces; turn it on only for a scoped investigation with an approval and a retention limit. Emit token and cost metrics per tenant, which aren't sampled, and let Foundry's continuous evaluation judge a sample of production traces.
 
 ### A2.8 · Release safety: canary, shadow and rollback
 
@@ -88,5 +88,9 @@ explanation: >-
 - [Circuit Breaker pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
 - [Best practices for transient fault handling](https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults)
 - [Observability in generative AI](https://learn.microsoft.com/en-us/azure/foundry/concepts/observability)
+- [Set up tracing in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup)
+- [Add client-side tracing to Foundry agents](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)
+- [Sampling in Application Insights with OpenTelemetry](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-sampling)
+- [Set up continuous and scheduled evaluation](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
 
 **Next:** Advanced A3 turns these systems into architecture and interview drills.

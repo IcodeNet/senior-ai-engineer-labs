@@ -18,7 +18,15 @@ Telemetry is also the most common place sensitive data leaks: prompts, completio
 
 The tracer here is a tiny stand-in for the OpenTelemetry API with an injected clock and ID generator, so the tests are deterministic.
 
-**In production.** Replace the stand-in with `@opentelemetry/api` and export to Application Insights, add tail-based sampling that keeps every error and slow trace, and emit per-tenant cost metrics from the token attributes (Module 11). Rotate the HMAC key and document how that breaks correlation across the rotation. Use step A2.2's full detector instead of `maskFreeText` for free text.
+**Exporting traces.** The spans go to an OpenTelemetry exporter. For Application Insights, that's the Azure Monitor OpenTelemetry distro (`@azure/monitor-opentelemetry` in Node.js). Foundry tracing reads the same Application Insights resource once it's connected to the project. Three rules decide what leaves the process:
+
+1. **GenAI attributes on every model span.** A model call is a `CLIENT` span with `gen_ai.operation.name` (`chat` or `embeddings`; retrieval tools use `execute_tool`), `gen_ai.provider.name` (for example, `azure.ai.openai`), `gen_ai.request.model` and the usage token counts. Backends group latency, tokens and cost by these names.
+2. **No content.** Prompts and replies travel in `gen_ai.input.messages`, `gen_ai.output.messages` and `gen_ai.system_instructions` only when content recording is on. The Azure SDKs leave it off by default (`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=false`), and Foundry's guidance is to keep it off in production, because trace data is readable by anyone with Log Analytics Reader on the workspace. The exporter here enforces that with an allow-list. Content attributes are never sent, and any other attribute that isn't on the list is dropped and counted in `droppedAttributesCount`. An error is exported as `error.type`, never as its message.
+3. **Sampling that keeps what matters.** Application Insights samples to control cost. The distro's default is rate-limited sampling at five traces a second, and a fixed percentage (for example 10%) is the alternative. Both decide when a trace starts, before anyone knows whether it will fail. **Tail sampling** decides on the finished trace: keep every error, every trace whose root span is slow, and every trace whose online signals failed, then keep a fixed share of the ordinary ones. Base the share on a hash of the trace ID, so every service makes the same decision and no trace arrives half-sampled. In production this runs in an OpenTelemetry Collector's tail-sampling processor, or in a span processor that buffers each trace.
+
+**Online grounding and safety signals.** Put cheap signals on the answer span as attributes: a groundedness score from citation resolution (step 8.1), whether every cited label resolved, and whether the safety checks passed (step 6.4). Alerts can fire on them, and tail sampling keeps every trace where they fail. Foundry's continuous evaluation can then run LLM-judge evaluators, such as groundedness and the safety evaluators, on a sample of the production traces in the same Application Insights resource. The online signals cover every request at no model cost, and the judges add depth on a sample.
+
+**In production.** Replace the stand-in with `@opentelemetry/api` and the Azure Monitor distro, run the sampling rules in a Collector tail-sampling processor, and emit per-tenant cost metrics from the token attributes (Module 11). Metrics are never sampled, so counts and costs stay exact while traces are sampled. Rotate the HMAC key and document how that breaks correlation across the rotation. Use step A2.2's full detector instead of `maskFreeText` for free text.
 
 ## Check questions
 
@@ -48,6 +56,20 @@ explanation: >-
   Keep the key in a key vault, never in code or logs.
 ```
 
+```question
+prompt: "Application Insights is set to fixed-percentage sampling at 10%. An incident review finds that nine in ten failed requests have no trace. Why, and what do you change?"
+answer: "Head sampling decides when a trace starts, before anyone knows it will fail, so it drops 90% of failures too. Sample on the finished trace instead: keep every error, slow trace and failed online signal, then 10% of the rest, with the decision based on a trace-ID hash so every service agrees."
+explanation: >-
+  In production the tail decision runs in an OpenTelemetry Collector or a buffering span processor.
+```
+
+```question
+prompt: "A developer turns on GenAI content recording to debug an answer and forgets to turn it off. What leaks, and what stops it at export?"
+answer: "Prompts, replies and system instructions in gen_ai.input.messages, gen_ai.output.messages and gen_ai.system_instructions, readable by anyone with Log Analytics Reader on the workspace. An exporter allow-list that never sends content attributes, and drops and counts any other unlisted one, stops it whatever the SDK setting is."
+explanation: >-
+  Defence in depth: the SDK default is off, and the export path doesn't depend on that default.
+```
+
 ## Hands-on
 
 Implement in `index.ts`:
@@ -58,6 +80,10 @@ Implement in `index.ts`:
 - `pseudonymise(value, key)` — the first 16 hex characters of HMAC-SHA-256 of `value` keyed with `key` (`createHmac` from `node:crypto`); throw if the key is empty.
 - `safeLogRecord(event, fields, { allow, pseudonymise, key, maxLength = 200 })` — start with `{ event }`; pseudonymise string fields listed in `pseudonymise`; copy allow-listed numbers and booleans; copy allow-listed strings through `maskFreeText` (given: `[EMAIL]`, `[IBAN]`, `[NUMBER]`), then truncated to `maxLength`; drop everything else (including allow-listed objects) and, if anything was dropped, add `droppedFields` with the sorted names joined by commas.
 
+- `toOtelSpan(record, { provider })` → the OpenTelemetry span: only allow-listed attributes, never content attributes, and `droppedAttributesCount` for the rest. Model spans are `CLIENT` spans with `gen_ai.operation.name` (`embeddings` when there are input tokens and no output tokens, otherwise `chat`) and `gen_ai.provider.name`. Error spans get status `ERROR` and `error.type`. Times are in Unix nanoseconds.
+- `attachSignals(span, { groundedness, citationsResolved, safetyPassed })`: the online signals as `northbank.signal.*` attributes. Groundedness must be from 1 to 5.
+- `traceRatio(traceId)`, `keepTrace(spans, { rate, slowMs, minGroundedness })` and `exportBatch(records, policy, { provider })`: tail sampling that always keeps errors, slow traces and failed signals, keeps ordinary traces when their trace ratio is below the rate, and exports every span of a kept trace.
+
 ## Recap and next
 
-You can trace requests with OpenTelemetry GenAI attributes, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step A2.8 (Release safety: canary, shadow and rollback) releases changes safely.
+You can trace requests with OpenTelemetry GenAI attributes, export them without content, tail-sample so every error and slow trace is kept, put online grounding and safety signals on the answer span, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step A2.8 (Release safety: canary, shadow and rollback) releases changes safely.

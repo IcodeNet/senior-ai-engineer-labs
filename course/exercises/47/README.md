@@ -25,6 +25,20 @@ Why a senior engineer cares: when an answer is wrong, the fix depends on the sta
 
 **When there is no evidence, there is no prompt.** Asking the model with an empty source list invites an answer from its training data, which is exactly what a governed FAQ must not do. Step 8.2 (Empty results and "I don't know") makes abstention a first-class result.
 
+**Generation parameters, per task.** The prompt is half of generation; the request parameters are the other half, and they depend on the model. The course's chat model, `gpt-5-mini`, is a **reasoning model**. Reasoning models don't accept `temperature`, `top_p`, `presence_penalty`, `frequency_penalty`, `logprobs` or `max_tokens`. They take `reasoning_effort` instead, and their output cap is `max_completion_tokens` in Chat Completions (`max_output_tokens` in the Responses API). Which efforts a model accepts depends on the model: the GPT-5 models of 2025-08-07 accept `minimal`, `low`, `medium` and `high`, and `none` exists only on later models. The cap covers the hidden reasoning tokens as well as the visible answer, and reasoning tokens bill as output. A cap that's too tight can end a response as `incomplete` before any visible text, so a reasoning model needs more headroom than a non-reasoning one. Non-reasoning models take a `temperature` from 0 to 2 and `max_tokens`.
+
+So the course keeps a **parameter choice table**: one row per task, with a setting for each kind of model.
+
+| Task | Reasoning model | Non-reasoning model | Why |
+| --- | --- | --- | --- |
+| Grounded FAQ answer | effort `low`, cap 2,000 | temperature 0.2, cap 600 | Short, cited answers that need little reasoning |
+| Query rewrite before search | effort `minimal`, cap 300 | temperature 0, cap 100 | Deterministic, and on the latency path |
+| Evaluation judge (Module 7) | effort `medium`, cap 3,000 | temperature 0, cap 400 | Repeatable scores, worth more reasoning |
+
+If a model doesn't accept the table's effort, the choice moves up to the next effort it accepts, never down. Code validates every request against the model before it's sent, so a temperature on a reasoning model fails in your tests, not in production as a 400.
+
+**The cap has to fit the TPM budget.** A deployment gets tokens per minute (TPM) from your quota, and requests per minute (RPM) in proportion. For `gpt-5-mini` on GlobalStandard that's 1 RPM per 1,000 TPM. The course deployment has capacity 10, which is 10,000 TPM and 10 RPM. The TPM limit doesn't wait for the tokens a request uses. When a request arrives, Azure adds an estimate of its maximum to the minute's running count: the prompt plus the whole output cap (and `best_of`, where a model has it). Once the count reaches TPM, further requests get 429 until the minute resets. So (prompt + cap) × requests per minute is exactly what the limit charges, and it must stay within TPM. With 1,500-token prompts at 2 requests a minute, the answer cap can be at most 3,500. A cap of 4,000 charges 11,000 tokens a minute and gets 429 responses, even when every reply is short. The prompt part is itself an estimate, based in part on characters, and it isn't the token count you're billed for, so leave some headroom.
+
 ## Check questions
 
 ```question
@@ -44,13 +58,6 @@ explanation: >-
 ```
 
 ```question
-prompt: Why does the evidence selector stop at the first chunk that exceeds the budget instead of skipping to a smaller one?
-answer: Retrieval order is the relevance order. Skipping ahead lets a less relevant chunk displace a more relevant one just because it is shorter; stopping keeps the prompt in rank order and makes the drop visible.
-explanation: >-
-  If good chunks are being dropped, the fix is a better budget or better chunking, not reordering.
-```
-
-```question
 prompt: Why label sources [S1], [S2] in the prompt rather than asking the model to cite URLs?
 options:
   - Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
@@ -64,10 +71,17 @@ explanation: >-
 ```
 
 ```question
-prompt: Search returns nothing for a question. A teammate suggests sending the question to the model anyway, "so the user gets something". Why not?
-answer: With no sources, the model can only answer from its training data, which is ungoverned and may be wrong or out of date. A governed FAQ must abstain with "I don't know" and never call the model.
+prompt: You move the FAQ answer from a non-reasoning deployment to gpt-5-mini and keep temperature 0.2 and max_tokens 600. What happens, and what do you send instead?
+answer: The request is rejected, because reasoning models accept neither temperature nor max_tokens. Send reasoning_effort (low for the FAQ answer) and max_completion_tokens, with a higher cap, because reasoning tokens count against it.
 explanation: >-
-  Abstaining without a model call is also cheaper and faster; step 8.2 (Empty results and "I don't know") builds it.
+  Validating parameters against the model in code turns this into a failing test instead of a production 400.
+```
+
+```question
+prompt: The deployment has 10,000 TPM. Prompts are about 1,500 tokens and peak traffic is 2 requests a minute. Is an output cap of 4,000 tokens safe?
+answer: "No. Each request is charged (1,500 + 4,000) tokens when it arrives, so 2 a minute is 11,000, over the 10,000 TPM. The largest cap that fits is 3,500: lower the cap, trim the prompts, or add capacity."
+explanation: >-
+  The TPM limit counts the cap in full at request time, not the tokens a reply uses, so short replies don't help.
 ```
 
 ## Hands-on
@@ -78,7 +92,9 @@ Implement in `index.ts`:
 - `escapeSource` and `buildAnswerMessages(question, evidence)`: the system rules and each source in escaped, labelled `<source>` delimiters. It refuses to build a prompt with no evidence.
 - `resolveCitations(answer, evidence)`: map `[S1]` labels back to sources and report invented labels.
 - `failedStage({ relevant, inPrompt, cited, answerCorrect })`: retrieval, generation or ok.
+- `chooseParams`, `validateParams` and `chatRequestFields`: read the parameter choice table for a task and model, reject invalid combinations (a temperature on a reasoning model, an effort the model doesn't accept, a cap above the model's limit), and build the Chat Completions fields.
+- `fitsTpmBudget` and `maxOutputForBudget`: check the charge at request time against the deployment's TPM, RPM and context window, and find the largest cap that fits.
 
 ## Recap and next
 
-You can separate retrieval failures from generation failures, select evidence within a budget, and write an evidence prompt whose citations can be resolved and checked. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.
+You can separate retrieval failures from generation failures, select evidence within a budget, write an evidence prompt whose citations can be resolved and checked, and choose generation parameters that the model accepts and the deployment's TPM can carry. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.

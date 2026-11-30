@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Hybrid search and Reciprocal Rank Fusion",
   "description": "Implement Reciprocal Rank Fusion with Azure AI Search's k = 60 constant and vector weights, explain hybrid scores, and build a governed hybrid request.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

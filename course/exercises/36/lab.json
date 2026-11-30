@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Approved-only and in-date, enforced on the server",
   "description": "Build a query builder that always applies the governance filter from the server's clock, accepts only allow-listed structured clauses, gates every request before it is sent and checks every hit that comes back.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

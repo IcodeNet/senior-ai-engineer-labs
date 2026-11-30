@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Semantic ranker: reranking, captions and answers",
   "description": "Add a semantic configuration in place, build semantic and hybrid-plus-semantic requests, model reranking of the top 50 candidates, and read captions and answers; then rerank a live question.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Provision Azure AI Search with Bicep",
   "description": "Tiers, search units and what bills; review a search service definition for keyless access and cost, then read live service limits.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

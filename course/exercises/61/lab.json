@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Multi-agent router with a shared approval gate",
   "description": "Route each message to one of two specialist agents, keep each role's tools to itself, and send every side effect through one approval gate that a route, a handoff or memory text can't bypass; offline with fakes.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

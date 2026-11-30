@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Why chunk: three chunkers compared",
   "description": "Implement three chunkers with size and overlap, then compare them on Northbank documents by how often a whole answer lands in one chunk.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Create the Northbank index on Azure",
   "description": "Deploy the Module 2 schema to the live service, and plan schema changes: update in place, or rebuild into a new version behind an alias.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

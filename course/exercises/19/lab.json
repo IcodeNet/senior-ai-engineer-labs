@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Load the index with the push API",
   "description": "Batch documents within the service limits, choose upload, merge, mergeOrUpload or delete, and handle 207 partial failures with retries.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Retrieval vs generation, and an evidence prompt with citations",
   "description": "Select evidence within a budget, build an evidence prompt with labelled sources and citation rules, resolve citations, tell retrieval failures from generation failures, and choose generation parameters per task that the model accepts and the TPM budget carries.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

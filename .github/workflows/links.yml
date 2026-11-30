@@ -135,8 +135,10 @@ jobs:
           body=$(node -e '
             const r = require("./links-report.json");
             const dead = r.results.filter((x) => ["dead", "moved", "anchor-missing"].includes(x.status) && !r.proposals.some((p) => p.from === x.url && p.to));
-            if (!dead.length) process.exit(0);
-            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")${x.title && x.status === "moved" ? ` — now "${x.title}"` : ""}`).join("\n"));
+            const manual = r.manual ?? [];
+            if (!dead.length && !manual.length) process.exit(0);
+            const lines = [...dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")${x.title && x.status === "moved" ? ` — now "${x.title}"` : ""}`), ...manual.map((m) => `- classic redirect, not rewritten: ${m.from} → ${m.to} (${m.file}:${m.line}); choose the current page by hand`)];
+            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + lines.join("\n"));
           ')
           if [ -z "$body" ]; then echo "No unrepaired dead links."; exit 0; fi
           title="Links: dead or moved pages need a replacement"

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILING, OPEN_GATE, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, planFixes, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -302,5 +302,27 @@ test("a link to a section is judged by the section's heading as well as the page
   assert.equal(r.status, "ok");
   const wrong = await checkLearn({ url: url + "#hit-highlighting", text: "Train a custom vision model" }, { mcp: fakeMcp({ [url]: page }), fetchImpl: async () => response(200), retry: noWait });
   assert.equal(wrong.status, "moved");
+});
+
+test("--fix never rewrites into the classic documentation; it leaves that redirect for a person", () => {
+  const results = [
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters", canonical: "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/content-filters", file: "41.md", line: 74 },
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/search/old", canonical: "https://learn.microsoft.com/en-us/azure/search/new", file: "24.md", line: 3 },
+    { status: "redirect", url: "https://learn.microsoft.com/en-us/azure/foundry-classic/agents/a", canonical: "https://learn.microsoft.com/en-us/azure/foundry-classic/agents/b", file: "60.md", line: 9 },
+    { status: "ok", url: "https://learn.microsoft.com/en-us/azure/search/x" },
+  ];
+  const { fixes, manual } = planFixes(results);
+  assert.deepEqual(fixes.map((f) => f.file), ["24.md", "60.md"], "a classic link may follow its own move within classic");
+  assert.deepEqual(manual.map((m) => [m.file, m.line, m.to]), [["41.md", 74, "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/content-filters"]]);
+  assert.ok(isClassic("https://learn.microsoft.com/azure/foundry-classic/x") && !isClassic("https://learn.microsoft.com/azure/foundry/x"));
+});
+
+test("a proposed replacement is never a classic page for a current link", async () => {
+  const mcp = fakeMcp({}, [
+    { title: "Configure content filters (classic)", contentUrl: "https://learn.microsoft.com/azure/foundry-classic/openai/how-to/content-filters" },
+    { title: "Configure content filters", contentUrl: "https://learn.microsoft.com/azure/foundry/guardrails/content-filters" },
+  ]);
+  const best = await proposeReplacement({ url: "https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters", text: "Configure content filters", heading: "" }, { mcp, retry: noWait });
+  assert.equal(best.url, "https://learn.microsoft.com/azure/foundry/guardrails/content-filters");
 });
 

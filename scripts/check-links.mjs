@@ -368,7 +368,7 @@ export async function proposeReplacement(link, { mcp, retry = withRetry }) {
   let best = null;
   for (const r of results) {
     const url = r.contentUrl ?? r.url;
-    if (!url || !url.includes(LEARN_HOST)) continue;
+    if (!url || !url.includes(LEARN_HOST) || (isClassic(url) && !isClassic(link.url))) continue;
     const have = words(r.title);
     const overlap = [...want].filter((w) => have.has(w)).length / Math.max(1, Math.min(want.size, have.size));
     if (!best || overlap > best.score) best = { url: url.replace(/#.*$/, ""), title: r.title, score: overlap };
@@ -393,6 +393,22 @@ export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retr
   };
   await Promise.all(Array.from({ length: concurrency }, worker));
   return links.map((l) => ({ ...results.get(l.url), file: l.file, line: l.line, heading: l.heading, text: l.text }));
+}
+
+/** A page of the classic Foundry documentation: kept for older portals, never a target the checker picks on its own. */
+export const isClassic = (href) => /\/foundry-classic(\/|$)/i.test(new URL(href).pathname);
+
+/**
+ * What --fix may rewrite on its own: moved pages whose redirect stays out of the classic documentation. A redirect
+ * from a current page into `foundry-classic` is left for a person to choose (`manual`), with the classic target named.
+ */
+export function planFixes(results) {
+  const fixes = [], manual = [];
+  for (const r of results.filter((x) => x.status === "redirect" && x.canonical)) {
+    if (isClassic(r.canonical) && !isClassic(r.url)) manual.push({ file: r.file, line: r.line, from: r.url, to: r.canonical, reason: "redirects to the classic documentation; choose the current page by hand" });
+    else fixes.push(r);
+  }
+  return { fixes, manual };
 }
 
 export const FAILING = new Set(["dead", "moved", "anchor-missing", "error"]);
@@ -434,9 +450,11 @@ async function main(argv) {
   const links = files.flatMap((f) => extractLinks(readFileSync(f, "utf8"), f));
   const mcp = learnMcp();
   const results = await checkAll(links, { allow, mcp, titles });
-  const report = { checkedAt: new Date().toISOString(), files: files.map((f) => relative(ROOT, f)), results: results.map((r) => ({ ...r, file: relative(ROOT, r.file) })), fixes: [], proposals: [] };
+  const report = { checkedAt: new Date().toISOString(), files: files.map((f) => relative(ROOT, f)), results: results.map((r) => ({ ...r, file: relative(ROOT, r.file) })), fixes: [], manual: [], proposals: [] };
   if (argv.includes("--fix")) {
-    for (const r of results.filter((r) => r.status === "redirect" && r.canonical)) {
+    const plan = planFixes(results);
+    report.manual = plan.manual.map((m) => ({ ...m, file: relative(ROOT, m.file) }));
+    for (const r of plan.fixes) {
       const n = rewriteLink(r.file, r.url, r.canonical);
       if (n) report.fixes.push({ file: relative(ROOT, r.file), from: r.url, to: r.canonical });
     }

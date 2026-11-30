@@ -71,7 +71,7 @@ explanation: >-
 - [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Safety system messages, and why they are one layer](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
 - [Content filtering: categories, severities, and how filtered prompts and completions are returned](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/content-filter)
-- [Configure content filters (and attach them to a deployment)](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/content-filters)
+- [Configure guardrails (content filters) and assign them to a deployment](https://learn.microsoft.com/en-us/azure/foundry/guardrails/how-to-create-guardrails)
 - [Use blocklists](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/use-blocklists)
 - [Bicep reference: accounts/raiPolicies](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/accounts/raipolicies)
 

@@ -25,14 +25,14 @@ function step(overrides: Record<string, string | object | null> = {}) {
   };
   return files;
 }
-function course(steps: Record<string, ReturnType<typeof step>>, listed = Object.keys(steps), moduleId = 'm') {
+function course(steps: Record<string, ReturnType<typeof step>>, listed = Object.keys(steps), moduleId = 'm', tracks?: object[]) {
   const root = mkdtempSync(join(tmpdir(), 'factory-course-'));
   roots.push(root);
   const write = (path: string, content: string | object) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), typeof content === 'string' ? content : JSON.stringify(content));
   };
-  write('course/course.json', { schemaVersion: 1, title: 'C', modules: [{ id: moduleId, title: 'M', exercises: [{ id: 'e', title: 'E', steps: listed }] }] });
+  write('course/course.json', { schemaVersion: 1, title: 'C', ...(tracks ? { tracks } : {}), modules: [{ id: moduleId, title: 'M', exercises: [{ id: 'e', title: 'E', steps: listed }] }] });
   for (const [id, files] of Object.entries(steps))
     for (const [path, content] of Object.entries(files)) if (content !== null) write(`course/exercises/${id}/${path}`, content);
   return root;
@@ -235,4 +235,57 @@ it('recap problems are errors, not warnings', () => {
   expect(findings.map(f => [f.rule, f.severity, f.message])).toEqual([
     ['course-recap', 'error', 'notes.md must be the same in problem/ and solution/: a recap has nothing to solve.'],
   ]);
+});
+
+const TRACKS = [{ id: 'typescript', title: 'TypeScript', runtime: 'node' }, { id: 'dotnet', title: '.NET', runtime: 'dotnet', steps: ['01'] }];
+function dotnet(overrides: Record<string, string | object | null> = {}) {
+  return step({
+    'tracks/dotnet/lab.json': { runtime: 'dotnet', entry: 'Code.cs' },
+    'tracks/dotnet/problem/Course.csproj': '<Project />\n',
+    'tracks/dotnet/solution/Course.csproj': '<Project />\n',
+    'tracks/dotnet/problem/Code.cs': 'throw new NotImplementedException("Not implemented: F");\n',
+    'tracks/dotnet/solution/Code.cs': 'return 1;\n',
+    'tracks/dotnet/problem/CodeTests.cs': 'tests\n',
+    'tracks/dotnet/solution/CodeTests.cs': 'tests\n',
+    ...overrides,
+  });
+}
+
+it('track hands-on for a declared track is part of a step, and build outputs are ignored', () => {
+  const root = course({ '01': dotnet() }, ['01'], 'm', TRACKS);
+  mkdirSync(join(root, 'course/exercises/01/tracks/dotnet/solution/bin/Debug'), { recursive: true });
+  writeFileSync(join(root, 'course/exercises/01/tracks/dotnet/solution/bin/Debug/Course.dll'), 'x');
+  expect(reviewCourse(root)).toEqual([]);
+});
+
+it('a tracks folder without declared tracks, or for an undeclared track, is flagged', () => {
+  expect(rules(course({ '01': dotnet() }, ['01']))).toEqual(['course-step-layout course/exercises/01/tracks']);
+  expect(rules(course({ '01': dotnet() }, ['01'], 'm', [TRACKS[0]]))).toEqual(['course-track course/exercises/01/tracks/dotnet']);
+});
+
+it('track hands-on keeps parity: same files, only the entry differs, a failing starter and a finished solution', () => {
+  const root = course(
+    {
+      '01': dotnet({ 'tracks/dotnet/solution/CodeTests.cs': 'other\n', 'tracks/dotnet/problem/Extra.cs': 'x\n', 'tracks/dotnet/notes.md': 'x' }),
+      '02': dotnet({ 'tracks/dotnet/problem/Code.cs': 'return 1;\n' }),
+      '03': dotnet({ 'tracks/dotnet/solution/Code.cs': '// TODO\n' }),
+    },
+    ['01', '02', '03'],
+    'm',
+    TRACKS,
+  );
+  expect(rules(root)).toEqual([
+    'course-step-layout course/exercises/01/tracks/dotnet/notes.md',
+    'course-variant-parity course/exercises/01/tracks/dotnet',
+    'course-variant-parity course/exercises/01/tracks/dotnet/problem/CodeTests.cs',
+    'course-starter course/exercises/02/tracks/dotnet/problem/Code.cs',
+    'course-starter course/exercises/02/tracks/dotnet/problem/Code.cs',
+    'course-solution course/exercises/03/tracks/dotnet/solution/Code.cs',
+  ]);
+  expect(new Set(reviewCourse(root).map(f => f.severity))).toEqual(new Set(['error']));
+});
+
+it('an extra file beside lab.json in a track folder is an error, so the review fails', () => {
+  const root = course({ '01': dotnet({ 'tracks/dotnet/Stray.cs': 'x\n' }) }, ['01'], 'm', TRACKS);
+  expect(reviewCourse(root).map(f => [f.rule, f.severity, f.file])).toEqual([['course-step-layout', 'error', 'course/exercises/01/tracks/dotnet/Stray.cs']]);
 });

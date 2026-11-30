@@ -1,6 +1,27 @@
 {
   "schemaVersion": 1,
   "title": "Senior AI Engineer Labs · Azure AI Search for apps and agents",
+  "tracks": [
+    {
+      "id": "typescript",
+      "title": "TypeScript",
+      "language": "TypeScript",
+      "runtime": "node",
+      "description": "TypeScript on Node.js 22 with Vitest: the course's default track, with every step."
+    },
+    {
+      "id": "dotnet",
+      "title": ".NET (C#)",
+      "language": "C#",
+      "runtime": "dotnet",
+      "description": "C# on .NET 8 or later with xUnit. The lessons are shared; the hands-on code is C#. Steps not yet ported show as not in this track.",
+      "steps": [
+        "01",
+        "02",
+        "04"
+      ]
+    }
+  ],
   "modules": [
     {
       "id": "module-00-welcome",

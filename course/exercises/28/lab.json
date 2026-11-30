@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Integrated vectorization",
   "description": "A skillset with Text Split and Azure OpenAI Embedding, index projections to one document per chunk, a query-time vectorizer, and the checks that keep model, dimensions and governance consistent.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

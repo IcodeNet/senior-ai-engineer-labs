@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Foundry IQ knowledge bases and agentic retrieval",
   "description": "Build knowledge source, knowledge base, retrieve and MCP tool requests for the stable API, forward the user's token per request, and parse extractive results; a gated live test runs them. Create a Foundry agent with the knowledge base MCP tool through the project endpoint, allowing only knowledge_base_retrieve and passing the user's token per request.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

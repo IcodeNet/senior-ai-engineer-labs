@@ -10,7 +10,7 @@ Every foundation step follows the same template: **Concept**, **Theory**, 3–5 
 - Git
 - For the .NET track only: the .NET SDK 8 or later
 
-Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 3.1–3.7, 4.3, 4.4, 5.3, 5.4, 6.1, 6.3, 8.4 and 10.3), paid while the resources exist; their offline tests are free. See below and step 0.2 (Costs, setup and shutdown).
+Modules 0–2, 7, 9 and 11 and the advanced modules use no cloud account, API key or paid service. Estimated cost: **£0**. Modules 3–6, 8 and 10 have live Azure tests (steps 3.1–3.5, 3.7, 4.3, 4.4, 5.3, 5.4, 6.1, 6.3, 8.4 and 10.3), paid while the resources exist; their offline tests are free. Each of these steps shows a cost notice in its header, with a link to Azure set-up and shutdown in the Actions tab; the red cost banner appears while resources exist or may exist. See below and step 0.2 (Costs, setup and shutdown).
 
 ## Setup and run
 

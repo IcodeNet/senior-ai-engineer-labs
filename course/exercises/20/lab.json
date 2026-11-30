@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "Pull from Blob storage with an indexer",
   "description": "Upload a JSON array to Blob storage keylessly, define a data source and a jsonArray indexer, model how one blob becomes many documents, and run it.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

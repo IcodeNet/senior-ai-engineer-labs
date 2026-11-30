@@ -2,6 +2,11 @@
   "schemaVersion": 1,
   "title": "The grounded answer API",
   "description": "Assemble a TypeScript answer API with governed semantic search, abstention, structured outputs, zod and evidence checks, tested offline with fakes and live on Azure.",
+  "cost": {
+    "kind": "paid-optional",
+    "note": "Paid Azure step: the live tests use Azure resources that cost money. The offline tests are free.",
+    "link": "Azure set-up and shutdown"
+  },
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",

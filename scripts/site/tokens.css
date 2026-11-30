@@ -1,0 +1,82 @@
+/* Site tokens: a copy of the Icode engine's design tokens (packages/web/src/tokens.css and the theme blocks
+   in styles.css). The light theme is the default and the dark theme follows prefers-color-scheme.
+   scripts/build-site.test.mjs checks every value against the engine when the engine is installed. */
+:root {
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-xs: 11px;
+  --leading-xs: 16px;
+  --text-sm: 12px;
+  --leading-sm: 16px;
+  --text-ui: 13px;
+  --leading-ui: 20px;
+  --text-body: 15px;
+  --leading-body: 24px;
+  --text-lg: 18px;
+  --leading-lg: 24px;
+  --text-xl: 20px;
+  --leading-xl: 28px;
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border-strong-width: 2px;
+  --bg: #ffffff;
+  --ink: #0f172a;
+  --soft: #334155;
+  --muted: #475569;
+  --panel: #e8eef5;
+  --panel-2: #f1f5f9;
+  --line: #cbd5e1;
+  --accent: #9a3412;
+  --accent-ink: #9a3412;
+  --on-accent: #ffffff;
+  --link: #9a3412;
+  --accent-tint: rgba(154, 52, 18, 0.08);
+  --accent-border: rgba(154, 52, 18, 0.45);
+  --danger: #b91c1c;
+  --danger-ink: #b91c1c;
+  --danger-tint: rgba(185, 28, 28, 0.07);
+  --warning: #a16207;
+  --warning-tint: rgba(161, 98, 7, 0.09);
+  --info: #0369a1;
+  --info-tint: rgba(3, 105, 161, 0.07);
+  --focus: #1d4ed8;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --ink: #ffffff;
+    --soft: #cbd5e1;
+    --muted: #94a3b8;
+    --panel: #1e293b;
+    --panel-2: #111c31;
+    --line: #334155;
+    --accent: #fdba74;
+    --accent-ink: #fed7aa;
+    --on-accent: #0f172a;
+    --link: #fdba74;
+    --accent-tint: rgba(253, 186, 116, 0.18);
+    --accent-border: rgba(253, 186, 116, 0.55);
+    --danger: #f87171;
+    --danger-ink: #fca5a5;
+    --danger-tint: rgba(248, 113, 113, 0.12);
+    --warning: #facc15;
+    --warning-tint: rgba(202, 138, 4, 0.15);
+    --info: #38bdf8;
+    --info-tint: rgba(56, 189, 248, 0.08);
+    --focus: #7dd3fc;
+  }
+}

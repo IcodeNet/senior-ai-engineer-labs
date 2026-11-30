@@ -28,7 +28,7 @@ The tests are practice feedback, not grading. You can read them, and you should:
 
 **Actions and the cost banner.** The **Actions** tab runs course scripts, such as planning, set-up, status, shutdown and verification for the paid steps. Destructive actions are marked and ask you to type a confirmation. A red **cost banner** appears on every lesson while paid Azure resources exist, may exist, or cannot be ruled out. Step 0.2 (Costs, setup and shutdown) explains exactly when it appears and what clears it. Nothing in Modules 0–2 creates anything in Azure. Live Azure is used in Modules 3–6, 8 and 10.
 
-**Tracks.** Concepts, theory and check questions are shared. The hands-on code is per track. TypeScript with Vitest is available now; .NET and FastAPI tracks are planned and will use their own languages and test runners.
+**Tracks.** Concepts, theory and check questions are shared. The hands-on code is per track. TypeScript with Vitest covers every step. .NET (C#) with xUnit covers Modules 0–2 so far; in that track, the other steps show "Not in this track". A FastAPI track is planned, with its own language and test runner.
 
 **Check questions.** Every step has 3–5 interview-style questions. Each one is interactive in the workshop: you answer first, then see the answer and an explanation of *why*.
 

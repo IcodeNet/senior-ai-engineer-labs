@@ -41,7 +41,7 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | Advanced A2 · Production AI, module recap | A2.1–A2.9 | authored |
 | Advanced A3 · Architecture and interview drills, module recap | A3.1–A3.9 | authored |
 
-**Tracks:** TypeScript now; .NET and FastAPI planned (shared lessons, per-track hands-on). The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
+**Tracks:** the lessons are shared and the hands-on is per track. TypeScript covers every step; .NET (C#) covers Modules 0–2 so far, and its other steps show "Not in this track"; FastAPI is planned. The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
 
 The local modules use deterministic fakes, so they are repeatable and free. Modules 3–6, 8 and 10 also run against **real Azure** and cost money while their resources exist:
 
@@ -78,7 +78,7 @@ pnpm --filter @labs/agent-factory test
 
 ## Status
 
-The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–11 (TypeScript) are authored; the .NET and FastAPI tracks are planned. The live Azure steps (Modules 3–6, 8 and 10) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
+The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–11 and A1–A3 are authored in TypeScript; the .NET track covers Modules 0–2, and the FastAPI track is planned. The live Azure steps (Modules 3–6, 8 and 10) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
 
 ## Rules for contributors and agents
 

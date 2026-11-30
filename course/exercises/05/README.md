@@ -28,6 +28,14 @@ Why a senior engineer cares: retrieval is where you control **what the model is 
 
 **When not to use retrieval.** If the answer is a fixed, small set (opening hours, a single policy), a lookup table or a deterministic workflow is cheaper, safer and testable. Use RAG when the corpus is large, changes, and must be cited.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Build knowledge-enhanced AI agents with Foundry IQ](https://learn.microsoft.com/en-us/training/modules/introduction-foundry-iq/) · module · about 60 min · to go deeper. Explains how RAG solves an agent's knowledge problem, with a Foundry IQ exercise.
+> - [Design and develop a RAG solution](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-solution-design-and-evaluation-guide) · guide · about 20 min · to go deeper. Shows where search sits in the RAG request flow and the data pipeline behind it.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

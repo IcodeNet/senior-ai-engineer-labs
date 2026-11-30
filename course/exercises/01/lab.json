@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Study guide for Exam AI-103: Developing AI Apps and Agents on Azure",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/ai-103",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "ahead",
+      "why": "Lists the skills measured, so you can see which ones this course builds towards."
+    },
+    {
+      "title": "Create a knowledge mining solution with Azure AI Search",
+      "url": "https://learn.microsoft.com/en-us/training/modules/ai-knowldge-mining/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "ahead",
+      "why": "A portal tour of indexing, AI skills, search and a knowledge store before you write any code."
+    }
   ]
 }

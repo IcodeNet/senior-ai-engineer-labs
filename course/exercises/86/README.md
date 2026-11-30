@@ -61,4 +61,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can run shadow comparisons, sticky and salted canaries, and guardrail-based rollback decisions that need enough traffic, except for safety violations, where one is enough. That completes Advanced A2. **Next:** Advanced A3 turns these systems into architecture and interview drills.
+You can run shadow comparisons, sticky and salted canaries, and guardrail-based rollback decisions that need enough traffic, except for safety violations, where one is enough. That completes Advanced A2. **Next:** step A2.9 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Advanced A3 turns these systems into architecture and interview drills.

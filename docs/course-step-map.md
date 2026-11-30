@@ -22,9 +22,9 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 63–66 | Module 11 · Operate and finish | 63–65 authored, 66 is the module recap |
 | 67–70 | spare (foundation growth) | – |
 | 71–78 | Advanced A1 · Agent engineering and MCP | authored (its recap, A1.9, is 95) |
-| 79–86 | Advanced A2 · Production AI | authored |
+| 79–86 | Advanced A2 · Production AI | authored (its recap, A2.9, is 96) |
 | 87–94 | Advanced A3 · Architecture and interview drills | authored |
-| 95–97 | Advanced module recaps: 95 is A1.9, 96 is A2.9, 97 is A3.9 | 95 authored (96–97 planned) |
+| 95–97 | Advanced module recaps: 95 is A1.9, 96 is A2.9, 97 is A3.9 | 95–96 authored (97 planned) |
 | 98–99 | spare | – |
 
 The foundation reserves 70 IDs for about 33 planned steps; the advanced modules use 24.

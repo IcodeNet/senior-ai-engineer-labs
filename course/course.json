@@ -583,6 +583,13 @@
             "85",
             "86"
           ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "96"
+          ]
         }
       ]
     },

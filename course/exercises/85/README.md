@@ -87,10 +87,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can trace requests with OpenTelemetry GenAI attributes, export them without content, tail-sample so every error and slow trace is kept, put online grounding and safety signals on the answer span, log through an allow-list with pseudonymised ids and masking, and design telemetry that serves both audit and privacy. **Next:** step A2.8 (Release safety: canary, shadow and rollback) releases changes safely.
-
-## Further reading
-
-- [Set up tracing in Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-setup)
-- [Add client-side tracing to Foundry agents](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)
-- [Sampling in Application Insights with OpenTelemetry](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-sampling)
-- [Set up continuous and scheduled evaluation](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)

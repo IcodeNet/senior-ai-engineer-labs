@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Filters for keyword search in Foundry IQ (Azure AI Search)",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-filters",
+      "type": "doc",
+      "minutes": 15,
+      "relation": "alongside",
+      "why": "Explains how filters on filterable fields constrain a search, and the limits on a filter's size."
+    }
   ]
 }

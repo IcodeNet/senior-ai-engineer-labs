@@ -30,6 +30,14 @@ Why a senior engineer cares: a RAG system turns everyone who can write to your c
 
 **Failure modes.** Watch for evidence concatenated into the system message, and for tools whose list grows when retrieved text mentions them. Watch for a "confirm" step that the model itself can satisfy, and for logs that drop the sanitiser's flags, so that nobody notices the corpus being attacked.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Detect prompt attacks with Prompt Shields](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/quickstart-jailbreak) · quickstart · about 20 min · alongside this step. Tries user-prompt and document attack detection on sample text.
+> - [Implement generative AI guardrails in Azure AI Foundry](https://learn.microsoft.com/en-us/training/modules/moderate-content-detect-harm-azure-ai-content-safety-studio/) · module · about 70 min · to go deeper. Configures content filters, thresholds, Prompt Shields and groundedness detection in exercises.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

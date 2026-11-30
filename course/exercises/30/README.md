@@ -39,6 +39,13 @@ With governance, the difference matters. If the nearest chunks are drafts, `post
 
 **Multiple vector queries.** One request can hold several vector queries (for example, a title vector and a chunk vector), or one query over several fields. Each one is a separate execution whose results are fused. That is the same mechanism hybrid search uses.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Quickstart: Vector search (TypeScript tab: filters, hybrid and semantic hybrid)](https://learn.microsoft.com/en-us/azure/search/search-get-started-vector) · quickstart · about 30 min · alongside this step. Runs k, filters with filterMode, hybrid and semantic hybrid queries with @azure/search-documents.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

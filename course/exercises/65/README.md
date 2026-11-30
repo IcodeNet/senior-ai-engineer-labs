@@ -181,11 +181,4 @@ The checker runs on a snapshot you pass in. It reads no files and calls no servi
 
 ## Recap and next
 
-You have shut the course down, proved cost is zero with a verify the banner trusts, reviewed every module in interview form, and built a checker that treats completion as evidence. With Module 11 the foundation is complete: a governed, measured, monitored Northbank Support that costs nothing once it is torn down. **Next:** the advanced modules, starting with A1 at step A1.1 (Tool schemas and argument validation), take agents, production AI and architecture drills further.
-
-## Further reading
-
-- [Delete an Azure resource group](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/delete-resource-group)
-- [Recover or purge deleted Foundry resources](https://learn.microsoft.com/en-us/azure/ai-services/recover-purge-resources)
-- [Create and manage budgets (alerts, not caps)](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
-- [Reliability and the SLA for Azure AI Search](https://learn.microsoft.com/en-us/azure/reliability/reliability-foundry-iq)
+You have shut the course down, proved cost is zero with a verify the banner trusts, reviewed every module in interview form, and built a checker that treats completion as evidence. With Module 11 the foundation is complete: a governed, measured, monitored Northbank Support that costs nothing once it is torn down. **Next:** step 11.4 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then the advanced modules, starting with A1 at step A1.1 (Tool schemas and argument validation), take agents, production AI and architecture drills further.

@@ -48,6 +48,13 @@ Merge overwrites a field's value whole. A `Collection(Edm.String)` of `["budget"
 
 **When not to push.** If the data lives in a supported source (Blob, SQL, Cosmos DB…) and needs change tracking, scheduling or AI enrichment, an indexer (next step) does it for you. Push is right when the source is unsupported, when you need sub-second freshness, or when your own pipeline already prepares the documents, as Northbank's does.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Data import in Foundry IQ (Azure AI Search)](https://learn.microsoft.com/en-us/azure/search/search-what-is-data-import) · doc · about 15 min · alongside this step. Explains the push model, its batch limit of 1,000 documents or 16 MB, and the upload, merge, mergeOrUpload and delete actions.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

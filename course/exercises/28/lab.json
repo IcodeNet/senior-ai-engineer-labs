@@ -7,5 +7,23 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Set up integrated vectorization using REST",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-how-to-integrated-vectorization",
+      "type": "how-to",
+      "minutes": 40,
+      "relation": "alongside",
+      "why": "Wires Text Split, an embedding skill and a query vectorizer, the same pipeline as this step."
+    },
+    {
+      "title": "Quickstart: Vector search in the Azure portal",
+      "url": "https://learn.microsoft.com/en-us/azure/search/search-get-started-portal-import-vectors",
+      "type": "quickstart",
+      "minutes": 30,
+      "relation": "deeper",
+      "why": "Builds the same pipeline with the Import data wizard, to compare with the code."
+    }
   ]
 }

@@ -27,6 +27,13 @@ Why a senior engineer cares: a tweak that raises answer fluency but quietly drop
 
 **Foundry.** Microsoft Foundry's evaluation GitHub Action (**preview**) runs agent evaluations in a workflow, compares several agent versions against a baseline, and reports confidence intervals and significance tests. Foundry also describes automated quality gates in CI/CD as part of observability. Knowing how the comparison works lets you read those reports critically, and gate on your own metrics where the built-in evaluators don't fit.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [ai-agent-evals: the Foundry evaluation GitHub Action and sample datasets](https://github.com/microsoft/ai-agent-evals) · sample · about 30 min · alongside this step. The action and datasets behind Microsoft's CI evaluation, to compare with this step's gate.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

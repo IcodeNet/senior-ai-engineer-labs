@@ -32,6 +32,13 @@ The **heading prefix** ("Overdrafts explained > Going past your limit") is cheap
 
 **When not to chunk.** Short, self-contained records (the Module 3 FAQ answers, product rows) are already good retrieval units. Splitting them only loses context.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [RAG chunking phase (Azure Architecture Center)](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-chunking-phase) · guide · about 30 min · alongside this step. Compares chunking approaches and their costs by document structure, beside the three chunkers here.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

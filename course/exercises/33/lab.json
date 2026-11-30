@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Information retrieval (Azure Architecture Center)",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval",
+      "type": "guide",
+      "minutes": 30,
+      "relation": "alongside",
+      "why": "Covers index configuration, search types, reranking and retrieval evaluation, the method behind the bake-off."
+    }
   ]
 }

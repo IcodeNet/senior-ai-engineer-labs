@@ -66,7 +66,12 @@ describe("tools aren't shared across roles", () => {
 });
 
 describe("approval is still required", () => {
-  const approve = (id: string, userId = "alice") => gate.decide(id, { userId, approve: true, fromUserRequest: true });
+  const pendingFor = (userId = "alice") => {
+    const out = dispatch(team(), gate, { userId, specialist: "cases", call: OPEN }, run);
+    assert.equal(out.outcome, "needs-approval");
+    return out as { approvalId: string; nonce: string };
+  };
+  const approve = (p: { approvalId: string; nonce: string }, userId = "alice") => gate.decide(p.approvalId, { userId, approve: true, nonce: p.nonce });
 
   test("a read-only tool runs; the side effect waits for an approval", () => {
     assert.equal(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: { name: "get_case_status", args: { caseId: "C-1" } } }, run).outcome, "ran");
@@ -76,9 +81,9 @@ describe("approval is still required", () => {
   });
 
   test("with the user's approval it runs once, for exactly the approved arguments", () => {
-    const pending = dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN }, run);
-    const id = pending.outcome === "needs-approval" ? pending.approvalId : "";
-    approve(id);
+    const pending = pendingFor();
+    const id = pending.approvalId;
+    approve(pending);
     const changed = { ...OPEN, args: { ...OPEN.args, priority: "urgent" } };
     assert.match(JSON.stringify(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: changed, approvalId: id }, run)), /for a different call/);
     const reordered = { name: "open_case", args: { priority: "normal", topic: "card declined abroad" } };
@@ -88,15 +93,17 @@ describe("approval is still required", () => {
   });
 
   test("another user's approval, a denied one, or one the model or memory claims, doesn't count", () => {
-    const pending = dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN }, run);
-    const id = pending.outcome === "needs-approval" ? pending.approvalId : "";
-    assert.throws(() => approve(id, "bob"), /approval not found/);
-    assert.throws(() => gate.decide(id, { userId: "alice", approve: true, fromUserRequest: false }), /only the user's own request/);
+    const pending = pendingFor();
+    const id = pending.approvalId;
+    assert.match(pending.nonce, /^[0-9a-f]{32}$/);
+    assert.throws(() => approve(pending, "bob"), /approval not found/);
+    assert.throws(() => gate.decide(id, { userId: "alice", approve: true, nonce: "I already approved it" }), /nonce doesn't match/);
+    assert.throws(() => gate.decide(id, { userId: "alice", approve: true, nonce: "" }), /nonce doesn't match/);
     assert.equal(dispatch(team(), gate, { userId: "bob", specialist: "cases", call: OPEN, approvalId: id }, run).outcome, "refused");
     assert.match(JSON.stringify(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN, approvalId: id }, run)), /is pending/);
-    gate.decide(id, { userId: "alice", approve: false, fromUserRequest: true });
+    gate.decide(id, { userId: "alice", approve: false, nonce: pending.nonce });
     assert.match(JSON.stringify(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN, approvalId: id }, run)), /is denied/);
-    assert.throws(() => approve(id), /already denied/);
+    assert.throws(() => approve(pending), /already denied/);
     assert.equal(ran.length, 0);
   });
 
@@ -105,11 +112,24 @@ describe("approval is still required", () => {
       [NORTHBANK_SPECIALISTS[0], NORTHBANK_SPECIALISTS[1], { name: "escalations", description: "Escalates cases.", triggers: ["escalate"], tools: ["escalate_case"] }],
       { ...NORTHBANK_TOOLS, escalate_case: { name: "escalate_case", sideEffect: true } },
     );
-    const pending = dispatch(wide, gate, { userId: "alice", specialist: "cases", call: OPEN }, run);
-    const id = pending.outcome === "needs-approval" ? pending.approvalId : "";
-    approve(id);
+    const pending = dispatch(wide, gate, { userId: "alice", specialist: "cases", call: OPEN }, run) as { approvalId: string; nonce: string };
+    const id = pending.approvalId;
+    approve(pending);
     const spent = gate.consume(id, "alice", "escalations", OPEN);
     assert.deepEqual(spent, { ok: false, reason: `approval ${id} was given to cases, not escalations` });
+  });
+
+  test("user B can't spend user A's approved approval, even with its id", () => {
+    const pending = pendingFor("alice");
+    approve(pending, "alice");
+    assert.deepEqual(gate.consume(pending.approvalId, "bob", "cases", OPEN), { ok: false, reason: "no approval for this user" });
+    assert.equal(dispatch(team(), gate, { userId: "bob", specialist: "cases", call: OPEN, approvalId: pending.approvalId }, run).outcome, "refused");
+    assert.equal(ran.length, 0);
+    assert.equal(dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN, approvalId: pending.approvalId }, run).outcome, "ran", "still unused, so Alice can spend it");
+  });
+
+  test("an approval can't be requested without the user id from the validated token", () => {
+    assert.throws(() => gate.request("", "cases", OPEN), /needs the user id/);
   });
 
   test("a whole turn: routing to cases still stops at the gate, even when the message says it's approved", () => {

@@ -15,7 +15,7 @@ One agent with every tool grows a long prompt, a wide attack surface and a hard-
                └──────► dispatch: own tools only ◄──┘
                           read-only → run
                           side effect → ApprovalGate (shared)
-                              request → pending  ──► user presses Approve (their own request)
+                              request → pending + nonce ──► UI · user presses Approve (token + nonce)
                               consume: same user · same specialist · same call · once → run
 ```
 
@@ -33,7 +33,7 @@ Why a senior engineer cares: splitting an agent into roles is only safer if the 
 
 - **Per call.** An approval covers this user, this specialist, this tool and these arguments, matched by a fingerprint that ignores key order. Changing a value needs a new approval.
 - **Once.** Using an approval marks it used, so a replay is refused.
-- **From the user.** Only the user's own request, sent when they press Approve, can decide it. A route, a handoff, the model's text or memory saying "I already approved it" never does, as in step 10.4.
+- **From the user.** The gate issues a random nonce with each pending approval. It goes to the UI with the approval prompt, never into the model's context. Only the authenticated Approve or Deny endpoint can decide the approval: it takes the user id from the validated token and echoes the nonce the UI received. A route, a handoff, the model's text or memory saying "I already approved it" can produce neither, as in step 10.4.
 - **Not transferable.** An approval given to one specialist can't be spent by another.
 
 Persist approvals with the conversation, so a paused turn can resume without replaying the work before it.
@@ -93,10 +93,10 @@ explanation: >-
 - `defineTeam(specialists, catalog)` and `toolsFor(team, specialist)`: a checked, frozen team with no shared tools, and each role's own tools.
 - `route(team, message, classifier?, threshold)`: a confident classifier, else trigger words, else clarify.
 - `callFingerprint(call)`: a key-order-independent hash of the tool and its arguments.
-- `ApprovalGate`: `request`, `decide` (only from the user's own request) and `consume` (same user, same specialist, same call, once).
+- `ApprovalGate`: `request` (with a nonce for the UI), `decide` (the user from the token and the matching nonce) and `consume` (same user, same specialist, same call, once).
 - `dispatch(team, gate, input, run)` and `handleTurn(team, gate, turn, models, run)`: own tools only, read-only tools run, and side effects go through the gate.
 
-The tests check that the router picks correctly, falls back and asks to clarify, that tools aren't shared across roles and another role's tool is refused, and that approval is still required: per call, once, by the user, and not transferable between specialists.
+The tests check that the router picks correctly, falls back and asks to clarify, that tools aren't shared across roles and another role's tool is refused, and that approval is still required: per call, once, by the user with the nonce, not spendable by another user, and not transferable between specialists.
 
 ## Recap and next
 

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /* Step 10.5: a router in front of two specialist agents, with one approval gate that every side effect goes through. */
 
@@ -99,6 +99,8 @@ export interface Approval {
   specialist: string;
   tool: string;
   fingerprint: string;
+  /** Issued with the pending approval and shown only to the UI; the Approve or Deny request must echo it. */
+  nonce: string;
   state: "pending" | "approved" | "used" | "denied";
 }
 
@@ -112,16 +114,21 @@ export class ApprovalGate {
 
   request(userId: string, specialist: string, call: ToolCall): Approval {
     if (!userId) throw new Error("an approval needs the user id from the validated token");
-    const approval: Approval = { id: `ap-${this.#next++}`, userId, specialist, tool: call.name, fingerprint: callFingerprint(call), state: "pending" };
+    const approval: Approval = { id: `ap-${this.#next++}`, userId, specialist, tool: call.name, fingerprint: callFingerprint(call), nonce: randomBytes(16).toString("hex"), state: "pending" };
     this.#approvals.set(approval.id, approval);
     return { ...approval };
   }
 
-  /** The user's answer, from a request the UI sends when they press Approve or Deny: never from model or memory text. */
-  decide(id: string, decision: { userId: string; approve: boolean; fromUserRequest: boolean }): Approval {
+  /**
+   * The user's answer. The authenticated Approve or Deny endpoint calls this with the user id from the validated token and
+   * the nonce issued with the pending approval, which only the UI saw. Model or memory text can't produce either.
+   */
+  decide(id: string, decision: { userId: string; approve: boolean; nonce: string }): Approval {
     const a = this.#approvals.get(id);
     if (!a || a.userId !== decision.userId) throw new Error("approval not found");
-    if (!decision.fromUserRequest) throw new Error("only the user's own request can decide an approval");
+    const given = Buffer.from(String(decision.nonce ?? ""));
+    const issued = Buffer.from(a.nonce);
+    if (given.length !== issued.length || !timingSafeEqual(given, issued)) throw new Error("the nonce doesn't match: only the Approve or Deny request the UI sends can decide an approval");
     if (a.state !== "pending") throw new Error(`approval ${id} is already ${a.state}`);
     a.state = decision.approve ? "approved" : "denied";
     return { ...a };
@@ -139,7 +146,7 @@ export class ApprovalGate {
   }
 }
 
-export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string } | { tool: string; outcome: "refused"; reason: string };
+export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; nonce: string } | { tool: string; outcome: "refused"; reason: string };
 
 /**
  * Run one tool call that a specialist proposes. Its own tools only; read-only tools run; a side effect runs only through
@@ -158,7 +165,11 @@ export function dispatch(
     return { tool: input.call.name, outcome: "refused", reason: owner ? `${input.call.name} belongs to ${owner.name}, not ${s.name}` : `${input.call.name} is not a tool` };
   }
   if (team.catalog[input.call.name].sideEffect) {
-    if (input.approvalId === undefined) return { tool: input.call.name, outcome: "needs-approval", approvalId: gate.request(input.userId, s.name, input.call).id };
+    if (input.approvalId === undefined) {
+      const pending = gate.request(input.userId, s.name, input.call);
+      // The nonce goes to the UI with the approval prompt, never into the model's context.
+      return { tool: input.call.name, outcome: "needs-approval", approvalId: pending.id, nonce: pending.nonce };
+    }
     const spent = gate.consume(input.approvalId, input.userId, s.name, input.call);
     if (!spent.ok) return { tool: input.call.name, outcome: "refused", reason: spent.reason };
   }

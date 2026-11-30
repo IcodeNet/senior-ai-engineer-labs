@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 /* Step 10.5: a router in front of two specialist agents, with one approval gate that every side effect goes through. */
 
@@ -79,6 +79,8 @@ export interface Approval {
   specialist: string;
   tool: string;
   fingerprint: string;
+  /** Issued with the pending approval and shown only to the UI; the Approve or Deny request must echo it. */
+  nonce: string;
   state: "pending" | "approved" | "used" | "denied";
 }
 
@@ -91,13 +93,15 @@ export class ApprovalGate {
   #next = 1;
 
   request(userId: string, specialist: string, call: ToolCall): Approval {
-    // TODO: refuse an empty user id; store a pending approval { id: "ap-<n>", userId, specialist, tool, fingerprint } and return a copy.
+    // TODO: refuse an empty user id; store a pending approval { id: "ap-<n>", userId, specialist, tool, fingerprint, nonce:
+    // TODO: randomBytes(16) as hex } and return a copy.
     throw new Error("Not implemented: ApprovalGate.request");
   }
 
   /** The user's answer, from a request the UI sends when they press Approve or Deny: never from model or memory text. */
-  decide(id: string, decision: { userId: string; approve: boolean; fromUserRequest: boolean }): Approval {
-    // TODO: unknown id or another user → "approval not found"; not fromUserRequest → refuse; not pending → "already <state>";
+  decide(id: string, decision: { userId: string; approve: boolean; nonce: string }): Approval {
+    // TODO: unknown id or another user → "approval not found"; a nonce that doesn't match (timingSafeEqual) → "the nonce
+    // TODO: doesn't match"; not pending → "already <state>";
     // TODO: set approved or denied and return a copy.
     throw new Error("Not implemented: ApprovalGate.decide");
   }
@@ -110,7 +114,7 @@ export class ApprovalGate {
   }
 }
 
-export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string } | { tool: string; outcome: "refused"; reason: string };
+export type Outcome = { tool: string; outcome: "ran"; result: unknown } | { tool: string; outcome: "needs-approval"; approvalId: string; nonce: string } | { tool: string; outcome: "refused"; reason: string };
 
 /**
  * Run one tool call that a specialist proposes. Its own tools only; read-only tools run; a side effect runs only through
@@ -123,7 +127,8 @@ export function dispatch(
   run: (call: ToolCall) => unknown,
 ): Outcome {
   // TODO: unknown specialist, or a tool it doesn't own ("<tool> belongs to <owner>, not <specialist>" / "<tool> is not a tool") → refused.
-  // TODO: a side effect without approvalId → needs-approval with gate.request(...).id; with one → gate.consume, refused on failure.
+  // TODO: a side effect without approvalId → needs-approval with the pending approval's id and nonce; with one → gate.consume,
+  // TODO: refused on failure.
   // TODO: otherwise run it and return outcome "ran" with the result.
   throw new Error("Not implemented: dispatch");
 }

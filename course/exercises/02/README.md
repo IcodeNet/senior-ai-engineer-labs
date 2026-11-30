@@ -110,9 +110,9 @@ Implement the decisions behind the course's cost rails in your track's entry fil
 | `canClearBanner` | `Costs.CanClearBanner` |
 | `confirmed` | `Costs.Confirmed` |
 
-On .NET, money is `decimal`, the plan fields are PascalCase (`Hours`, `SearchUnits`, …), the banner reasons are `BannerReason.Unknown`, `MayExist` and `Exists`, and the errors are `ArgumentOutOfRangeException` or `ArgumentException` with the messages below.
+On .NET, money is `decimal`, the plan fields are PascalCase (`Hours`, `SearchUnits`, …), and the banner reasons are `BannerReason.Unknown`, `MayExist` and `Exists`. `Estimate` and `HoursWithinBudget` throw `ArgumentOutOfRangeException`; `Confirmed` throws `ArgumentException`. The messages are the ones below with the C# field names, such as `invalid plan: Hours must be a non-negative number` and `searchUnits and SearchUnitHour must be positive`. A `decimal` or `int` is always finite, so only negative values apply.
 
-- `estimate(plan, rates)` returns the search cost (`units × hours × searchUnitHour`), the token cost (input and output priced per million) and the total, each rounded to the cent. Reject negative or non-finite plan values with `invalid plan: <key> must be a non-negative number`, so the message names the field (`hours`, `searchUnits`, …).
+- `estimate(plan, rates)` returns the search cost (`units × hours × searchUnitHour`), the token cost (input and output priced per million) and the total, each rounded to the cent. Reject negative plan values (and, in TypeScript, non-finite ones) with `invalid plan: <key> must be a non-negative number`, so the message names the field (`hours`, `searchUnits`, …).
 - `hoursWithinBudget(budget, units, rates)` returns the whole hours of search cost that fit in a budget. Units or a rate of zero or less fail with `searchUnits and searchUnitHour must be positive`.
 - `bannerFor(files)` returns no banner, or a danger banner whose reason is `unknown`, `may-exist` or `exists`, choosing the least certain state present.
 - `canClearBanner(result)` returns true only for an error-free sweep of the recorded subscription that found no groups, resources or soft-deleted accounts.

@@ -7,5 +7,15 @@
   "testScript": "test",
   "testArgs": [
     "--run"
+  ],
+  "learn": [
+    {
+      "title": "Optimize generative AI model performance with Microsoft Foundry",
+      "url": "https://learn.microsoft.com/en-us/training/modules/optimize-generative-ai-model-performance/",
+      "type": "module",
+      "minutes": 60,
+      "relation": "alongside",
+      "why": "Compares prompt engineering, RAG grounding and fine-tuning, with model parameters, in a Foundry exercise."
+    }
   ]
 }

@@ -56,6 +56,10 @@ The Basic search service is billed every hour until `azure:down`; Azure OpenAI i
 
 Details, verification commands and the authoring guide: [`course/README.md`](course/README.md).
 
+## Reporting a problem
+
+In the workshop, the flag in each step header (**Report a problem with this step**, also in the keyboard shortcuts dialog and the command palette) opens a new issue in this repository with the step, track and versions filled in; nothing is sent until you submit it on GitHub. You can also open one directly from [Issues](https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose): **Course bug**, **Content or accuracy**, or **Setup or Azure cost**. Never include keys, tokens or connection strings.
+
 ## The review factory
 
 A deterministic reviewer that runs on every pull request and every push to `main`. It checks changed paths (agent-rule changes, engine pin changes, teaching code outside the course) and the whole course structure (every step registered, nothing stray in a step folder, identical tests in starter and solution, starters that fail on stubs, solutions without stubs, the Vitest runner, the step template with 3–5 valid check questions on foundation lessons, an interview question on the others). It publishes a findings table in the job summary and an `agent-review.json` artifact.

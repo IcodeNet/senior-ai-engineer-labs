@@ -100,10 +100,3 @@ Implement in `index.ts`:
 ## Recap and next
 
 You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity, choose a model per role in the Northbank flow against quality, latency and cost thresholds, check that an embedding model fits the index, and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.
-
-## Further reading
-
-- [Foundry Models sold by Azure: embeddings](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure#embeddings)
-- [Azure OpenAI Embedding skill: supported dimensions](https://learn.microsoft.com/en-us/azure/search/cognitive-search-skill-azure-openai-embedding)
-- [Embedding model migration best practices](https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models)
-- [Select, deploy, and evaluate Microsoft Foundry models](https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/)

@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Senior AI Engineer Labs · Azure AI Search for apps and agents",
+  "repository": "https://github.com/IcodeNet/senior-ai-engineer-labs",
   "tracks": [
     {
       "id": "typescript",
@@ -633,6 +634,13 @@
           "title": "Design review",
           "steps": [
             "94"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "97"
           ]
         }
       ]

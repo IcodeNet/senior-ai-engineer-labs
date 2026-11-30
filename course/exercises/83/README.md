@@ -21,6 +21,13 @@ These classes keep state in memory for a single process. Across many instances t
 
 **In production.** Expire reservations that are never settled (a crashed request), add per-tenant budgets above per-user ones, and alert at 80% of a budget. Compare token bucket with sliding-window limits for fairness and memory.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Enforce token limits for models](https://learn.microsoft.com/en-us/azure/foundry/control-plane/how-to-enforce-limits-models) · how-to · about 15 min · alongside this step. Token rate and quota limits per counter key in the API Management llm-token-limit policy, the gateway version of the budgets built here.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

@@ -1,0 +1,53 @@
+name: Setup or Azure cost
+description: Installing, running the workshop, or the live Azure modules (provisioning, shutdown, unexpected cost).
+title: "Setup: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **If Azure resources may still be running**, stop the charges first: `npm run azure:down`, then `npm run azure:verify`.
+        Please don't paste subscription IDs, keys, tokens or connection strings; resource names are enough.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - npm run setup or npm start
+        - npm run doctor reports a problem
+        - azure:plan, azure:up or provisioning
+        - azure:down or azure:verify (shutdown)
+        - Unexpected Azure cost
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - TypeScript
+        - .NET
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and Node.js version
+      placeholder: "macOS 15, Node.js 22.13"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The command you ran and its output (remove anything secret).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

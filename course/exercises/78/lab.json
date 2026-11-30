@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Agent evaluators",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "Foundry's tool call accuracy, task adherence and task navigation efficiency evaluators, beside the trajectory checks built here."
+    }
+  ]
 }

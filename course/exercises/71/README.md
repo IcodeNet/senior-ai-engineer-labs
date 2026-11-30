@@ -20,6 +20,13 @@ Validation is a guard, not authorisation: who may submit or refund is decided by
 
 **In production.** In production use a full validator (Ajv, or Zod with JSON Schema export) rather than a subset, and compare your schemas with the provider's strict-mode rules. Count invalid calls per tool: a rising rate after a model upgrade is a regression signal.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Integrate custom tools into your agent](https://learn.microsoft.com/en-us/training/modules/build-agent-with-custom-tools/) · module · about 50 min · alongside this step. The options for custom tools in Foundry Agent Service and how an agent calls them, with an exercise.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

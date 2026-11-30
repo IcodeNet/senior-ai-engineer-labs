@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Implement generative AI guardrails with Azure AI Content Safety",
+      "url": "https://learn.microsoft.com/en-us/training/modules/moderate-content-detect-harm-azure-ai-content-safety/",
+      "type": "module",
+      "minutes": 70,
+      "relation": "alongside",
+      "why": "Harm moderation, groundedness detection and Prompt Shields through the API, with exercises for each."
+    }
+  ]
 }

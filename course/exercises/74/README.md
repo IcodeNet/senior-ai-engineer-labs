@@ -32,6 +32,13 @@ Whichever style you choose, make the control flow an **explicit state machine** 
 
 **In production.** Persist the event log to resume after a crash, and compare this hand-rolled machine with a durable workflow engine (Azure Durable Functions, Temporal) or a graph framework (LangGraph).
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Build agent-driven workflows using Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/build-agent-workflows-microsoft-foundry/) · module · about 60 min · alongside this step. Workflows that own the steps around agents, with routing, loops and human-in-the-loop escalation, as a managed version of an explicit plan.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

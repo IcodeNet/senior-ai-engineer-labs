@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Monitor agents with the Agent Monitoring Dashboard",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard",
+      "type": "how-to",
+      "minutes": 20,
+      "relation": "deeper",
+      "why": "Token usage, latency, run success and evaluation scores read from the same Application Insights traces."
+    }
+  ]
 }

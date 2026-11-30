@@ -22,6 +22,13 @@ Limits in the tests are placeholders. Real quotas depend on model, region, deplo
 
 **In production.** Add per-region failover (N+1 capacity), split traffic between a small and a large model, and compare pay-as-you-go against provisioned throughput at your peak and your average.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [Manage Azure OpenAI in Microsoft Foundry Models quota](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota) · doc · about 20 min · alongside this step. How TPM quota becomes a deployment's limit, the RPM that comes with it, and how RPM is enforced over short windows.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

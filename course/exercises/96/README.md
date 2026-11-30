@@ -80,7 +80,6 @@ explanation: >-
 ## Further reading
 
 - [Document-level access control (tenants, ACLs, native permissions)](https://learn.microsoft.com/en-us/azure/search/search-document-level-access-overview)
-- [PII detection in Azure Language: entities, offsets, redaction policies](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview)
 - [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [AI gateway in API Management: token limits, semantic caching, load balancing, circuit breaker](https://learn.microsoft.com/en-us/azure/api-management/genai-gateway-capabilities)
 - [Limit LLM token usage (llm-token-limit policy)](https://learn.microsoft.com/en-us/azure/api-management/llm-token-limit-policy)
@@ -92,5 +91,8 @@ explanation: >-
 - [Add client-side tracing to Foundry agents](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)
 - [Sampling in Application Insights with OpenTelemetry](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-sampling)
 - [Set up continuous and scheduled evaluation](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation)
+
+**Microsoft Learn: training, credentials and guides**
+- [Operationalize AI responsibly with Microsoft Foundry](https://learn.microsoft.com/en-us/training/paths/operationalize-ai-responsibly/) (learning path, three modules: guardrails in Foundry, guardrails with Azure AI Content Safety, and a guided project that measures and mitigates risks)
 
 **Next:** Advanced A3 turns these systems into architecture and interview drills.

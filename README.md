@@ -39,9 +39,9 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review, module recap | 11.1–11.4 | authored |
 | Advanced A1 · Agent engineering and MCP, module recap | A1.1–A1.9 | authored |
 | Advanced A2 · Production AI, module recap | A2.1–A2.9 | authored |
-| Advanced A3 · Architecture and interview drills | A3.1–A3.8 | authored |
+| Advanced A3 · Architecture and interview drills, module recap | A3.1–A3.9 | authored |
 
-**Tracks:** TypeScript now; .NET and FastAPI planned (shared lessons, per-track hands-on). The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
+**Tracks:** the lessons are shared and the hands-on is per track. TypeScript covers every step; .NET (C#) covers Modules 0–2 so far, and its other steps show "Not in this track"; FastAPI is planned. The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
 
 The local modules use deterministic fakes, so they are repeatable and free. Modules 3–6, 8 and 10 also run against **real Azure** and cost money while their resources exist:
 
@@ -55,6 +55,10 @@ npm run azure:verify # confirms nothing remains
 The Basic search service is billed every hour until `azure:down`; Azure OpenAI is billed per token; the storage account per GB and operation. See [`course/README.md`](course/README.md#modules-35--provision-and-load-chunking-and-embeddings-retrieval-modes-live-azure-paid-while-running).
 
 Details, verification commands and the authoring guide: [`course/README.md`](course/README.md).
+
+## Reporting a problem
+
+In the workshop, the flag in each step header (**Report a problem with this step**, also in the keyboard shortcuts dialog and the command palette) opens a new issue in this repository with the step, track and versions filled in; nothing is sent until you submit it on GitHub. You can also open one directly from [Issues](https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose): **Course bug**, **Content or accuracy**, or **Setup or Azure cost**. Never include keys, tokens or connection strings.
 
 ## The review factory
 
@@ -78,7 +82,7 @@ pnpm --filter @labs/agent-factory test
 
 ## Status
 
-The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–11 (TypeScript) are authored; the .NET and FastAPI tracks are planned. The live Azure steps (Modules 3–6, 8 and 10) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
+The course structure is in [ADR 0005](docs/architecture/0005-azure-ai-search-course-redesign.md). Modules 0–11 and A1–A3 are authored in TypeScript; the .NET track covers Modules 0–2, and the FastAPI track is planned. The live Azure steps (Modules 3–6, 8 and 10) are verified offline in CI; their live run has not yet been verified on a real subscription. The advanced modules A1–A3 are local and deterministic, verified in CI. Progress and evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md). Decisions: [`docs/architecture/`](docs/architecture/).
 
 ## Rules for contributors and agents
 

@@ -1,0 +1,7 @@
+# Blank issues stay on: "Report an issue" in the workshop opens a new issue
+# with the step, track and versions already filled in.
+blank_issues_enabled: true
+contact_links:
+  - name: Azure costs right now
+    url: https://github.com/IcodeNet/senior-ai-engineer-labs/blob/main/course/azure-setup.md
+    about: Resources still running? Run npm run azure:down, then npm run azure:verify, before you open an issue.

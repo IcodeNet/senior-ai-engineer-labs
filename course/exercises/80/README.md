@@ -23,6 +23,13 @@ Regex detectors miss names, addresses and free-text identifiers; production syst
 
 **In production.** Measure detector precision and recall on a labelled set of synthetic support tickets, add names via an NER model, and decide what to do with PII the model *generates* (scan the output too). Consider format-preserving tokenisation when downstream systems need valid-looking values.
 
+<!-- learn:start (generated from lab.json by npm run learn:write) -->
+> [!TIP]
+> **Learn alongside.** Microsoft Learn material for this step:
+>
+> - [What is PII detection in Azure Language?](https://learn.microsoft.com/en-us/azure/ai-services/language-service/personally-identifiable-information/overview) · doc · about 15 min · alongside this step. A managed detector with entity categories, confidence scores and redaction policies, to compare with the pattern-based detector built here.
+<!-- learn:end -->
+
 ## Check questions
 
 ```question

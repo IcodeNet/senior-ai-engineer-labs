@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Enable semantic caching for LLM APIs in Azure API Management",
+      "url": "https://learn.microsoft.com/en-us/azure/api-management/azure-openai-enable-semantic-caching",
+      "type": "how-to",
+      "minutes": 25,
+      "relation": "alongside",
+      "why": "The gateway's semantic cache lookup and store policies, with vary-by partitioning and a tunable score threshold."
+    }
+  ]
 }

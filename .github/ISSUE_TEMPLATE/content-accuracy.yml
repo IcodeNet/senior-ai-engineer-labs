@@ -1,0 +1,39 @@
+name: Content or accuracy
+description: A lesson, a check question or a link is wrong, unclear or out of date.
+title: "Content: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: step
+    attributes:
+      label: Step
+      description: The step number and title.
+      placeholder: "5.2 Hybrid search and Reciprocal Rank Fusion"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem
+      options:
+        - Incorrect or out-of-date statement
+        - Check question or explanation
+        - Broken or moved link
+        - Unclear explanation
+        - Typo or wording
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where and what it says
+      description: Quote the sentence, question or link.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What it should say
+      description: Link to the Microsoft Learn page or other source that backs the correction, if you have one.
+    validations:
+      required: true

@@ -78,4 +78,4 @@ Implement in `index.ts`:
 
 ## Recap and next
 
-You can review an AI system design for data classification, trust boundaries, authorization and approvals, residency, auditability, cost controls and residual risk. That completes Advanced A3 and the course's advanced modules.
+You can review an AI system design for data classification, trust boundaries, authorization and approvals, residency, auditability, cost controls and residual risk. **Next:** step A3.9 (Recap: what we learned) goes back over the module, step by step, with what changes in production.

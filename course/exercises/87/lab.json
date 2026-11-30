@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Manage Azure OpenAI in Microsoft Foundry Models quota",
+      "url": "https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/quota",
+      "type": "doc",
+      "minutes": 20,
+      "relation": "alongside",
+      "why": "How TPM quota becomes a deployment's limit, the RPM that comes with it, and how RPM is enforced over short windows."
+    }
+  ]
 }

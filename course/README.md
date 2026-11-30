@@ -55,7 +55,7 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 11.1–11.4 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker; a module recap with production notes |
 | A1.1–A1.9 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation; a module recap with production notes |
 | A2.1–A2.9 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety; a module recap with production notes |
-| A3.1–A3.8 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review |
+| A3.1–A3.9 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review; a module recap with production notes |
 
 Every advanced module uses the step template (concept, theory, check questions, hands-on, recap). A3's lessons also keep a model answer outline after the check questions.
 
@@ -208,6 +208,6 @@ The review factory checks both rules on every pull request.
 
 **Learn alongside.** A step can list 1–3 Microsoft Learn resources in its `lab.json` under `"learn"`: `title`, `url` (learn.microsoft.com, or a Microsoft GitHub organisation for samples), `type` (learning path, module, exercise, quickstart, tutorial, how-to, guide, sample, doc or credential), `minutes`, `relation` (`ahead`, `alongside` or `deeper`) and a one-sentence `why`. `npm run learn:write` renders the list as a callout before the check questions, and `npm run test:tools` checks that every list is valid and every lesson matches its list. Recaps don't have a box; they list Learn training, credentials and guides in their Further reading. The course home page ([`exercises/README.md`](exercises/README.md)) holds "Your Microsoft Learn path", with the credentials and the AI-103 skills table.
 
-A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0 to 11, and Advanced A1 and A2, have one.
+A module ends with a **recap** step, "Recap: what we learned": for each step, the problem, the course's approach and whether that is the production answer (or what replaces it, and when). It holds the module's Further reading, has no hands-on, and is marked `"isRecap": true` in its `lab.json`, so course acceptance and the review factory check its shape instead of running tests. Modules 0 to 11, and Advanced A1, A2 and A3, have one.
 
 Tests are practice feedback that learners can read and edit; they are not tamper-resistant grading.

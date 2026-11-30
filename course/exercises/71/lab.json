@@ -5,5 +5,17 @@
   "runtime": "node",
   "entry": "index.ts",
   "testScript": "test",
-  "testArgs": ["--run"]
+  "testArgs": [
+    "--run"
+  ],
+  "learn": [
+    {
+      "title": "Integrate custom tools into your agent",
+      "url": "https://learn.microsoft.com/en-us/training/modules/build-agent-with-custom-tools/",
+      "type": "module",
+      "minutes": 50,
+      "relation": "alongside",
+      "why": "The options for custom tools in Foundry Agent Service and how an agent calls them, with an exercise."
+    }
+  ]
 }

@@ -278,3 +278,225 @@ export function exportBatch(records: SpanRecord[], policy: SamplingPolicy, optio
   }
   return { spans, kept, dropped: traces.size - kept, reasons };
 }
+
+// Monitoring over time: the online signals of many traces, in fixed windows, compared with a baseline window.
+
+/** One finished trace, summarised from its answer span: when it started, how long it took, and its online signals. */
+export interface SignalRecord {
+  traceId: string;
+  /** The root span's start, in milliseconds. */
+  timeMs: number;
+  durationMs: number;
+  /** The online groundedness score, 1 to 5. */
+  groundedness: number;
+  citationsResolved: boolean;
+  safetyPassed: boolean;
+}
+export interface MonitorPolicy {
+  /** Window length in milliseconds; windows start at the first record's time. */
+  windowMs: number;
+  /** A trace passes grounding when citations resolved and groundedness is at least this (1 to 5). */
+  minGroundedness: number;
+  /** A window with fewer records is reported but never compared, so tiny windows don't alert. */
+  minSamples: number;
+  /** Alert when a window's grounding pass rate is at least this many percentage points below the baseline's (0 to 100]. */
+  maxPassRateDropPoints: number;
+  /** Alert when a window's safety-block rate is at least this many percentage points above the baseline's (0 to 100]. */
+  maxBlockRateRisePoints: number;
+  /** Optional: alert when a window's p95 latency is at least this many milliseconds above the baseline's. */
+  maxP95RiseMs?: number;
+  /** Optional absolute floors, checked in every judged window, the baseline included: drift is otherwise relative to the baseline. */
+  floors?: { minPassRatePercent?: number; maxBlockRatePercent?: number };
+}
+/** The most windows one call will build: a wider span of time is refused rather than allocated. */
+export const MAX_WINDOWS = 10_000;
+export interface WindowMetrics {
+  index: number;
+  startMs: number;
+  endMs: number;
+  samples: number;
+  /** Shares in basis points (0 to 10000), so comparisons are exact integers. Null when the window is empty. */
+  passRateBp: number | null;
+  blockRateBp: number | null;
+  /** Nearest-rank 95th percentile of durationMs. */
+  p95Ms: number | null;
+  status: "baseline" | "compared" | "too-small" | "no-data";
+}
+export type AlertKind = "invalid-input" | "baseline-too-small" | "no-comparison" | "no-data" | "low-volume" | "grounding-drop" | "safety-rise" | "latency-rise" | "floor-breach";
+export interface Alert {
+  window: number | null;
+  kind: AlertKind;
+  reason: string;
+}
+export interface MonitorResult {
+  windows: WindowMetrics[];
+  alerts: Alert[];
+}
+
+const pct = (bp: number) => `${(bp / 100).toFixed(1)}%`;
+const pts = (bp: number) => `${(bp / 100).toFixed(1)} points`;
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+const own = (o: Record<string, unknown>, k: string): unknown => (Object.hasOwn(o, k) ? o[k] : undefined);
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Every problem with the policy, in plain words. */
+function policyProblems(policy: unknown): string[] {
+  if (!isObj(policy)) return ["the policy must be an object"];
+  const p: string[] = [];
+  const windowMs = own(policy, "windowMs");
+  if (!(finite(windowMs) && Number.isInteger(windowMs) && windowMs > 0)) p.push("windowMs must be a positive integer");
+  const minSamples = own(policy, "minSamples");
+  if (!(finite(minSamples) && Number.isInteger(minSamples) && minSamples >= 1)) p.push("minSamples must be an integer of at least 1");
+  const g = own(policy, "minGroundedness");
+  if (!(finite(g) && g >= 1 && g <= 5)) p.push("minGroundedness must be from 1 to 5");
+  for (const key of ["maxPassRateDropPoints", "maxBlockRateRisePoints"]) {
+    const v = own(policy, key);
+    if (!(finite(v) && v > 0 && v <= 100)) p.push(`${key} must be more than 0 and at most 100`);
+  }
+  const p95 = own(policy, "maxP95RiseMs");
+  if (p95 !== undefined && !(finite(p95) && p95 > 0)) p.push("maxP95RiseMs, when set, must be a positive number");
+  const floors = own(policy, "floors");
+  if (floors !== undefined) {
+    if (!isObj(floors)) p.push("floors, when set, must be an object");
+    else
+      for (const key of ["minPassRatePercent", "maxBlockRatePercent"]) {
+        const v = own(floors, key);
+        if (v !== undefined && !(finite(v) && v >= 0 && v <= 100)) p.push(`floors.${key}, when set, must be from 0 to 100`);
+      }
+  }
+  return p;
+}
+
+/** Every problem with the records, in plain words: shape, types, ranges, order and duplicates. */
+function recordProblems(records: unknown): string[] {
+  if (!Array.isArray(records)) return ["records must be a list"];
+  if (records.length === 0) return ["there are no records: an empty feed is not a healthy one"];
+  const p: string[] = [];
+  const ids = new Set<string>();
+  let previous = -Infinity;
+  records.forEach((r: unknown, i) => {
+    const at = `records[${i}]`;
+    if (!isObj(r)) return void p.push(`${at} must be an object`);
+    const id = own(r, "traceId");
+    if (typeof id !== "string" || id === "") p.push(`${at}.traceId must be a non-empty string`);
+    else if (ids.has(id)) p.push(`${at}.traceId ${id} appears twice`);
+    else ids.add(id);
+    const t = own(r, "timeMs");
+    if (!finite(t) || t < 0) p.push(`${at}.timeMs must be a finite number of at least 0`);
+    else {
+      if (t === previous) p.push(`${at}.timeMs ${t} repeats the previous timestamp`);
+      else if (t < previous) p.push(`${at}.timeMs ${t} is earlier than the record before it: records must be in time order`);
+      previous = t;
+    }
+    const d = own(r, "durationMs");
+    if (!finite(d) || d < 0) p.push(`${at}.durationMs must be a finite number of at least 0`);
+    const g = own(r, "groundedness");
+    if (!finite(g) || g < 1 || g > 5) p.push(`${at}.groundedness must be a finite number from 1 to 5`);
+    for (const key of ["citationsResolved", "safetyPassed"]) if (typeof own(r, key) !== "boolean") p.push(`${at}.${key} must be true or false`);
+  });
+  return p;
+}
+
+const p95 = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(0.95 * sorted.length) - 1)];
+};
+
+/**
+ * A windowed monitor over trace signals. Records go into fixed windows of windowMs from the first record's time. Each
+ * window reports its grounding pass rate, safety-block rate and p95 latency. Window 0 is the baseline. A later window
+ * with at least minSamples records is compared with it: it alerts when its pass rate is maxPassRateDropPoints or more
+ * below the baseline's, its block rate maxBlockRateRisePoints or more above it, or (when maxP95RiseMs is set) its p95
+ * latency that many milliseconds or more above it.
+ *
+ * A non-empty window with fewer than minSamples records raises a low-volume alert and is not compared on its own.
+ * Pooling: consecutive low-volume windows are pooled until the pool reaches minSamples, and the pool is compared with
+ * the baseline as one window (the alert names the windows it covers); an empty window or a window with enough samples
+ * ends the pool, and a pool still short of minSamples when it ends is not compared. An empty window raises a no-data
+ * alert, because silence is not health, and a feed with no window after the baseline raises no-comparison. When floors
+ * are set, the baseline, every compared window and every compared pool also alert as floor-breach when below
+ * minPassRatePercent or above maxBlockRatePercent.
+ *
+ * Inputs are validated fail-closed: only own properties are read, every field is type-checked, and non-finite numbers,
+ * out-of-range values, an empty feed, unsorted or repeated timestamps, duplicate trace ids and a span of more than
+ * MAX_WINDOWS windows (counted before anything is allocated) are refused. Any refusal, or a baseline smaller than
+ * minSamples, returns no windows and alerts that say why. It never throws, and the same input always gives the same output.
+ */
+export function monitorSignals(records: SignalRecord[], policy: MonitorPolicy): MonitorResult {
+  try {
+    const problems = [...policyProblems(policy), ...recordProblems(records)];
+    if (problems.length) return { windows: [], alerts: problems.map((reason) => ({ window: null, kind: "invalid-input", reason })) };
+    const first = records[0].timeMs;
+    const last = records[records.length - 1].timeMs;
+    // Count the windows arithmetically before allocating anything.
+    const count = Math.floor((last - first) / policy.windowMs) + 1;
+    if (!(count <= MAX_WINDOWS))
+      return { windows: [], alerts: [{ window: null, kind: "invalid-input", reason: `the records span ${count} windows of ${policy.windowMs} ms, more than MAX_WINDOWS (${MAX_WINDOWS}): use a longer windowMs or a shorter range` }] };
+    const buckets: SignalRecord[][] = Array.from({ length: count }, () => []);
+    for (const r of records) buckets[Math.floor((r.timeMs - first) / policy.windowMs)].push(r);
+    const metrics = (rs: SignalRecord[]) => {
+      const n = rs.length;
+      const passed = rs.filter((r) => r.citationsResolved && r.groundedness >= policy.minGroundedness).length;
+      const blocked = rs.filter((r) => !r.safetyPassed).length;
+      return { samples: n, passRateBp: n ? Math.round((passed * 10000) / n) : null, blockRateBp: n ? Math.round((blocked * 10000) / n) : null, p95Ms: n ? p95(rs.map((r) => r.durationMs)) : null };
+    };
+    const windows: WindowMetrics[] = buckets.map((rs, index) => {
+      const m = metrics(rs);
+      return {
+        index,
+        startMs: first + index * policy.windowMs,
+        endMs: first + (index + 1) * policy.windowMs,
+        ...m,
+        status: index === 0 ? "baseline" : m.samples === 0 ? "no-data" : m.samples < policy.minSamples ? "too-small" : "compared",
+      };
+    });
+    const base = windows[0];
+    if (base.samples < policy.minSamples)
+      return { windows: [], alerts: [{ window: 0, kind: "baseline-too-small", reason: `the baseline window has ${base.samples} records, fewer than minSamples (${policy.minSamples}): nothing can be compared` }] };
+    const alerts: Alert[] = [];
+    const drop = Math.round(policy.maxPassRateDropPoints * 100);
+    const rise = Math.round(policy.maxBlockRateRisePoints * 100);
+    const floors = policy.floors;
+    const checkFloors = (label: string, window: number, m: { passRateBp: number | null; blockRateBp: number | null }) => {
+      if (!floors) return;
+      if (floors.minPassRatePercent !== undefined && m.passRateBp! < Math.round(floors.minPassRatePercent * 100))
+        alerts.push({ window, kind: "floor-breach", reason: `${label} grounding pass rate ${pct(m.passRateBp!)} is below the floor of ${pct(Math.round(floors.minPassRatePercent * 100))}` });
+      if (floors.maxBlockRatePercent !== undefined && m.blockRateBp! > Math.round(floors.maxBlockRatePercent * 100))
+        alerts.push({ window, kind: "floor-breach", reason: `${label} safety-block rate ${pct(m.blockRateBp!)} is above the ceiling of ${pct(Math.round(floors.maxBlockRatePercent * 100))}` });
+    };
+    const compare = (label: string, window: number, m: ReturnType<typeof metrics>) => {
+      const d = base.passRateBp! - m.passRateBp!;
+      if (d >= drop) alerts.push({ window, kind: "grounding-drop", reason: `${label} grounding pass rate ${pct(m.passRateBp!)} is ${pts(d)} below the baseline's ${pct(base.passRateBp!)} (alert at ${pts(drop)}; ${m.samples} records)` });
+      const r = m.blockRateBp! - base.blockRateBp!;
+      if (r >= rise) alerts.push({ window, kind: "safety-rise", reason: `${label} safety-block rate ${pct(m.blockRateBp!)} is ${pts(r)} above the baseline's ${pct(base.blockRateBp!)} (alert at ${pts(rise)}; ${m.samples} records)` });
+      if (policy.maxP95RiseMs !== undefined && m.p95Ms! - base.p95Ms! >= policy.maxP95RiseMs)
+        alerts.push({ window, kind: "latency-rise", reason: `${label} p95 latency ${m.p95Ms} ms is ${m.p95Ms! - base.p95Ms!} ms above the baseline's ${base.p95Ms} ms (alert at ${policy.maxP95RiseMs} ms; ${m.samples} records)` });
+      checkFloors(label, window, m);
+    };
+    checkFloors("the baseline window", 0, base);
+    if (windows.length === 1) alerts.push({ window: null, kind: "no-comparison", reason: "every record is in the baseline window, so nothing is compared: use a shorter windowMs or a longer range" });
+    let pool: number[] = [];
+    for (const w of windows.slice(1)) {
+      if (w.status !== "too-small") pool = [];
+      if (w.status === "no-data") alerts.push({ window: w.index, kind: "no-data", reason: `window ${w.index} has no records: telemetry may have stopped` });
+      if (w.status === "compared") compare(`window ${w.index}`, w.index, w);
+      if (w.status !== "too-small") continue;
+      alerts.push({ window: w.index, kind: "low-volume", reason: `window ${w.index} has ${w.samples} records, fewer than minSamples (${policy.minSamples}): it is pooled with the next small windows, not compared alone` });
+      pool.push(w.index);
+      const pooled = pool.flatMap((i) => buckets[i]);
+      if (pooled.length >= policy.minSamples) {
+        compare(`windows ${pool[0]}-${w.index} (pooled)`, w.index, metrics(pooled));
+        pool = [];
+      }
+    }
+    return { windows, alerts };
+  } catch (e) {
+    let detail = "an unreadable value";
+    try {
+      if (e instanceof Error && typeof e.message === "string") detail = e.message;
+    } catch {
+      // keep the generic detail
+    }
+    return { windows: [], alerts: [{ window: null, kind: "invalid-input", reason: `input could not be read: ${detail}` }] };
+  }
+}

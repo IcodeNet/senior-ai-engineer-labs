@@ -339,3 +339,118 @@ export function agentResponseRequest(projectEndpoint: string, input: { agentName
     },
   };
 }
+
+/* ── One client for the agent: the REST path above, or the Foundry SDK in sdk.ts, behind the same interface ── */
+
+/** What both adapters need to get a Microsoft Entra ID token: the shape of a TokenCredential, injected so tests never sign in. */
+export interface TokenProvider {
+  getToken(scopes: string | string[]): Promise<{ token: string; expiresOnTimestamp: number } | null>;
+}
+/** Why a call didn't produce a result. Both adapters map every error to one of these, and never throw. */
+export type AgentFailure = "invalid-input" | "unauthorized" | "forbidden" | "not-found" | "throttled" | "service-error" | "rejected" | "transport-error" | "malformed-response";
+export type AgentResult<T> = { ok: true; value: T } | { ok: false; failure: AgentFailure; status: number | null };
+export interface AgentVersionRef {
+  name: string;
+  version: string;
+}
+export interface AgentAnswer {
+  responseId: string;
+  text: string;
+}
+export interface AgentClient {
+  createAgent(options: { agentName: string; model: string; connection: string; mcpUrl: string }): Promise<AgentResult<AgentVersionRef>>;
+  ask(input: { agentName: string; conversationId: string; question: string; userSearchToken?: string }): Promise<AgentResult<AgentAnswer>>;
+}
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** The failure for an HTTP status that isn't a success. */
+export function failureForStatus(status: number): AgentFailure {
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not-found";
+  if (status === 429) return "throttled";
+  if (status >= 500) return "service-error";
+  return "rejected";
+}
+
+const ownString = (o: unknown, key: string): string | undefined => {
+  if (!o || typeof o !== "object" || !Object.hasOwn(o, key)) return undefined;
+  const v = (o as Record<string, unknown>)[key];
+  return typeof v === "string" && v.length > 0 && v.length <= 256 ? v : undefined;
+};
+
+/** The created agent version, or null when the body isn't one. */
+export function readAgentVersion(body: unknown): AgentVersionRef | null {
+  const name = ownString(body, "name");
+  const version = ownString(body, "version");
+  return name && version ? { name, version } : null;
+}
+
+/**
+ * The agent's answer: the text of every output_text part of every message in `output`, in order. A response that isn't
+ * completed, has no id or has no text gives null. The SDK's own `output_text` convenience isn't read, so both adapters
+ * read the same fields.
+ */
+export function readAnswer(body: unknown): AgentAnswer | null {
+  const responseId = ownString(body, "id");
+  if (!responseId || !body || typeof body !== "object") return null;
+  const status = Object.hasOwn(body, "status") ? (body as Record<string, unknown>).status : undefined;
+  if (status !== "completed") return null;
+  const output = Object.hasOwn(body, "output") ? (body as Record<string, unknown>).output : undefined;
+  if (!Array.isArray(output)) return null;
+  let text = "";
+  for (const item of output) {
+    if (!item || typeof item !== "object" || (item as Record<string, unknown>).type !== "message") continue;
+    const content = (item as Record<string, unknown>).content;
+    if (!Array.isArray(content)) continue;
+    for (const part of content) if (part && typeof part === "object" && part.type === "output_text" && typeof part.text === "string") text += part.text;
+  }
+  return text.trim() ? { responseId, text } : null;
+}
+
+/** Get a token for the project endpoint, or null when the credential fails or returns nothing. */
+export async function foundryToken(credential: TokenProvider): Promise<string | null> {
+  try {
+    const t = await credential.getToken(FOUNDRY_SCOPE);
+    return t && typeof t.token === "string" && t.token ? t.token : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The REST adapter, and the default: createAgentRequest and agentResponseRequest sent with `fetch`, a bearer token from the
+ * credential and no key. Invalid input sends nothing; every error becomes a failure, never an exception.
+ */
+export function restAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
+  const send = options.fetch ?? ((url, init) => fetch(url, init));
+  async function call<T>(build: (token: string) => HttpCall, read: (body: unknown) => T | null): Promise<AgentResult<T>> {
+    try {
+      build("validate");
+    } catch {
+      return { ok: false, failure: "invalid-input", status: null };
+    }
+    const token = await foundryToken(options.credential);
+    if (token === null) return { ok: false, failure: "unauthorized", status: null };
+    const request = build(token);
+    let response: Response;
+    try {
+      response = await send(request.url, { method: request.method, headers: request.headers, body: request.body === undefined ? undefined : JSON.stringify(request.body) });
+    } catch {
+      return { ok: false, failure: "transport-error", status: null };
+    }
+    if (response.status < 200 || response.status > 299) return { ok: false, failure: failureForStatus(response.status), status: response.status };
+    let body: unknown;
+    try {
+      body = JSON.parse(await response.text());
+    } catch {
+      return { ok: false, failure: "malformed-response", status: response.status };
+    }
+    const value = read(body);
+    return value === null ? { ok: false, failure: "malformed-response", status: response.status } : { ok: true, value };
+  }
+  return {
+    createAgent: (o) => call((token) => createAgentRequest(projectEndpoint, { ...o, foundryToken: token }), readAgentVersion),
+    ask: (i) => call((token) => agentResponseRequest(projectEndpoint, { ...i, foundryToken: token }), readAnswer),
+  };
+}

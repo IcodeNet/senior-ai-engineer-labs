@@ -26,6 +26,7 @@
     "test:tools": "vitest run --dir icode --testTimeout=60000"
   },
   "devDependencies": {
+    "@azure/ai-projects": "2.11.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",

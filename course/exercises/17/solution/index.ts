@@ -138,8 +138,9 @@ const FIELDS = {
  */
 export function foundryPlanProblems(plan: FoundryPlan): FoundryFinding[] {
   try {
-    // Check a snapshot, not the input: every own property is read exactly once, so a getter can't show the checks one
-    // value and the deployment another, and keys that a plain JSON plan can't have (symbol or non-enumerable) are findings.
+    // Check a snapshot, not the input: every own property is read exactly once, so every check sees the same values even
+    // if a getter changes, and keys that a plain JSON plan can't have (symbol or non-enumerable) are findings. The snapshot
+    // isn't returned: a caller that deploys the original object reads it again, so deploy a plain JSON plan.
     const hidden: string[] = [];
     const copy = snapshotPlan(plan, "plan", hidden, new Set(), 0);
     return [...hidden.map((path) => ({ rule: "unknown-field", severity: "error" as const, message: `${path} has a symbol or non-enumerable key: a plan is plain data, so every field must be an ordinary one` })), ...checkFoundryPlan(copy)];

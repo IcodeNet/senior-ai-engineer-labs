@@ -202,11 +202,13 @@ export function filterPolicyProblems(policy: FilterPolicy): string[] {
  * evaluated, only read as a string. It must be a string of at most MAX_GENERATED_FILTER_LENGTH printable ASCII characters,
  * pass step 2.3's validateFilter against the index schema (so functions such as search.ismatch, a bare `true`, comments,
  * stray characters and unbalanced quotes are syntax errors), and use only allowedFields. When it passes, the governance
- * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. Any failure means
- * no filter and no query. It never throws.
+ * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. The policy is read
+ * once into a copy, and the checks and the filter sent use only that copy. Any failure means no filter and no query. It
+ * never throws.
  */
 export function checkGeneratedFilter(output: unknown, policy: FilterPolicy): GeneratedFilterCheck {
-  // TODO: first the policy, as filterPolicyProblems checks it: any problem refuses with those problems.
+  // TODO: first read the policy once (its own fields, allowedFields and governance, each field copied) and check that copy
+  // TODO: as filterPolicyProblems does: any problem refuses with those problems. Use only the copy from here on.
   // TODO: never throw, never execute or evaluate the output. Refuse (ok false, filter null, problems) when the output is not a
   // TODO: string, longer than MAX_GENERATED_FILTER_LENGTH (checked before parsing), has a character outside printable ASCII,
   // TODO: is empty, fails validateFilter (each problem as "<rule>: <message>", without repeating a rule the message starts with), uses a field outside allowedFields

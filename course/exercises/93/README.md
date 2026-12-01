@@ -42,7 +42,7 @@ Generated code is untrusted output, like a retrieved document. `checkGeneratedFi
 - The output must be text, at most 400 printable ASCII characters. A newline, a control character or a look-alike letter is refused.
 - It must pass step 2.3's `validateFilter` against the index schema. So `or true`, `search.ismatch(...)`, comments, `;`, code fences, unbalanced quotes and an unknown field are all refused.
 - It may use only the fields the user may filter on. The approval and expiry fields are the server's to enforce, so the generated filter can't use them.
-- Whatever passes is and-ed behind step 2.3's governance filter. That filter is the server's own, and `filterPolicyProblems` checks it with the same checker at startup and before every use: if it doesn't pass, no generated filter is used. A generated filter can only narrow the governed set, never widen it. Any failure means no filter and no query, never a query without the user's filter.
+- Whatever passes is and-ed behind step 2.3's governance filter. That filter is the server's own, and `filterPolicyProblems` checks it with the same checker at startup and before every use: if it doesn't pass, no generated filter is used. The check reads the policy once into a copy, and the filter it sends is built from that copy, so the governance filter that is checked is the one that is sent. A generated filter can only narrow the governed set, never widen it. Any failure means no filter and no query, never a query without the user's filter.
 
 `odata.ts`, `schema.ts` and `filter.ts` are copies of step 2.3's tokenizer, index model and filter checker.
 

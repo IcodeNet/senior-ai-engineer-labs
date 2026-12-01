@@ -18,8 +18,26 @@ describe("the server's own filter policy is checked too, and problems read once"
     assert.deepEqual(filterPolicyProblems({ ...POLICY, governance: "" }), ["the policy has no governance filter, so no generated filter is used"]);
     assert.deepEqual(filterPolicyProblems({ ...POLICY, fields: "x" } as never), ["the filter policy must have fields and allowedFields lists"]);
     assert.deepEqual(filterPolicyProblems(null as never), ["the filter policy must have fields and allowedFields lists"]);
-    const trap = new Proxy({}, { get: () => { throw new Error("trap"); } });
+    const thrower = () => { throw new Error("trap"); };
+    const trap = new Proxy({}, { get: thrower, getOwnPropertyDescriptor: thrower, has: thrower });
     assert.deepEqual(filterPolicyProblems(trap as never), ["the filter policy can't be read: trap"]);
+  });
+
+  test("the policy is read once: a governance getter that changes value can't change the filter that is sent", () => {
+    let reads = 0;
+    const flipping = { fields: POLICY.fields, allowedFields: POLICY.allowedFields, get governance() { reads++; return reads === 1 ? POLICY.governance : "approved eq false"; } };
+    const r = checkGeneratedFilter("category eq 'cards'", flipping);
+    assert.deepEqual(r, { ok: true, filter: `(${POLICY.governance}) and (category eq 'cards')`, problems: [] });
+    assert.equal(reads, 1, "governance is read once");
+    let first = true;
+    const flippingFields = { ...POLICY, get allowedFields() { const value = first ? ["category"] : ["approved"]; first = false; return value; } };
+    assert.equal(checkGeneratedFilter("approved eq false", flippingFields).ok, false, "allowedFields is read once");
+    reads = 0;
+    const turnsBad = { ...POLICY, get governance() { reads++; return reads === 1 ? "" : POLICY.governance; } };
+    assert.deepEqual(filterPolicyProblems(turnsBad), ["the policy has no governance filter, so no generated filter is used"]);
+    assert.equal(reads, 1);
+    const inherited = Object.create({ governance: POLICY.governance, fields: POLICY.fields, allowedFields: POLICY.allowedFields });
+    assert.equal(checkGeneratedFilter("category eq 'cards'", inherited).ok, false, "only the policy's own properties count");
   });
 
   test("a checker problem names its rule once", () => {

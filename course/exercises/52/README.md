@@ -64,7 +64,7 @@ explanation: >-
 - [Connect your app using identities (keyless)](https://learn.microsoft.com/en-us/azure/search/search-security-rbac-client-code)
 
 **Microsoft Learn: training, credentials and guides**
-- [Develop generative AI apps in Azure](https://learn.microsoft.com/en-us/training/paths/develop-ai-solutions-azure-openai/) (learning path, six modules: planning, model choice, the Foundry SDK, tools, optimization and responsible AI)
+- [Develop generative AI apps in Azure](https://learn.microsoft.com/training/paths/create-custom-copilots-ai-studio/) (learning path, six modules: planning, model choice, the Foundry SDK, tools, optimization and responsible AI)
 - [Select, deploy, and evaluate Microsoft Foundry models](https://learn.microsoft.com/en-us/training/modules/model-catalog-evaluate/) (module with an exercise: benchmarks, deployment and evaluation)
 - [Large language model end-to-end evaluation](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-llm-evaluation-phase) (Azure Architecture Center: evaluating grounded answers)
 

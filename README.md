@@ -70,7 +70,7 @@ Details, verification commands and the authoring guide: [`course/README.md`](cou
 
 ## Reporting a problem
 
-In the workshop, the flag in each step header (**Report a problem with this step**, also in the keyboard shortcuts dialog and the command palette) opens a new issue in this repository with the step, track and versions filled in; nothing is sent until you submit it on GitHub. You can also open one directly from [Issues](https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose): **Course bug**, **Content or accuracy**, or **Setup or Azure cost**. Never include keys, tokens or connection strings.
+In the workshop, the flag in each step header (**Report a problem with this step**, also in the keyboard shortcuts dialog and the command palette) opens a new issue in this repository with the step, track and versions filled in; nothing is sent until you submit it on GitHub. You can also open one directly from [Issues](https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2FIcodeNet%2Fsenior-ai-engineer-labs%2Fissues%2Fnew%2Fchoose): **Course bug**, **Content or accuracy**, or **Setup or Azure cost**. Never include keys, tokens or connection strings.
 
 ## The review factory
 

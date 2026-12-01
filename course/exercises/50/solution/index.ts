@@ -148,11 +148,12 @@ export function critique(answer: string, evidence: Record<string, string>, minOv
   const findings: Finding[] = [];
   for (const { claim, citations } of claimsOf(answer)) {
     const fail = (reason: string) => findings.push({ claim, citations, reason });
-    if (citations.length === 0) {
+    // Any bracketed token that isn't an [S<n>] label ([constructor], [s1], [S 1]) reads as a citation to the user, so it fails closed.
+    const unknown = [...[...claim.matchAll(/\[[^\]]*\]/g)].map((m) => m[0]), ...citations.filter((l) => !Object.hasOwn(evidence, l))];
+    if (unknown.length === 0 && citations.length === 0) {
       fail("uncited: the claim cites no source");
       continue;
     }
-    const unknown = citations.filter((l) => !Object.hasOwn(evidence, l));
     if (unknown.length) {
       fail(`unknown citation: ${unknown.join(", ")} is not a source in the prompt`);
       continue;
@@ -173,29 +174,50 @@ export function critique(answer: string, evidence: Record<string, string>, minOv
 }
 
 /** The reviser: a model asked to rewrite the answer so every claim is supported, given the critic's findings. Injected, so tests use fakes. */
-export type Reviser = (input: { question: string; answer: string; findings: Finding[]; evidence: Record<string, string> }) => Promise<string>;
+export type Reviser = (input: { question: string; answer: string; findings: Finding[]; evidence: Record<string, string> }, signal: AbortSignal) => Promise<string>;
 
 export type CritiqueResult =
   | { status: "passed"; answer: string; revisions: 0; findings: [] }
   | { status: "revised"; answer: string; revisions: 1; findings: Finding[] }
-  | { status: "abstained"; answer: typeof IDK; revisions: 0 | 1; findings: Finding[]; reason: "no-claims" | "revision-failed" | "still-unsupported" };
+  | { status: "abstained"; answer: typeof IDK; revisions: 0 | 1; findings: Finding[]; reason: "no-claims" | "revision-failed" | "revision-timeout" | "still-unsupported" };
 
 /**
  * Critique, revise at most once, and abstain rather than loop. An answer with no findings passes through untouched. One
  * with findings goes to the reviser once; the revision is critiqued with the same rules, and any finding, an empty
- * revision or a reviser error abstains. Every answer the loop returns has passed the critic, so it never adds an uncited
- * or unsupported claim.
+ * revision, a reviser error or a reviser that misses `timeoutMs` (aborted, its late result ignored) abstains. Every answer
+ * the loop returns has passed the critic, so a revision can't add a claim the critic rejects. The critic's overlap rule is
+ * a heuristic, though: unsupported words inside a mostly supported sentence can still pass.
  */
-export async function critiqueAndRevise(input: { question: string; answer: string; evidence: Record<string, string> }, revise: Reviser, minOverlap = 0.6): Promise<CritiqueResult> {
+export async function critiqueAndRevise(
+  input: { question: string; answer: string; evidence: Record<string, string> },
+  revise: Reviser,
+  options: { minOverlap?: number; timeoutMs?: number } = {},
+): Promise<CritiqueResult> {
+  const { minOverlap = 0.6, timeoutMs = 10_000 } = options;
+  if (!(Number.isInteger(timeoutMs) && timeoutMs > 0)) throw new RangeError("timeoutMs must be a positive integer");
   if (claimsOf(input.answer).length === 0) return { status: "abstained", answer: IDK, revisions: 0, findings: [], reason: "no-claims" };
   const findings = critique(input.answer, input.evidence, minOverlap);
   if (findings.length === 0) return { status: "passed", answer: input.answer, revisions: 0, findings: [] };
   let revised: unknown;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const TIMED_OUT = Symbol("timed out");
   try {
-    revised = await revise({ question: input.question, answer: input.answer, findings: findings.map((f) => ({ ...f, citations: [...f.citations] })), evidence: { ...input.evidence } });
+    const timeout = new Promise<typeof TIMED_OUT>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve(TIMED_OUT);
+      }, timeoutMs);
+    });
+    const work = Promise.resolve().then(() => revise({ question: input.question, answer: input.answer, findings: findings.map((f) => ({ ...f, citations: [...f.citations] })), evidence: { ...input.evidence } }, controller.signal));
+    work.catch(() => undefined); // a late rejection after the timeout is ignored, not unhandled
+    revised = await Promise.race([work, timeout]);
   } catch {
     return { status: "abstained", answer: IDK, revisions: 1, findings, reason: "revision-failed" };
+  } finally {
+    clearTimeout(timer);
   }
+  if (revised === TIMED_OUT) return { status: "abstained", answer: IDK, revisions: 1, findings, reason: "revision-timeout" };
   if (typeof revised !== "string" || claimsOf(revised).length === 0) return { status: "abstained", answer: IDK, revisions: 1, findings, reason: "revision-failed" };
   const after = critique(revised, input.evidence, minOverlap);
   if (after.length) return { status: "abstained", answer: IDK, revisions: 1, findings: after, reason: "still-unsupported" };

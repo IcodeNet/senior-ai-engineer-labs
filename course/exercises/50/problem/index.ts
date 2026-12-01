@@ -96,29 +96,38 @@ export function claimsOf(answer: string): { claim: string; citations: string[] }
  */
 export function critique(answer: string, evidence: Record<string, string>, minOverlap = 0.6): Finding[] {
   // TODO: for each claim, one finding at most, checked in this order (Object.hasOwn for evidence labels):
-  // TODO:   no citation → "uncited: the claim cites no source"
-  // TODO:   labels not in evidence → "unknown citation: <labels> is not a source in the prompt"
+  // TODO:   no [S<n>] label and no other bracketed token → "uncited: the claim cites no source"
+  // TODO:   bracketed tokens that aren't [S<n>] labels (as written, e.g. "[constructor]"), then labels not in evidence →
+  // TODO:   "unknown citation: <tokens and labels, comma-separated> is not a source in the prompt"
   // TODO:   distinct numbers missing from the cited text → "unsupported: <numbers> is not in <labels>"
   // TODO:   content-word overlap below minOverlap → "unsupported: <hits> of <n> content words appear in <labels>, below the <pct>% needed"
   throw new Error("Not implemented: critique");
 }
 
 /** The reviser: a model asked to rewrite the answer so every claim is supported, given the critic's findings. Injected, so tests use fakes. */
-export type Reviser = (input: { question: string; answer: string; findings: Finding[]; evidence: Record<string, string> }) => Promise<string>;
+export type Reviser = (input: { question: string; answer: string; findings: Finding[]; evidence: Record<string, string> }, signal: AbortSignal) => Promise<string>;
 
 export type CritiqueResult =
   | { status: "passed"; answer: string; revisions: 0; findings: [] }
   | { status: "revised"; answer: string; revisions: 1; findings: Finding[] }
-  | { status: "abstained"; answer: typeof IDK; revisions: 0 | 1; findings: Finding[]; reason: "no-claims" | "revision-failed" | "still-unsupported" };
+  | { status: "abstained"; answer: typeof IDK; revisions: 0 | 1; findings: Finding[]; reason: "no-claims" | "revision-failed" | "revision-timeout" | "still-unsupported" };
 
 /**
  * Critique, revise at most once, and abstain rather than loop. An answer with no findings passes through untouched. One
  * with findings goes to the reviser once; the revision is critiqued with the same rules, and any finding, an empty
- * revision or a reviser error abstains. Every answer the loop returns has passed the critic, so it never adds an uncited
- * or unsupported claim.
+ * revision, a reviser error or a reviser that misses `timeoutMs` (aborted, its late result ignored) abstains. Every answer
+ * the loop returns has passed the critic, so a revision can't add a claim the critic rejects. The critic's overlap rule is
+ * a heuristic, though: unsupported words inside a mostly supported sentence can still pass.
  */
-export async function critiqueAndRevise(input: { question: string; answer: string; evidence: Record<string, string> }, revise: Reviser, minOverlap = 0.6): Promise<CritiqueResult> {
+export async function critiqueAndRevise(
+  input: { question: string; answer: string; evidence: Record<string, string> },
+  revise: Reviser,
+  options: { minOverlap?: number; timeoutMs?: number } = {},
+): Promise<CritiqueResult> {
   // TODO: no claims → abstained "no-claims" (revisions 0). No findings → passed, the answer untouched, the reviser never called.
+  // TODO: options: minOverlap (default 0.6) and timeoutMs (default 10_000; not a positive integer → RangeError).
+  // TODO: race the single revise call (with an AbortSignal) against timeoutMs: on timeout abort it, ignore its late
+  // TODO: result or rejection, clear the timer, and abstain "revision-timeout".
   // TODO: otherwise call revise once with copies of the findings and evidence. A throw, a non-string or a revision with no
   // TODO: claims → abstained "revision-failed". Critique the revision with the same rules: any finding → abstained
   // TODO: "still-unsupported" with the new findings; none → revised, with the original findings. Never revise twice.

@@ -29,7 +29,7 @@ describe("the critic", () => {
   test("it fails the same claims as the service's own check (step 7.3's rules), and inherited labels don't count", () => {
     const answer = `${GROUNDED} An unarranged overdraft costs 15 pounds a day [S1]. It is free on Sundays. See [S7] now.`;
     assert.deepEqual(critique(answer, EVIDENCE).map((f) => f.claim), unsupportedClaims(answer, EVIDENCE));
-    assert.equal(critique("There is no fee [constructor].", EVIDENCE)[0].reason, "uncited: the claim cites no source");
+    assert.equal(critique("There is no fee [constructor].", EVIDENCE)[0].reason, "unknown citation: [constructor] is not a source in the prompt");
     const inherited = Object.create({ S3: "There is no fee for an unarranged overdraft." }) as Record<string, string>;
     assert.match(critique("There is no fee for an unarranged overdraft [S3].", inherited)[0].reason, /unknown citation: S3/);
   });
@@ -107,5 +107,40 @@ describe("the critique-and-revise loop", () => {
       if (result.status === "passed") assert.equal(result.answer, answer, "a passing answer is returned untouched");
     }
     assert.deepEqual([...seen].sort(), ["abstained", "passed", "revised"], "the run exercises every outcome");
+  });
+
+  test("a bracketed token that isn't an [S<n>] label fails closed as an unknown citation", async () => {
+    for (const token of ["[constructor]", "[s1]", "[S 1]", "[S1, S2]", "[__proto__]"]) {
+      const answer = `There is no fee for an unarranged overdraft ${token} [S1].`;
+      assert.deepEqual(critique(answer, EVIDENCE).map((f) => f.reason), [`unknown citation: ${token} is not a source in the prompt`]);
+      const result = await critiqueAndRevise({ question: QUESTION, answer: GROUNDED.replace("[S1]", `${token} [S1]`), evidence: EVIDENCE }, async () => answer);
+      assert.deepEqual([result.status, (result as { reason: string }).reason], ["abstained", "still-unsupported"]);
+    }
+  });
+
+  test("a reviser that misses the time limit is aborted, abstains, and its late answer is ignored", async () => {
+    let aborted = false;
+    let late = false;
+    const slow: Reviser = (_input, signal) => {
+      signal.addEventListener("abort", () => (aborted = true));
+      return new Promise((resolve) => setTimeout(() => ((late = true), resolve(GROUNDED)), 60));
+    };
+    const result = await critiqueAndRevise({ question: QUESTION, answer: "Overdrafts cost 15 pounds [S1].", evidence: EVIDENCE }, slow, { timeoutMs: 20 });
+    assert.deepEqual([result.status, result.answer, result.revisions, (result as { reason: string }).reason], ["abstained", IDK, 1, "revision-timeout"]);
+    assert.ok(aborted, "the reviser's signal is aborted");
+    await new Promise((r) => setTimeout(r, 80));
+    assert.ok(late, "the late answer arrived, and changed nothing");
+    const rejectsLate: Reviser = () => new Promise((_, reject) => setTimeout(() => reject(new Error("late")), 30));
+    assert.equal((await critiqueAndRevise({ question: QUESTION, answer: "Overdrafts cost 15 pounds [S1].", evidence: EVIDENCE }, rejectsLate, { timeoutMs: 10 })).status, "abstained");
+    await new Promise((r) => setTimeout(r, 40));
+    await assert.rejects(critiqueAndRevise({ question: QUESTION, answer: GROUNDED, evidence: EVIDENCE }, slow, { timeoutMs: 0 }), RangeError);
+  });
+
+  test("known limit: unsupported words inside a mostly supported sentence pass the overlap rule", async () => {
+    const sneaky = "There is no fee for an unarranged overdraft, payments returned unpaid, plus a free car [S1].";
+    const result = await critiqueAndRevise({ question: QUESTION, answer: "Overdrafts cost 15 pounds [S1].", evidence: EVIDENCE }, async () => sneaky);
+    // Documented, not desired: the critic is a heuristic, so this revision comes back although S1 says nothing about a car.
+    assert.deepEqual([result.status, result.answer], ["revised", sneaky]);
+    assert.deepEqual(critique(sneaky, EVIDENCE), []);
   });
 });

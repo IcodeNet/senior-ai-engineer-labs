@@ -142,6 +142,9 @@ export interface Workflow {
   name: string;
   on: Record<string, unknown>;
   permissions: Record<string, string>;
+  /** Workflow-level defaults and env apply to every job, the promote job included. */
+  defaults?: Record<string, unknown>;
+  env?: Record<string, string>;
   jobs: Record<string, Job>;
 }
 
@@ -227,12 +230,12 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
 /** The only guard promote accepts, after removing ${{ }} and normalising whitespace. */
 export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
 
-/** The only deploy command promote accepts, after collapsing whitespace. */
+/** The only deploy command promote accepts, byte for byte (one trailing newline allowed). */
 export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
 /**
  * The promote job, exactly. promotionProblems compares a workflow's promote job with it key by key. Action refs are
  * written without a version here: a workflow's may be pinned to @v<major> or a 40-hex commit SHA (workflowProblems
- * still requires the SHA).
+ * still requires the SHA). The job may also set a positive integer timeout-minutes, and environment may carry a url.
  */
 export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
   name: "Promote the evaluated agent version to production",
@@ -277,9 +280,12 @@ export function promotionProblems(workflow: Workflow): string[] {
   // TODO:   any secrets reference other than exactly secrets.AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID, in any string of the job
   // TODO:   (secrets['X'], toJSON(secrets), spacing). Then compare the job with PROMOTE_JOB: every extra key ("promote.<key>
   // TODO:   isn't in the promote template"), missing key ("is missing: expected …"), and different value, at job and step
-  // TODO:   level, naming the path. Strings compare after removing an outer ${{ }} and collapsing whitespace; with keys
-  // TODO:   case-insensitively; environment "production" or { name: "production" } case-insensitively; needs "course-gate"
-  // TODO:   or ["course-gate"]; uses <action>@v<major> or @<40-hex SHA>; the run exactly PROMOTE_COMMAND.
+  // TODO:   level, naming the path (timeout-minutes may be a positive integer). The run compares byte for byte with
+  // TODO:   PROMOTE_COMMAND after removing one trailing newline. Other strings compare after removing an outer ${{ }} and
+  // TODO:   collapsing whitespace; with keys
+  // TODO:   case-insensitively; environment "production" or { name: "production", url? } case-insensitively; needs "course-gate"
+  // TODO:   or ["course-gate"]; uses <action>@v<major> or @<40-hex SHA>. Also: any workflow-level defaults, and workflow-level
+  // TODO:   env that mentions secrets, are findings, because GitHub applies them to every job.
   throw new Error("Not implemented: promotionProblems");
 }
 

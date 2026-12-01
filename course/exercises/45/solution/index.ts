@@ -174,6 +174,9 @@ export interface Workflow {
   name: string;
   on: Record<string, unknown>;
   permissions: Record<string, string>;
+  /** Workflow-level defaults and env apply to every job, the promote job included. */
+  defaults?: Record<string, unknown>;
+  env?: Record<string, string>;
   jobs: Record<string, Job>;
 }
 
@@ -319,12 +322,12 @@ export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs
 const OIDC_SECRETS = new Set(["AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"]);
 const LOGIN_INPUTS = ["client-id", "subscription-id", "tenant-id"];
 
-/** The only deploy command promote accepts, after collapsing whitespace. */
+/** The only deploy command promote accepts, byte for byte (one trailing newline allowed). */
 export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
 /**
  * The promote job, exactly. promotionProblems compares a workflow's promote job with it key by key. Action refs are
  * written without a version here: a workflow's may be pinned to @v<major> or a 40-hex commit SHA (workflowProblems
- * still requires the SHA).
+ * still requires the SHA). The job may also set a positive integer timeout-minutes, and environment may carry a url.
  */
 export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
   name: "Promote the evaluated agent version to production",
@@ -353,7 +356,11 @@ function templateProblems(job: Job): string[] {
   const out: string[] = [];
   const t = PROMOTE_JOB as Job;
   const jobKeys = Object.keys(t);
-  for (const key of Object.keys(job)) if (!jobKeys.includes(key)) out.push(`promote.${key} isn't in the promote template: remove it`);
+  for (const key of Object.keys(job)) if (!jobKeys.includes(key) && key !== "timeout-minutes") out.push(`promote.${key} isn't in the promote template: remove it`);
+  if ("timeout-minutes" in job) {
+    const t = (job as unknown as Record<string, unknown>)["timeout-minutes"];
+    if (!(typeof t === "number" && Number.isInteger(t) && t > 0)) out.push("promote.timeout-minutes must be a positive integer");
+  }
   for (const key of jobKeys) if (!(key in job)) out.push(`promote.${key} is missing: expected ${show(t[key as keyof Job])}`);
   for (const key of ["name", "runs-on", "if"] as const) if (key in job && norm(job[key]) !== norm(t[key])) out.push(`promote.${key} must be ${show(t[key])}`);
   if ("needs" in job) {
@@ -362,8 +369,10 @@ function templateProblems(job: Job): string[] {
   }
   if ("environment" in job) {
     const env = job.environment;
-    const ok = (typeof env === "string" && env.toLowerCase() === "production") || (env !== null && typeof env === "object" && Object.keys(env).length === 1 && typeof env.name === "string" && env.name.toLowerCase() === "production");
-    if (!ok) out.push('promote.environment must be "production" (or { name: "production" })');
+    const ok =
+      (typeof env === "string" && env.toLowerCase() === "production") ||
+      (env !== null && typeof env === "object" && Object.keys(env).every((k) => k === "name" || k === "url") && typeof env.name === "string" && env.name.toLowerCase() === "production" && (env.url === undefined || typeof env.url === "string"));
+    if (!ok) out.push('promote.environment must be "production" (or { name: "production", url? })');
   }
   if ("permissions" in job) {
     const p = job.permissions ?? {};
@@ -382,7 +391,8 @@ function templateProblems(job: Job): string[] {
       if (action !== want.uses || !/^(v\d+|[0-9a-f]{40})$/.test(ref)) out.push(`${at}.uses must be ${want.uses}@<v-major or commit SHA>`);
     }
     if (want.name !== undefined && "name" in got && norm(got.name) !== norm(want.name)) out.push(`${at}.name must be ${show(want.name)}`);
-    if (want.run !== undefined && "run" in got && norm(got.run) !== norm(want.run)) out.push(`${at}.run must be exactly ${show(want.run)}`);
+    // The command is compared byte for byte: collapsing a newline would split its arguments onto another line.
+    if (want.run !== undefined && "run" in got && (typeof got.run !== "string" || got.run.replace(/\n$/, "") !== want.run)) out.push(`${at}.run must be exactly ${show(want.run)}, byte for byte (one trailing newline allowed)`);
     if (want.with !== undefined && got.with !== undefined) {
       const lower = Object.fromEntries(Object.entries(got.with).map(([k, v]) => [k.toLowerCase(), v]));
       const keys = Object.keys(want.with);
@@ -470,6 +480,9 @@ export function promotionProblems(workflow: Workflow): string[] {
   // Any secrets reference other than the three identifiers, in any form (secrets['X'], toJSON(secrets), spacing).
   if (strings(promote).some((text) => /\bsecrets\b/.test(text.replace(ALLOWED_SECRET, ""))))
     problems.push("promote: reads secrets other than secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID and secrets.AZURE_SUBSCRIPTION_ID");
+  // Workflow-level defaults and env apply to every job, so they reach promote too.
+  if (workflow.defaults !== undefined) problems.push("defaults at workflow level apply to the promote job (a shell or working-directory changes what the deploy command runs): remove them");
+  if (strings(workflow.env ?? {}).some((text) => /\bsecrets\b/.test(text))) problems.push("env at workflow level reads secrets, which then reach the promote job: keep secrets out of workflow-level env");
   // The template: the promote job must match PROMOTE_JOB exactly.
   problems.push(...templateProblems(promote));
   return problems;

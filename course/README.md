@@ -47,15 +47,15 @@ The workshop numbers steps within each module (step 3.1, step 3.2, …); the fol
 | 3.1–3.8 | **3 · Provision and load (live)** | authored | Bicep review and service limits; index deployment with an update-or-rebuild plan; push batching with 207 handling and retries; keyless Blob data source and `jsonArray` indexer; language and key phrase skillset with the enrichment tree; knowledge store projections (offline); governed queries with hit-level checks; shutdown and verify; a module recap with production notes |
 | 4.1–4.5 | **4 · Chunking and embeddings** | authored | Fixed, sentence and structure chunkers compared; cosine, dot product and normalisation; vector fields, HNSW and recall against exact KNN with real embeddings; integrated vectorization with index projections and a vectorizer (live); a module recap with production notes |
 | 5.1–5.5 | **5 · Retrieval modes** | authored | Governed vector queries and pre- versus post-filtering across shards; Reciprocal Rank Fusion with k = 60 and vector weights; semantic configuration, reranking of the top 50, captions and answers (live); a BM25, vector, hybrid and hybrid-plus-semantic bake-off with MRR@5 (offline fixtures and live); a module recap with production notes |
-| 6.1–6.5 | **6 · Governance and security** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server; a module recap with production notes |
+| 6.1–6.5 | **6 · Secure retrieval** | authored | A server-side query builder that no caller can widen, with a send gate and hit checks; per-user trimming with `search.in` and native document-level permissions; an access-plan validator for keyless, least-privilege roles (live key refusal); a retrieved-text sanitiser and prompt assembler with tool authority kept on the server; a module recap with production notes |
 | 7.1–7.5 | **7 · Evaluation** | authored | Precision@k, Recall@k, MRR and NDCG against a hand-worked example; a validated, leakage-free labelled set split by intent group, with judge agreement; a citation-fidelity checker and an LLM-as-judge harness with bias probes and bootstrap intervals; a CI quality gate on paired runs; a module recap with production notes |
 | 8.1–8.5 | **8 · Grounded answers (RAG API)** | authored | Evidence selection and an evidence prompt with citations; retrieval-versus-generation diagnosis; abstention before and after the model with its metrics; a strict zod schema, structured outputs and evidence checks; the TypeScript answer API with fakes offline and Azure live; a module recap with production notes |
 | 9.1–9.4 | **9 · React FAQ app** | authored | NDJSON streaming of the checked answer with a UI state machine; safe rendering of answers and allow-listed source links; the React FAQ screen with loading, streaming, I don't know and error states, live regions and focus, plus an offline preview; a module recap with production notes |
 | 10.1–10.6 | **10 · Agent** | authored | A RAG-or-agent decision helper with the controls each action needs; an MCP server whose `search_faq` is governed and trimmed from the session, with an authorized, audited `flag_answer_for_review`; Foundry IQ knowledge source, knowledge base, retrieve and MCP tool builders with per-user authorization (offline and live); per-user conversation memory with a budgeted window, summaries and follow-up rewriting; a router with two specialists that don't share tools and one shared approval gate; a module recap with production notes |
 | 11.1–11.4 | **11 · Operate and finish** | authored | A capacity planner that recommends tier, replicas and partitions with a monthly cost; diagnostic-log analysis with throttling rate, p95 latency, alerts, indexer health and an alias swap; shutdown and verify, a capstone review and a course-completion checker; a module recap with production notes |
-| A1.1–A1.9 | **Advanced A1 · Agent engineering and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation; a module recap with production notes |
+| A1.1–A1.9 | **Advanced A1 · Agents and MCP** | authored | Tool schemas, the agent loop, retries and idempotency, planning, human approval, MCP server and client, agent evaluation; a module recap with production notes |
 | A2.1–A2.9 | **Advanced A2 · Production AI** | authored | Tenant isolation and ACLs, PII, injection defences, resilience, rate limits, safe caching, observability, release safety; a module recap with production notes |
-| A3.1–A3.9 | **Advanced A3 · Architecture and interview drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review; a module recap with production notes |
+| A3.1–A3.9 | **Advanced A3 · Design drills** | authored | Capacity, latency budgets, cost models, retrieval strategy, SLOs, FMEA, model selection, design review; a module recap with production notes |
 
 Every advanced module uses the step template (concept, theory, check questions, hands-on, recap). A3's lessons also keep a model answer outline after the check questions.
 
@@ -100,7 +100,7 @@ Everything goes into one resource group, tagged `course=senior-ai-engineer-labs`
 
 Region and models are set in `azure/config.json` (default `swedencentral`). `azure:plan` refuses models that your region does not offer or that retire within a week; change the config if it does. List prices come from the public Azure Retail Prices API and may differ from your agreement.
 
-## Module 6 — governance and security (steps 6.1–6.5)
+## Module 6 — secure retrieval (steps 6.1–6.5)
 
 **Objective:** make "only approved, in-date content, only for users allowed to see it" a property the server enforces and a reviewer can verify; call the service keyless with least-privilege roles; and treat retrieved text as data, never as instructions.
 
@@ -154,7 +154,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** offline, £0. Step 11.1's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 11.3 (Shut down, verify and capstone) runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
 - **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
-## Advanced A1 — agent engineering and MCP (local, free; steps A1.1–A1.9)
+## Advanced A1 — agents and MCP (local, free; steps A1.1–A1.9)
 
 **Objective:** build a tool-using expenses assistant the way you would ship one — validated tool calls, a bounded loop, safe retries, explicit control flow, human approval for high-impact actions, MCP on both sides, and an evaluation suite that includes prompt injection through tool outputs.
 

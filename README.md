@@ -33,15 +33,15 @@ Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress ar
 | 3 · Provision and load (live): Bicep and costs, the Northbank index, push loading, Blob indexer with `jsonArray`, skillset, knowledge store, governed queries, module recap | 3.1–3.8 | authored |
 | 4 · Chunking and embeddings: chunkers compared, similarity metrics, vector fields and HNSW, integrated vectorization (live), module recap | 4.1–4.5 | authored |
 | 5 · Retrieval modes: vector queries and filter modes, hybrid search with RRF, semantic ranker (live), the retrieval bake-off (live), module recap | 5.1–5.5 | authored |
-| 6 · Governance and security: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text, module recap | 6.1–6.5 | authored |
+| 6 · Secure retrieval: server-enforced approval filters, per-user security trimming, keyless least-privilege access, prompt injection in retrieved text, module recap | 6.1–6.5 | authored |
 | 7 · Evaluation: retrieval metrics, a leakage-free labelled set, groundedness and relevance with an LLM-judge harness, a CI quality gate, module recap | 7.1–7.5 | authored |
 | 8 · Grounded answers (RAG API): evidence prompts with citations, abstention, zod and evidence checks, the TypeScript answer API (live), module recap | 8.1–8.5 | authored |
 | 9 · React FAQ app: streaming checked answers, safe citations, accessible states, component tests and a preview, module recap | 9.1–9.4 | authored |
 | 10 · Agent: RAG or agent, Azure AI Search as an MCP tool with an authorized action, Foundry IQ knowledge bases and agentic retrieval, conversation memory and threads, a multi-agent router with a shared approval gate, module recap | 10.1–10.6 | authored |
 | 11 · Operate and finish: capacity and cost, monitoring and operations, shutdown and verify, capstone review, module recap | 11.1–11.4 | authored |
-| Advanced A1 · Agent engineering and MCP, module recap | A1.1–A1.9 | authored |
+| Advanced A1 · Agents and MCP, module recap | A1.1–A1.9 | authored |
 | Advanced A2 · Production AI, module recap | A2.1–A2.9 | authored |
-| Advanced A3 · Architecture and interview drills, module recap | A3.1–A3.9 | authored |
+| Advanced A3 · Design drills, module recap | A3.1–A3.9 | authored |
 
 **Tracks:** the lessons are shared and the hands-on is per track. TypeScript covers every step; .NET (C#) covers Modules 0–2 so far, and its other steps show "Not in this track"; FastAPI is planned. The full module map is in [`course/README.md`](course/README.md#module-map) and the step-number plan in [`docs/course-step-map.md`](docs/course-step-map.md).
 

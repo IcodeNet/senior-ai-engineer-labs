@@ -256,7 +256,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
           { uses: `actions/checkout@${o.pins.checkout}` },
           { uses: `actions/setup-node@${o.pins.setupNode}`, with: { "node-version": "22" } },
           verify,
-          { name: "Gate the candidate against the baseline", run: "npm ci\nnpm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json\n" },
+          { name: "Gate the candidate against the baseline", run: `${GATE_COMMAND}\n` },
           { id: "evaluated", name: "Record what was evaluated", run: `echo "agent=${o.candidateAgent}" >> "$GITHUB_OUTPUT"\necho "dataset-sha256=${o.datasetSha256}" >> "$GITHUB_OUTPUT"\n` },
         ],
       },
@@ -264,8 +264,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
         name: "Foundry agent evaluation (preview)",
         "runs-on": "ubuntu-latest",
         needs: "course-gate",
-        if:
-          "vars.FOUNDRY_EVAL_GATE == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch))",
+        if: FOUNDRY_EVAL_GUARD,
         environment: "live-evaluation",
         permissions: { contents: "read", "id-token": "write" },
         steps: [
@@ -324,79 +323,152 @@ const LOGIN_INPUTS = ["client-id", "subscription-id", "tenant-id"];
 
 /** The only deploy command promote accepts, byte for byte (one trailing newline allowed). */
 export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
+/** The Foundry job's guard: opt-in, same-repository pull requests or a dispatch from the default branch. */
+export const FOUNDRY_EVAL_GUARD =
+  "vars.FOUNDRY_EVAL_GATE == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch))";
+/** The course gate's commands, byte for byte (one trailing newline allowed). */
+export const GATE_COMMAND = "npm ci\nnpm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json";
+
+/** A template value: an exact string, or a pattern for the parts that depend on the options (pins, dataset, agents). */
+type Pattern = string | RegExp;
+export interface StepTemplate {
+  id?: string;
+  name?: string;
+  /** The action, without its version: a workflow's may be pinned to @v<major> or a 40-hex commit SHA. */
+  uses?: string;
+  with?: Record<string, Pattern>;
+  run?: Pattern;
+}
+export interface JobTemplate {
+  name: string;
+  "runs-on": string;
+  needs?: string;
+  if?: string;
+  environment?: string;
+  permissions?: Record<string, string>;
+  outputs?: Record<string, string>;
+  steps: StepTemplate[];
+}
+const VERIFY_RUN = /^echo "[0-9a-f]{64} {2}[^\s"$`\\]+" \| sha256sum -c -$/;
+const OIDC_LOGIN: StepTemplate = {
+  name: "Azure login (OpenID Connect)",
+  uses: "azure/login",
+  with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
+};
+
 /**
- * The promote job, exactly. promotionProblems compares a workflow's promote job with it key by key. Action refs are
- * written without a version here: a workflow's may be pinned to @v<major> or a 40-hex commit SHA (workflowProblems
- * still requires the SHA). The job may also set a positive integer timeout-minutes, and environment may carry a url.
+ * Every job of the workflow has a template, and a workflow's job must match it key by key: the same keys at job and step
+ * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in values (never in run, which is
+ * compared byte for byte with one trailing newline allowed), the case of action inputs and of the environment name, an
+ * environment url, a positive integer timeout-minutes and the action's version pin can differ.
  */
-export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
+export const COURSE_GATE_JOB: Readonly<JobTemplate> = Object.freeze({
+  name: "Course gate (paired bootstrap)",
+  "runs-on": "ubuntu-latest",
+  outputs: { agent: "${{ steps.evaluated.outputs.agent }}", "dataset-sha256": "${{ steps.evaluated.outputs.dataset-sha256 }}" },
+  steps: [
+    { uses: "actions/checkout" },
+    { uses: "actions/setup-node", with: { "node-version": "22" } },
+    { name: "Verify the pinned dataset", run: VERIFY_RUN },
+    { name: "Gate the candidate against the baseline", run: GATE_COMMAND },
+    { id: "evaluated", name: "Record what was evaluated", run: /^echo "agent=[A-Za-z0-9][A-Za-z0-9_-]*:\d+" >> "\$GITHUB_OUTPUT"\necho "dataset-sha256=[0-9a-f]{64}" >> "\$GITHUB_OUTPUT"$/ },
+  ],
+});
+export const FOUNDRY_EVAL_JOB: Readonly<JobTemplate> = Object.freeze({
+  name: "Foundry agent evaluation (preview)",
+  "runs-on": "ubuntu-latest",
+  needs: "course-gate",
+  if: FOUNDRY_EVAL_GUARD,
+  environment: "live-evaluation",
+  permissions: { contents: "read", "id-token": "write" },
+  steps: [
+    { uses: "actions/checkout" },
+    { name: "Verify the pinned dataset", run: VERIFY_RUN },
+    OIDC_LOGIN,
+    {
+      name: "Evaluate candidate against baseline",
+      uses: FOUNDRY_EVAL_ACTION,
+      with: {
+        "azure-ai-project-endpoint": "${{ secrets.AZURE_AI_PROJECT_ENDPOINT }}",
+        "deployment-name": /^[A-Za-z0-9._-]+$/,
+        "agent-ids": /^[A-Za-z0-9][A-Za-z0-9_-]*:\d+(,[A-Za-z0-9][A-Za-z0-9_-]*:\d+)+$/,
+        "baseline-agent-id": /^[A-Za-z0-9][A-Za-z0-9_-]*:\d+$/,
+        "data-path": /^\$\{\{ github\.workspace \}\}\/[A-Za-z0-9._/-]+$/,
+      },
+    },
+  ],
+});
+/** The promote job, exactly: the only job allowed to touch production. */
+export const PROMOTE_JOB: Readonly<JobTemplate> = Object.freeze({
   name: "Promote the evaluated agent version to production",
   "runs-on": "ubuntu-latest",
   needs: "course-gate",
   if: PROMOTE_GUARD,
   environment: "production",
   permissions: { contents: "read", "id-token": "write" },
-  steps: [
-    { uses: "actions/checkout" },
-    {
-      name: "Azure login (OpenID Connect)",
-      uses: "azure/login",
-      with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
-    },
-    { name: "Promote the evaluated version", run: PROMOTE_COMMAND },
-  ],
+  steps: [{ uses: "actions/checkout" }, OIDC_LOGIN, { name: "Promote the evaluated version", run: PROMOTE_COMMAND }],
 });
 
-/** A string as the template compares it: an outer ${{ }} removed, whitespace collapsed. */
+/** A string as the template compares it: an outer ${{ }} removed, whitespace collapsed. Never used for run. */
 const norm = (v: unknown): unknown => (typeof v === "string" ? v.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/\s+/g, " ").trim() : v);
-const show = (v: unknown) => JSON.stringify(v);
+const show = (v: unknown) => (v instanceof RegExp ? `a value matching ${v}` : JSON.stringify(v));
+const matches = (got: unknown, want: Pattern) => typeof got === "string" && (typeof want === "string" ? norm(got) === norm(want) : want.test(String(norm(got))));
+/** run is compared byte for byte, after removing at most one trailing newline. */
+const runMatches = (got: unknown, want: Pattern) => typeof got === "string" && (typeof want === "string" ? got.replace(/\n$/, "") === want : want.test(got.replace(/\n$/, "")));
 
-/** Every difference between a promote job and PROMOTE_JOB, each naming the path and the expected value. */
-function templateProblems(job: Job): string[] {
+/** Every difference between a job and its template, each naming the path and the expected value. */
+function templateProblems(job: Job, t: Readonly<JobTemplate>, id: string): string[] {
   const out: string[] = [];
-  const t = PROMOTE_JOB as Job;
+  const raw = job as unknown as Record<string, unknown>;
   const jobKeys = Object.keys(t);
-  for (const key of Object.keys(job)) if (!jobKeys.includes(key) && key !== "timeout-minutes") out.push(`promote.${key} isn't in the promote template: remove it`);
+  for (const key of Object.keys(job)) if (!jobKeys.includes(key) && key !== "timeout-minutes") out.push(`${id}.${key} isn't in the ${id} template: remove it`);
   if ("timeout-minutes" in job) {
-    const t = (job as unknown as Record<string, unknown>)["timeout-minutes"];
-    if (!(typeof t === "number" && Number.isInteger(t) && t > 0)) out.push("promote.timeout-minutes must be a positive integer");
+    const minutes = raw["timeout-minutes"];
+    if (!(typeof minutes === "number" && Number.isInteger(minutes) && minutes > 0)) out.push(`${id}.timeout-minutes must be a positive integer`);
   }
-  for (const key of jobKeys) if (!(key in job)) out.push(`promote.${key} is missing: expected ${show(t[key as keyof Job])}`);
-  for (const key of ["name", "runs-on", "if"] as const) if (key in job && norm(job[key]) !== norm(t[key])) out.push(`promote.${key} must be ${show(t[key])}`);
-  if ("needs" in job) {
+  for (const key of jobKeys) if (!(key in job)) out.push(`${id}.${key} is missing: expected ${show((t as unknown as Record<string, unknown>)[key])}`);
+  for (const key of ["name", "runs-on", "if"] as const) if (t[key] !== undefined && key in job && !matches(raw[key], t[key]!)) out.push(`${id}.${key} must be ${show(t[key])}`);
+  if (t.needs !== undefined && "needs" in job) {
     const needs = Array.isArray(job.needs) ? job.needs : [job.needs];
-    if (needs.length !== 1 || needs[0] !== "course-gate") out.push('promote.needs must be "course-gate"');
+    if (needs.length !== 1 || needs[0] !== t.needs) out.push(`${id}.needs must be "${t.needs}"`);
   }
-  if ("environment" in job) {
+  if (t.environment !== undefined && "environment" in job) {
     const env = job.environment;
+    const want = t.environment.toLowerCase();
     const ok =
-      (typeof env === "string" && env.toLowerCase() === "production") ||
-      (env !== null && typeof env === "object" && Object.keys(env).every((k) => k === "name" || k === "url") && typeof env.name === "string" && env.name.toLowerCase() === "production" && (env.url === undefined || typeof env.url === "string"));
-    if (!ok) out.push('promote.environment must be "production" (or { name: "production", url? })');
+      (typeof env === "string" && env.toLowerCase() === want) ||
+      (env !== null && typeof env === "object" && Object.keys(env).every((k) => k === "name" || k === "url") && typeof env.name === "string" && env.name.toLowerCase() === want && (env.url === undefined || typeof env.url === "string"));
+    if (!ok) out.push(`${id}.environment must be "${t.environment}" (or { name: "${t.environment}", url? })`);
   }
-  if ("permissions" in job) {
-    const p = job.permissions ?? {};
-    if (Object.keys(p).length !== 2 || p.contents !== "read" || p["id-token"] !== "write") out.push(`promote.permissions must be ${show(t.permissions)}`);
+  for (const key of ["permissions", "outputs"] as const) {
+    const want = t[key];
+    const got = raw[key];
+    if (want === undefined || !(key in job)) continue;
+    const g = got && typeof got === "object" ? (got as Record<string, unknown>) : {};
+    if (Object.keys(g).length !== Object.keys(want).length || Object.entries(want).some(([k, v]) => !matches(g[k], v))) out.push(`${id}.${key} must be ${show(want)}`);
   }
   if (!Array.isArray(job.steps)) return out;
-  if (job.steps.length !== t.steps.length) out.push(`promote.steps has ${job.steps.length} steps: expected ${t.steps.length} (checkout, azure/login, the deploy command)`);
+  if (job.steps.length !== t.steps.length) out.push(`${id}.steps has ${job.steps.length} steps: expected ${t.steps.length} (${t.steps.map((s) => s.name ?? s.uses).join(", ")})`);
   t.steps.forEach((want, i) => {
-    const got = job.steps[i] as Step | undefined;
-    const at = `promote.steps[${i}]`;
-    if (!got) return;
-    for (const key of Object.keys(got)) if (!(key in want)) out.push(`${at}.${key} isn't in the promote template: remove it`);
-    for (const key of Object.keys(want)) if (!(key in got)) out.push(`${at}.${key} is missing: expected ${show(want[key as keyof Step])}`);
-    if (want.uses !== undefined && typeof got.uses === "string") {
-      const [action, ref = ""] = got.uses.split("@");
+    const got = job.steps[i] as unknown;
+    const at = `${id}.steps[${i}]`;
+    if (got === undefined) return;
+    if (!got || typeof got !== "object") return void out.push(`${at} must be a step object`);
+    const step = got as Record<string, unknown>;
+    for (const key of Object.keys(step)) if (!(key in want)) out.push(`${at}.${key} isn't in the ${id} template: remove it`);
+    for (const key of Object.keys(want)) if (!(key in step)) out.push(`${at}.${key} is missing: expected ${show((want as Record<string, unknown>)[key])}`);
+    if (want.uses !== undefined && typeof step.uses === "string") {
+      const [action, ref = ""] = step.uses.split("@");
       if (action !== want.uses || !/^(v\d+|[0-9a-f]{40})$/.test(ref)) out.push(`${at}.uses must be ${want.uses}@<v-major or commit SHA>`);
     }
-    if (want.name !== undefined && "name" in got && norm(got.name) !== norm(want.name)) out.push(`${at}.name must be ${show(want.name)}`);
+    for (const key of ["id", "name"] as const) if (want[key] !== undefined && key in step && !matches(step[key], want[key]!)) out.push(`${at}.${key} must be ${show(want[key])}`);
     // The command is compared byte for byte: collapsing a newline would split its arguments onto another line.
-    if (want.run !== undefined && "run" in got && (typeof got.run !== "string" || got.run.replace(/\n$/, "") !== want.run)) out.push(`${at}.run must be exactly ${show(want.run)}, byte for byte (one trailing newline allowed)`);
-    if (want.with !== undefined && got.with !== undefined) {
-      const lower = Object.fromEntries(Object.entries(got.with).map(([k, v]) => [k.toLowerCase(), v]));
+    if (want.run !== undefined && "run" in step && !runMatches(step.run, want.run))
+      out.push(`${at}.run must be exactly ${show(want.run)}, byte for byte (one trailing newline allowed)`);
+    if (want.with !== undefined && step.with !== undefined) {
+      const lower = Object.fromEntries(Object.entries((step.with ?? {}) as Record<string, unknown>).map(([k, v]) => [k.toLowerCase(), v]));
       const keys = Object.keys(want.with);
-      if (Object.keys(lower).length !== keys.length || keys.some((k) => norm(lower[k]) !== norm(want.with![k]))) out.push(`${at}.with must be exactly ${show(want.with)}`);
+      if (Object.keys(lower).length !== keys.length || keys.some((k) => !matches(lower[k], want.with![k]))) out.push(`${at}.with must be exactly ${show(Object.fromEntries(keys.map((k) => [k, show(want.with![k])])))}`);
     }
   });
   return out;
@@ -404,8 +476,31 @@ function templateProblems(job: Job): string[] {
 
 /** Every string in a value, so a secrets reference can't hide in a key or a nested object. */
 const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [k, ...strings(x)]) : []);
+/** True when a job mentions secrets other than the allowed names, in any form (secrets['X'], toJSON(secrets), spacing). */
+const readsOtherSecrets = (job: unknown, allowed: string[]) => {
+  const ok = allowed.length ? new RegExp(`\\bsecrets\\.(${allowed.join("|")})\\b`, "g") : undefined;
+  return strings(job).some((text) => /\bsecrets\b/.test(ok ? text.replace(ok, "") : text));
+};
+/** The templates' secrets: the three OpenID Connect identifiers, and the Foundry job's project endpoint. */
+const OIDC_SECRET_NAMES = ["AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"];
 const ALLOWED_JOBS = ["course-gate", "foundry-eval", "promote"];
-const ALLOWED_SECRET = /\bsecrets\.AZURE_(CLIENT|TENANT|SUBSCRIPTION)_ID\b/g;
+
+/** The course gate and the Foundry job against their templates, and the secrets each may read. */
+function gateAndFoundryTemplateProblems(workflow: Workflow): string[] {
+  const out: string[] = [];
+  const gate = workflow.jobs["course-gate"];
+  if (gate) {
+    out.push(...templateProblems(gate, COURSE_GATE_JOB, "course-gate"));
+    if (readsOtherSecrets(gate, [])) out.push("course-gate: reads secrets: the gate needs none");
+  }
+  const foundry = workflow.jobs["foundry-eval"];
+  if (foundry) {
+    out.push(...templateProblems(foundry, FOUNDRY_EVAL_JOB, "foundry-eval"));
+    if (readsOtherSecrets(foundry, [...OIDC_SECRET_NAMES, "AZURE_AI_PROJECT_ENDPOINT"]))
+      out.push("foundry-eval: reads secrets other than the three OpenID Connect identifiers and AZURE_AI_PROJECT_ENDPOINT");
+  }
+  return out;
+}
 
 /**
  * The promote job's rules. The job must match PROMOTE_JOB exactly; the checks before that comparison explain the
@@ -485,13 +580,13 @@ export function promotionProblems(workflow: Workflow): string[] {
   else if (!/agent=\S+.*>>\s*"?\$GITHUB_OUTPUT"?/.test(source.run ?? "")) problems.push(`course-gate: step ${source.id} must write agent=<name:version> to $GITHUB_OUTPUT`);
 
   // Any secrets reference other than the three identifiers, in any form (secrets['X'], toJSON(secrets), spacing).
-  if (strings(promote).some((text) => /\bsecrets\b/.test(text.replace(ALLOWED_SECRET, ""))))
+  if (readsOtherSecrets(promote, OIDC_SECRET_NAMES))
     problems.push("promote: reads secrets other than secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID and secrets.AZURE_SUBSCRIPTION_ID");
   // Workflow-level defaults and env apply to every job, so they reach promote too.
   if (workflow.defaults !== undefined) problems.push("defaults at workflow level apply to the promote job (a shell or working-directory changes what the deploy command runs): remove them");
   if (strings(workflow.env ?? {}).some((text) => /\bsecrets\b/.test(text))) problems.push("env at workflow level reads secrets, which then reach the promote job: keep secrets out of workflow-level env");
   // The template: the promote job must match PROMOTE_JOB exactly.
-  problems.push(...templateProblems(original));
+  problems.push(...templateProblems(original, PROMOTE_JOB, "promote"));
   return problems;
 }
 
@@ -558,6 +653,7 @@ export function workflowProblems(input: Workflow, dataset: FoundryDataset): stri
     if (!foundry.environment) problems.push("foundry-eval: run in a protected environment");
     if (foundry.permissions?.["id-token"] !== "write") problems.push("foundry-eval: needs id-token: write for the OpenID Connect sign-in");
   }
+  problems.push(...gateAndFoundryTemplateProblems(input));
   problems.push(...promotionProblems(input));
   if (dataset.evaluators.length === 0) problems.push("the dataset lists no evaluators");
   if (verified(gateJob ?? ({ steps: [] } as unknown as Job))?.sha !== datasetFile(dataset).sha256) problems.push("the verified sha256 is not the dataset's: re-pin it in a reviewed commit");

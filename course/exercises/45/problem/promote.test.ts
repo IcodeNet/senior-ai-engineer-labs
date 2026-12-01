@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { PROMOTE_COMMAND, PROMOTE_GUARD, PROMOTE_JOB, datasetFile, foundryDataset, promotionProblems, qualityGateWorkflow, toYaml, workflowProblems, type Workflow, type WorkflowOptions } from "./index.ts";
+import { COURSE_GATE_JOB, FOUNDRY_EVAL_GUARD, FOUNDRY_EVAL_JOB, PROMOTE_COMMAND, PROMOTE_GUARD, PROMOTE_JOB, datasetFile, foundryDataset, promotionProblems, qualityGateWorkflow, toYaml, workflowProblems, type Workflow, type WorkflowOptions } from "./index.ts";
 
 const DATASET = foundryDataset("northbank-heldout-v3", ["builtin.groundedness", "builtin.relevance"], [{ query: "Is there a fee for an unarranged overdraft?" }, { query: "How do I freeze my card?" }]);
 const sha = (c: string) => c.repeat(40);
@@ -226,5 +226,54 @@ describe("promotion after evaluation", () => {
     assert.match(reusable, /promote: has no steps list \(a job-level uses: runs a reusable workflow/);
     assert.match(reusable, /promote\.uses isn't in the promote template/);
     assert.doesNotThrow(() => all((w) => (w.jobs["foundry-eval"] = { name: "x", "runs-on": "ubuntu-latest", uses: "o/r/.github/workflows/e.yml@main" } as unknown as Workflow["jobs"][string])));
+  });
+
+  test("foundry-eval matches its template, so it can't become a production deployer", () => {
+    const all = (change: (w: Workflow) => void) => {
+      const w = qualityGateWorkflow(OPTIONS);
+      change(w);
+      return workflowProblems(w, DATASET).join("\n");
+    };
+    const f = (w: Workflow) => w.jobs["foundry-eval"];
+    assert.equal(all(() => undefined), "", "the canonical workflow passes");
+    assert.equal(
+      all((w) => {
+        f(w).if = `\${{ ${FOUNDRY_EVAL_GUARD.replace(/ && /g, "  &&\n  ")} }}`;
+        f(w).environment = { name: "Live-Evaluation" };
+        f(w).steps[2].with = Object.fromEntries(Object.entries(f(w).steps[2].with!).map(([k, v]) => [k.toUpperCase(), v]));
+      }),
+      "",
+      "whitespace, ${{ }}, input-name case and environment-name case may vary",
+    );
+    const cases: [string, (w: Workflow) => void, RegExp][] = [
+      ["environment production", (w) => (f(w).environment = "production"), /foundry-eval\.environment must be "live-evaluation"/],
+      ["an az deployment step", (w) => f(w).steps.push({ run: "az deployment group create -g rg -f main.bicep\n" }), /foundry-eval\.steps has 5 steps: expected 4/],
+      ["a promote.sh github.sha step", (w) => f(w).steps.splice(3, 0, { run: './scripts/promote.sh "${{ github.sha }}"\n' }), /foundry-eval\.steps has 5 steps: expected 4/],
+      ["a creds login", (w) => (f(w).steps[2].with = { creds: "${{ secrets.AZURE_CREDENTIALS }}" }), /foundry-eval\.steps\[2\]\.with must be exactly[\s\S]*foundry-eval: reads secrets other than/],
+      ["extra env secrets", (w) => (f(w).steps[3].env = { S: "${{ secrets.SP_PASSWORD }}" }), /foundry-eval\.steps\[3\]\.env isn't in the foundry-eval template[\s\S]*foundry-eval: reads secrets other than/],
+      ["a widened guard", (w) => (f(w).if = `${FOUNDRY_EVAL_GUARD} || true`), /foundry-eval\.if must be/],
+      ["an or'd opt-in", (w) => (f(w).if = "vars.FOUNDRY_EVAL_GATE == 'true' || github.event.pull_request.head.repo.full_name == github.repository"), /foundry-eval\.if must be/],
+      ["a container", (w) => Object.assign(f(w), { container: "ghcr.io/evil/img" }), /foundry-eval\.container isn't in the foundry-eval template/],
+      ["a different endpoint secret", (w) => (f(w).steps[3].with!["azure-ai-project-endpoint"] = "${{ secrets.OTHER }}"), /foundry-eval\.steps\[3\]\.with must be exactly/],
+    ];
+    for (const [label, change, expected] of cases) assert.match(all(change), expected, label);
+    const together = all((w) => [0, 1, 5, 7].forEach((i) => cases[i][1](w)));
+    for (const i of [0, 5, 7]) assert.match(together, cases[i][2], `all at once: ${cases[i][0]}`);
+    assert.equal(FOUNDRY_EVAL_JOB.steps.length, 4);
+  });
+
+  test("course-gate matches its template: no environment, sign-in, secrets, id-token or other commands", () => {
+    const all = (change: (w: Workflow) => void) => {
+      const w = qualityGateWorkflow(OPTIONS);
+      change(w);
+      return workflowProblems(w, DATASET).join("\n");
+    };
+    const g = (w: Workflow) => w.jobs["course-gate"];
+    assert.match(all((w) => (g(w).environment = "production")), /course-gate\.environment isn't in the course-gate template/);
+    assert.match(all((w) => g(w).steps.splice(0, 0, { uses: `azure/login@${"c".repeat(40)}`, with: { creds: "${{ secrets.AZURE_CREDENTIALS }}" } })), /course-gate\.steps has 6 steps[\s\S]*course-gate: reads secrets: the gate needs none/);
+    assert.match(all((w) => (g(w).permissions = { contents: "read", "id-token": "write" })), /course-gate\.permissions isn't in the course-gate template/);
+    assert.match(all((w) => (g(w).steps[3].run = "npm ci\nnpm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json\n./scripts/promote.sh x\n")), /course-gate\.steps\[3\]\.run must be exactly/);
+    assert.match(all((w) => (g(w).steps[4].run = 'echo "agent=${{ github.sha }}" >> "$GITHUB_OUTPUT"\n')), /course-gate\.steps\[4\]\.run must be exactly/);
+    assert.equal(COURSE_GATE_JOB.steps.length, 5);
   });
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { ApprovalGate, NORTHBANK_SPECIALISTS, NORTHBANK_TOOLS, callFingerprint, defineTeam, dispatch, handleTurn, route, runConcurrent, runSequential, toolsFor, type SpecialistModel, type StageModel, type Team, type ToolCall } from "./index.ts";
+import { ApprovalGate, NORTHBANK_SPECIALISTS, NORTHBANK_TOOLS, callFingerprint, defineTeam, dispatch, handleTurn, route, runConcurrent, runSequential, toolsFor, type SpecialistModel, type StageModel, type StageResult, type Team, type ToolCall } from "./index.ts";
 
 const team = (): Team => defineTeam(NORTHBANK_SPECIALISTS, NORTHBANK_TOOLS);
 const OPEN: ToolCall = { name: "open_case", args: { topic: "card declined abroad", priority: "normal" } };
@@ -297,5 +297,57 @@ describe("concurrent orchestration: a fan-out with a timeout and a deterministic
     const turn = { userId: "alice", message: "Open a case", approvals: Object.create({ cases: "ap-1" }) as Record<string, string> };
     const [, cases] = await runConcurrent(team(), gate, turn, ["faq", "cases"], { faq: ok, cases: () => ({ calls: [OPEN], output: "" }) }, run, { timeoutMs: 10 });
     assert.equal(cases.outcomes[0].outcome, "needs-approval", "an inherited approval id is not the user's");
+  });
+});
+
+describe("model output is checked before it runs", () => {
+  test("concurrent: a participant with no calls list is failed, and a valid approved one still runs and is reported", async () => {
+    const first = dispatch(team(), gate, { userId: "alice", specialist: "cases", call: OPEN }, run) as { approvalId: string };
+    gate.decide(first.approvalId, { userId: "alice", approve: true, nonce: gate.promptsFor("alice")[0].nonce });
+    const results = await runConcurrent(team(), gate, { userId: "alice", message: "Open a case", approvals: { cases: first.approvalId } }, ["faq", "cases"], {
+      faq: () => ({ output: "no calls" }) as unknown as StageResult,
+      cases: () => ({ calls: [OPEN], output: "opened" }),
+    }, run, { timeoutMs: 100 });
+    assert.deepEqual(results[0], { specialist: "faq", status: "failed", reason: "malformed result: calls is not a list", outcomes: [] });
+    assert.deepEqual(results[1].outcomes.map((o) => o.outcome), ["ran"]);
+    assert.deepEqual(ran.map((c) => c.name), ["open_case"]);
+  });
+
+  test("concurrent: results are all checked before any call is dispatched", async () => {
+    const results = await runConcurrent(team(), gate, { userId: "alice", message: "x" }, ["faq", "cases"], {
+      faq: () => ({ calls: [{ name: "search_faq", args: { query: "fees" } }], output: "ok" }),
+      cases: () => ({ calls: [{ name: "get_case_status", args: { caseId: "C-1" } }, null], output: "bad" }) as unknown as StageResult,
+    }, run, { timeoutMs: 100 });
+    assert.deepEqual(results.map((r) => r.status), ["done", "failed"]);
+    assert.match((results[1] as { reason: string }).reason, /calls\[1\] is not an object/);
+    assert.deepEqual(ran.map((c) => c.name), ["search_faq"], "nothing from the malformed participant runs");
+  });
+
+  test("sequential: a stage with calls: [null] stops the pipeline without throwing, and none of its calls run", async () => {
+    const result = await runSequential(team(), gate, { userId: "alice", message: "x" }, ["faq", "cases"], {
+      faq: () => ({ calls: [{ name: "search_faq", args: { query: "fees" } }], output: "ok" }),
+      cases: () => ({ calls: [null], output: "bad" }) as unknown as StageResult,
+    }, run);
+    assert.deepEqual(result, { status: "stopped", at: "cases", reason: "malformed result: calls[0] is not an object", stages: [result.stages[0]] });
+    assert.deepEqual(ran.map((c) => c.name), ["search_faq"]);
+  });
+
+  test("dispatch reads a call once: a name that changes between reads can't show the gate one tool and the executor another", async () => {
+    for (const flipAfter of [0, 1, 2, 3, 5]) {
+      ran = [];
+      let reads = 0;
+      const shifty = { get name() { return reads++ < flipAfter ? "search_faq" : "open_case"; }, args: { topic: "card declined abroad", priority: "normal" } } as ToolCall;
+      const out = dispatch(team(), gate, { userId: "alice", specialist: "faq", call: shifty }, run);
+      if (out.outcome === "ran") assert.deepEqual(ran.map((c) => c.name), [out.tool], "the executor gets the name the gate checked");
+      assert.ok(!ran.some((c) => c.name === "open_case"), "open_case never runs without approval");
+    }
+    ran = [];
+    let reads = 0;
+    const shifty = { get name() { return reads++ < 2 ? "search_faq" : "open_case"; }, args: { query: "fees" } } as ToolCall;
+    const [faq] = await runConcurrent(team(), gate, { userId: "alice", message: "x" }, ["faq"], { faq: () => ({ calls: [shifty], output: "" }) }, run, { timeoutMs: 100 });
+    assert.ok(!ran.some((c) => c.name === "open_case"));
+    assert.deepEqual(ran.map((c) => c.name), faq.outcomes.filter((o) => o.outcome === "ran").map((o) => o.tool));
+    const uncopyable = { name: "search_faq", args: { query: "fees", callback: () => "x" } } as ToolCall;
+    assert.deepEqual(dispatch(team(), gate, { userId: "alice", specialist: "faq", call: uncopyable }, run), { tool: "(invalid)", outcome: "refused", reason: "the call can't be read or copied" });
   });
 });

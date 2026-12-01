@@ -139,6 +139,8 @@ export function dispatch(
   input: { userId: string; specialist: string; call: ToolCall; approvalId?: string },
   run: (call: ToolCall) => unknown,
 ): Outcome {
+  // TODO: first read the call once into a copy { name: String(name), args: structuredClone(args) } (not an object, args not an
+  // TODO: object, or a failed copy → refused with tool "(invalid)"); use only the copy below, for the report and for run.
   // TODO: unknown specialist, or a tool it doesn't own ("<tool> belongs to <owner>, not <specialist>" / "<tool> is not a tool") → refused.
   // TODO: a side effect without approvalId → needs-approval with the pending approval's id and the message "waiting for the
   // TODO: user to approve" (never the nonce); with one → gate.consume,
@@ -190,7 +192,7 @@ export interface SequentialStage {
   output: string;
   outcomes: Outcome[];
 }
-export type SequentialResult = { status: "done"; stages: SequentialStage[] } | { status: "paused" | "stopped"; at: string; stages: SequentialStage[] };
+export type SequentialResult = { status: "done"; stages: SequentialStage[] } | { status: "paused" | "stopped"; at: string; stages: SequentialStage[]; reason?: string };
 
 /**
  * Sequential orchestration: run the specialists in the pipeline's order, each seeing the message and the earlier outputs.
@@ -206,7 +208,9 @@ export async function runSequential(
   run: (call: ToolCall) => unknown,
 ): Promise<SequentialResult> {
   // TODO: check the pipeline (at least one; known, unique specialists; each with a model, looked up with Object.hasOwn).
-  // TODO: for each stage in order: call its model with the message and the earlier outputs, dispatch every call through the
+  // TODO: for each stage in order: call its model with the message and the earlier outputs; a malformed result (not an object,
+  // TODO: output not a string, calls not a list of { name: string, args: object }) → { status: "stopped", at, reason:
+  // TODO: "malformed result: …" } with nothing from it dispatched. Otherwise dispatch every call through the
   // TODO: gate with turn.approvals[specialist] (Object.hasOwn), record { specialist, output, outcomes }; a refused call →
   // TODO: { status: "stopped", at }, a pending approval → { status: "paused", at }; later stages don't run. Else "done".
   throw new Error("Not implemented: runSequential");
@@ -234,6 +238,7 @@ export async function runConcurrent(
   // TODO: timeoutMs a positive integer (RangeError); check the participants as for runSequential.
   // TODO: start every model at once with previous: [] and its own AbortSignal; race each against the timeout (abort it,
   // TODO: "timed-out", "no answer within <ms> ms"; clear the timer); a throw is "failed" with its message.
+  // TODO: check every result's shape before dispatching any (as in runSequential); a malformed one is "failed", "malformed result: …".
   // TODO: merge in the participants' order, and only then dispatch each "done" participant's calls through the gate in that order.
   throw new Error("Not implemented: runConcurrent");
 }

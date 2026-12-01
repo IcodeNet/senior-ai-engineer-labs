@@ -12,7 +12,7 @@ Module 1–2  search foundations and index design
 Module 3    provision and load a real index
             paid: Azure, with set-up and shutdown
 Module 4–6  chunking and embeddings, retrieval modes,
-            governance and security
+            secure retrieval
             paid: optional live tests
 Module 7    evaluation (offline)
 Module 8    a grounded-answer API with citations
@@ -22,7 +22,7 @@ Module 10   an agent that uses Search as a tool
             paid: optional live test
 Module 11   operate, shut down, capstone (offline)
 Advanced    agents and MCP, production AI,
-            architecture drills
+            design drills
 ```
 
 Why a senior engineer cares: most "RAG" failures are retrieval and governance failures, not model failures. A model can only quote what retrieval gave it, and can only leak what retrieval was allowed to return. If you can design, measure and explain the retrieval layer, you can explain the whole system.

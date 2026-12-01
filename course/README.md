@@ -100,7 +100,7 @@ Everything goes into one resource group, tagged `course=senior-ai-engineer-labs`
 
 Region and models are set in `azure/config.json` (default `swedencentral`). `azure:plan` refuses models that your region does not offer or that retire within a week; change the config if it does. List prices come from the public Azure Retail Prices API and may differ from your agreement.
 
-## Module 6 — governance and security (steps 6.1–6.5)
+## Module 6 — secure retrieval (steps 6.1–6.5)
 
 **Objective:** make "only approved, in-date content, only for users allowed to see it" a property the server enforces and a reviewer can verify; call the service keyless with least-privilege roles; and treat retrieved text as data, never as instructions.
 
@@ -154,7 +154,7 @@ Region and models are set in `azure/config.json` (default `swedencentral`). `azu
 - **Cost:** offline, £0. Step 11.1's prices are illustrative fixtures, not quotes (`npm run azure:prices` shows live list prices). Step 11.3 (Shut down, verify and capstone) runs **Shut down Azure** and **Verify cost is zero** through the course actions; the banner clears only when Verify finds nothing. Diagnostic settings and Log Analytics are taught in theory only and never created.
 - **Limitations:** tier limits are copied from Microsoft Learn with the date checked and vary by service creation date and region; the planner needs a measured per-replica QPS; the log analysis runs on synthetic records; the completion checker runs on a snapshot passed to it and does not read the workspace.
 
-## Advanced A1 — agent engineering and MCP (local, free; steps A1.1–A1.9)
+## Advanced A1 — agents and MCP (local, free; steps A1.1–A1.9)
 
 **Objective:** build a tool-using expenses assistant the way you would ship one — validated tool calls, a bounded loop, safe retries, explicit control flow, human approval for high-impact actions, MCP on both sides, and an evaluation suite that includes prompt injection through tool outputs.
 

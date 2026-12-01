@@ -42,13 +42,13 @@ Generated code is untrusted output, like a retrieved document. `checkGeneratedFi
 - The output must be text, at most 400 printable ASCII characters. A newline, a control character or a look-alike letter is refused.
 - It must pass step 2.3's `validateFilter` against the index schema. So `or true`, `search.ismatch(...)`, comments, `;`, code fences, unbalanced quotes and an unknown field are all refused.
 - It may use only the fields the user may filter on. The approval and expiry fields are the server's to enforce, so the generated filter can't use them.
-- Whatever passes is and-ed behind step 2.3's governance filter. A generated filter can only narrow the governed set, never widen it. Any failure means no filter and no query, never a query without the user's filter.
+- Whatever passes is and-ed behind step 2.3's governance filter. That filter is the server's own, and `filterPolicyProblems` checks it with the same checker at startup and before every use: if it doesn't pass, no generated filter is used. The check reads the policy once into a copy, and the filter it sends is built from that copy, so the governance filter that is checked is the one that is sent. A generated filter can only narrow the governed set, never widen it. Any failure means no filter and no query, never a query without the user's filter.
 
 `odata.ts`, `schema.ts` and `filter.ts` are copies of step 2.3's tokenizer, index model and filter checker.
 
 **What stays outside this step.**
 
-- **No live deployment is called.** The code model is a deterministic fake that returns recorded outputs, so the step costs nothing. Consuming a second live deployment would bill tokens per request, and it would need the course's cost notice and the owner's approval.
+- **No live deployment is called.** The code model is a deterministic fake that returns recorded outputs, so the step costs nothing. A live model call is asynchronous (the Responses API returns a promise), so a real `CodeModel` is awaited first and the resolved text goes to `checkGeneratedFilter`. The checker refuses a promise itself as output that isn't text. Consuming a second live deployment would bill tokens per request, and it would need the course's cost notice and the owner's approval.
 - **Multimodal models are out of scope for this course.**
 
 **In production.** Replace point estimates with ranges (best/worst case per value), compute the weight at which the winner flips exactly, and record the scorecard as an ADR in `docs/architecture/`.
@@ -128,6 +128,7 @@ Implement in `index.ts`:
 - `northbankScorecard(candidates, field?, thresholds?)` → per role (`answer`, `rewrite`, `embed`, `filter`): `{ winner, ranking, rejected, reindex }`. Reject on thresholds, then score the rest on quality, P95 and cost with `scoreOptions`.
 - `routeTask(task)` → `{ role, kinds, reason }` for `answer-question`, `rewrite-query`, `embed-text` and `generate-filter`. Read only an own string `type`. Anything else gets `role: null` and an "unknown task" reason, never a guess.
 - `checkGeneratedFilter(output, policy)` → `{ ok, filter, problems }`, as described above. Never throw, never execute the output, and check the length before parsing.
+- `filterPolicyProblems(policy)` → the server's own policy problems: no fields or allowedFields list, an empty governance filter, or a governance filter that fails `validateFilter`. Call it at startup; `checkGeneratedFilter` runs the same check first. Never throw.
 - `generateFilter(model, request, policy)`: route to the filter role, call the model inside a `try`, and check its output. A model that throws gives no filter.
 
 ## Recap and next

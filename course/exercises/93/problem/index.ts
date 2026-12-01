@@ -185,17 +185,33 @@ export interface GeneratedFilterCheck {
 }
 
 /**
+ * Problems with the server's own filter policy. Call it at startup and refuse to serve filters while it returns any;
+ * checkGeneratedFilter checks the same again before every use. A governance filter that is empty, or that fails step
+ * 2.3's validateFilter against the policy's fields, is a problem, so it fails closed. It never throws.
+ */
+export function filterPolicyProblems(policy: FilterPolicy): string[] {
+  // TODO: fields and allowedFields must be lists ("the filter policy must have fields and allowedFields lists"); an empty
+  // TODO: governance → "the policy has no governance filter, so no generated filter is used"; each validateFilter problem
+  // TODO: of the governance filter → "the policy's governance filter is invalid, so no generated filter is used: <rule>: <message>";
+  // TODO: unreadable input → "the filter policy can't be read: <message>".
+  throw new Error("Not implemented: filterPolicyProblems");
+}
+
+/**
  * Check a code model's output before it is used as an OData $filter. The output is untrusted text: it is never executed or
  * evaluated, only read as a string. It must be a string of at most MAX_GENERATED_FILTER_LENGTH printable ASCII characters,
  * pass step 2.3's validateFilter against the index schema (so functions such as search.ismatch, a bare `true`, comments,
  * stray characters and unbalanced quotes are syntax errors), and use only allowedFields. When it passes, the governance
- * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. Any failure means
- * no filter and no query. It never throws.
+ * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. The policy is read
+ * once into a copy, and the checks and the filter sent use only that copy. Any failure means no filter and no query. It
+ * never throws.
  */
 export function checkGeneratedFilter(output: unknown, policy: FilterPolicy): GeneratedFilterCheck {
+  // TODO: first read the policy once (its own fields, allowedFields and governance, each field copied) and check that copy
+  // TODO: as filterPolicyProblems does: any problem refuses with those problems. Use only the copy from here on.
   // TODO: never throw, never execute or evaluate the output. Refuse (ok false, filter null, problems) when the output is not a
   // TODO: string, longer than MAX_GENERATED_FILTER_LENGTH (checked before parsing), has a character outside printable ASCII,
-  // TODO: is empty, fails validateFilter (each problem as "<rule>: <message>"), uses a field outside allowedFields
+  // TODO: is empty, fails validateFilter (each problem as "<rule>: <message>", without repeating a rule the message starts with), uses a field outside allowedFields
   // TODO: ("field-not-allowed: ..."), or the policy has no governance filter. Otherwise filter = "(<governance>) and (<filter>)".
   throw new Error("Not implemented: checkGeneratedFilter");
 }

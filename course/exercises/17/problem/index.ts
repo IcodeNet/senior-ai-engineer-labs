@@ -97,13 +97,15 @@ export interface FoundryFinding {
  */
 export function foundryPlanProblems(plan: FoundryPlan): FoundryFinding[] {
   // TODO: never throw: wrap the checks in try/catch; an exception → one invalid-plan finding "plan could not be read: <message>".
+  // TODO: check a snapshot of the plan, with each own enumerable property read once (arrays index by index); a symbol or
+  // TODO:   non-enumerable key is an unknown-field finding, and a cycle is unreadable.
   // TODO: read only own properties, check every type, and report any field not in the plan's shape as unknown-field.
   // TODO: account: wrong-kind (not AIServices), wrong-sku (not S0), no-project-management, no-account-identity, no-custom-subdomain
   // TODO:   (2 to 64 lowercase letters, numbers and hyphens), keys-enabled (disableLocalAuth not true).
   // TODO: project: invalid-name (2 to 64 characters, ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$), no-project-identity (not system-assigned).
   // TODO: connections: invalid-name, duplicate-connection, unexpected-connection (category not RemoteTool), wrong-auth-type
   // TODO:   (not ProjectManagedIdentity), stored-credential, wrong-audience, wrong-target (exactly the knowledge base MCP URL
-  // TODO:   with the documented api-version and nothing else), no-kb-connection when there is none.
+  // TODO:   with the documented api-version and nothing else, compared as written so api%2Dversion is refused), no-kb-connection when there is none.
   // TODO: roleAssignments: exactly FOUNDRY_ROLES: excess-role, duplicate-role, missing-role.
   throw new Error("Not implemented: foundryPlanProblems");
 }

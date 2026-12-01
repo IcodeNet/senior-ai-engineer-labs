@@ -256,29 +256,88 @@ export interface GeneratedFilterCheck {
   problems: string[];
 }
 
+/** A checker problem as one line: "<rule>: <message>", without repeating a rule the message already starts with. */
+const problemText = (p: { rule: string; message: string }) => (p.message.startsWith(`${p.rule}: `) ? p.message : `${p.rule}: ${p.message}`);
+
+/** A list's own elements, read once, or null when it isn't a dense list. */
+function ownList(value: unknown): unknown[] | null {
+  if (!Array.isArray(value)) return null;
+  const length = value.length;
+  const out: unknown[] = [];
+  for (let i = 0; i < length; i++) {
+    if (!Object.hasOwn(value, i)) return null;
+    out.push(value[i]);
+  }
+  return out;
+}
+
+/**
+ * Read the policy once into plain values: its own fields, allowedFields and governance, each read a single time, with each
+ * field copied. Every check and the filter that is sent use this copy, so a getter can't show the checks one policy and the
+ * query another. It can throw on unreadable input, which each caller turns into its own fail-closed result.
+ */
+function policySnapshot(policy: unknown): { policy: FilterPolicy | null; issues: string[] } {
+  const own = (key: string) => (Object.hasOwn(policy as object, key) ? (policy as Record<string, unknown>)[key] : undefined);
+  const noLists = { policy: null, issues: ["the filter policy must have fields and allowedFields lists"] };
+  if (!policy || typeof policy !== "object") return noLists;
+  const rawFields = ownList(own("fields"));
+  const rawAllowed = ownList(own("allowedFields"));
+  const governance = own("governance");
+  if (!rawFields || !rawAllowed) return noLists;
+  if (!rawFields.every((f) => f !== null && typeof f === "object") || !rawAllowed.every((a) => typeof a === "string"))
+    return { policy: null, issues: ["the filter policy's fields must be objects and its allowedFields must be names"] };
+  const fields = rawFields.map((f) => ({ ...(f as Field) }));
+  if (typeof governance !== "string" || governance.trim() === "") return { policy: null, issues: ["the policy has no governance filter, so no generated filter is used"] };
+  const snapshot: FilterPolicy = { fields, allowedFields: rawAllowed as string[], governance: governance.trim() };
+  const issues = validateFilter(snapshot.governance, fields).map((p) => `the policy's governance filter is invalid, so no generated filter is used: ${problemText(p)}`);
+  return issues.length > 0 ? { policy: null, issues } : { policy: snapshot, issues: [] };
+}
+
+/**
+ * Problems with the server's own filter policy. Call it at startup and refuse to serve filters while it returns any;
+ * checkGeneratedFilter checks the same again before every use. A governance filter that is empty, or that fails step
+ * 2.3's validateFilter against the policy's fields, is a problem, so it fails closed. It never throws.
+ */
+export function filterPolicyProblems(policy: FilterPolicy): string[] {
+  try {
+    return policySnapshot(policy).issues;
+  } catch (e) {
+    let detail = "an unreadable value";
+    try {
+      if (e instanceof Error && typeof e.message === "string") detail = e.message;
+    } catch {
+      // keep the generic detail
+    }
+    return [`the filter policy can't be read: ${detail}`];
+  }
+}
+
 /**
  * Check a code model's output before it is used as an OData $filter. The output is untrusted text: it is never executed or
  * evaluated, only read as a string. It must be a string of at most MAX_GENERATED_FILTER_LENGTH printable ASCII characters,
  * pass step 2.3's validateFilter against the index schema (so functions such as search.ismatch, a bare `true`, comments,
  * stray characters and unbalanced quotes are syntax errors), and use only allowedFields. When it passes, the governance
- * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. Any failure means
- * no filter and no query. It never throws.
+ * filter is and-ed in front, so even a filter that matches everything can only narrow the governed set. The policy is read
+ * once into a copy, and the checks and the filter sent use only that copy. Any failure means no filter and no query. It
+ * never throws.
  */
 export function checkGeneratedFilter(output: unknown, policy: FilterPolicy): GeneratedFilterCheck {
   const refuse = (problems: string[]): GeneratedFilterCheck => ({ ok: false, filter: null, problems });
   try {
+    // The server's own policy first: a governance filter that doesn't pass the same checker means no filter at all.
+    const { policy: checked, issues } = policySnapshot(policy);
+    if (!checked) return refuse(issues);
     if (typeof output !== "string") return refuse([`the model's output is ${output === null ? "null" : typeof output}, not text`]);
     if (output.length > MAX_GENERATED_FILTER_LENGTH) return refuse([`the filter is ${output.length} characters, more than ${MAX_GENERATED_FILTER_LENGTH}`]);
     if (/[^\x20-\x7E]/.test(output)) return refuse(["the filter has characters outside printable ASCII, such as a newline, a control character or a look-alike letter"]);
     const filter = output.trim();
     if (filter === "") return refuse(["the filter is empty"]);
-    const problems = validateFilter(filter, policy.fields).map((p) => `${p.rule}: ${p.message}`);
+    const problems = validateFilter(filter, checked.fields).map(problemText);
     if (problems.length > 0) return refuse(problems);
-    const allowed = new Set(policy.allowedFields);
+    const allowed = new Set(checked.allowedFields);
     const disallowed = [...new Set(tokenizeFilter(filter).filter((t) => t.kind === "field" && !allowed.has(t.value)).map((t) => t.value))];
     if (disallowed.length > 0) return refuse(disallowed.map((name) => `field-not-allowed: ${name} is not a field the generated filter may use`));
-    if (typeof policy.governance !== "string" || policy.governance.trim() === "") return refuse(["the policy has no governance filter, so no generated filter is used"]);
-    return { ok: true, filter: `(${policy.governance}) and (${filter})`, problems: [] };
+    return { ok: true, filter: `(${checked.governance}) and (${filter})`, problems: [] };
   } catch (e) {
     let detail = "an unreadable value";
     try {

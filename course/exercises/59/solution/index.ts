@@ -384,8 +384,25 @@ const ownString = (o: unknown, key: string): string | undefined => {
 export function readAgentVersion(body: unknown): AgentVersionRef | null {
   const name = ownString(body, "name");
   const version = ownString(body, "version");
-  return name && version ? { name, version } : null;
+  // An agent version always carries its definition; the SDK's deserializer refuses a body without one, so both adapters do.
+  const definition = body && typeof body === "object" && Object.hasOwn(body, "definition") ? (body as Record<string, unknown>).definition : undefined;
+  const hasDefinition = definition !== null && typeof definition === "object" && !Array.isArray(definition);
+  return name && version && hasDefinition ? { name, version } : null;
 }
+
+/** The caller's input, each named own field read once into a plain object; null when it can't be read. */
+function inputSnapshot<K extends string>(input: unknown, keys: readonly K[]): Record<K, unknown> | null {
+  try {
+    if (!input || typeof input !== "object") return null;
+    const copy = {} as Record<K, unknown>;
+    for (const key of keys) copy[key] = Object.hasOwn(input, key) ? (input as Record<string, unknown>)[key] : undefined;
+    return copy;
+  } catch {
+    return null;
+  }
+}
+const CREATE_FIELDS = ["agentName", "model", "connection", "mcpUrl"] as const;
+const ASK_FIELDS = ["agentName", "conversationId", "question", "userSearchToken"] as const;
 
 /**
  * The agent's answer: the text of every output_text part of every message in `output`, in order. A response that isn't
@@ -425,7 +442,9 @@ export async function foundryToken(credential: TokenProvider): Promise<string | 
  */
 export function restAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
   const send = options.fetch ?? ((url, init) => fetch(url, init));
-  async function call<T>(build: (token: string) => HttpCall, read: (body: unknown) => T | null): Promise<AgentResult<T>> {
+  async function call<T>(build: ((token: string) => HttpCall) | null, read: (body: unknown) => T | null): Promise<AgentResult<T>> {
+    // build works on a snapshot of the input, so both builds see the same values; the second is guarded all the same.
+    if (build === null) return { ok: false, failure: "invalid-input", status: null };
     try {
       build("validate");
     } catch {
@@ -433,7 +452,12 @@ export function restAgentClient(projectEndpoint: string, options: { credential: 
     }
     const token = await foundryToken(options.credential);
     if (token === null) return { ok: false, failure: "unauthorized", status: null };
-    const request = build(token);
+    let request: HttpCall;
+    try {
+      request = build(token);
+    } catch {
+      return { ok: false, failure: "invalid-input", status: null };
+    }
     let response: Response;
     try {
       response = await send(request.url, { method: request.method, headers: request.headers, body: request.body === undefined ? undefined : JSON.stringify(request.body) });
@@ -441,6 +465,8 @@ export function restAgentClient(projectEndpoint: string, options: { credential: 
       return { ok: false, failure: "transport-error", status: null };
     }
     if (response.status < 200 || response.status > 299) return { ok: false, failure: failureForStatus(response.status), status: response.status };
+    // Both calls answer 200. Any other success status is unexpected, so it fails closed (as the SDK's createVersion does).
+    if (response.status !== 200) return { ok: false, failure: "malformed-response", status: response.status };
     let body: unknown;
     try {
       body = JSON.parse(await response.text());
@@ -451,8 +477,14 @@ export function restAgentClient(projectEndpoint: string, options: { credential: 
     return value === null ? { ok: false, failure: "malformed-response", status: response.status } : { ok: true, value };
   }
   return {
-    createAgent: (o) => call((token) => createAgentRequest(projectEndpoint, { ...o, foundryToken: token }), readAgentVersion),
-    ask: (i) => call((token) => agentResponseRequest(projectEndpoint, { ...i, foundryToken: token }), readAnswer),
+    createAgent: (o) => {
+      const input = inputSnapshot(o, CREATE_FIELDS);
+      return call(input && ((token) => createAgentRequest(projectEndpoint, { ...(input as Parameters<AgentClient["createAgent"]>[0]), foundryToken: token })), readAgentVersion);
+    },
+    ask: (i) => {
+      const input = inputSnapshot(i, ASK_FIELDS);
+      return call(input && ((token) => agentResponseRequest(projectEndpoint, { ...(input as Parameters<AgentClient["ask"]>[0]), foundryToken: token })), readAnswer);
+    },
   };
 }
 
@@ -497,7 +529,8 @@ export function sdkAgentClient(projectEndpoint: string, options: { credential: T
   const base: Fetch = options.fetch ?? ((url, init) => fetch(url, init));
   const endpoint = projectEndpoint.replace(/\/+$/, "");
 
-  async function call<T>(build: (token: string) => HttpCall, run: (client: AIProjectClient, request: HttpCall, send: Fetch) => Promise<unknown>, read: (body: unknown) => T | null): Promise<AgentResult<T>> {
+  async function call<T>(build: ((token: string) => HttpCall) | null, run: (client: AIProjectClient, request: HttpCall, send: Fetch) => Promise<unknown>, read: (body: unknown) => T | null): Promise<AgentResult<T>> {
+    if (build === null) return { ok: false, failure: "invalid-input", status: null };
     let request: HttpCall;
     try {
       request = build("validate");
@@ -517,40 +550,64 @@ export function sdkAgentClient(projectEndpoint: string, options: { credential: T
         return { token, expiresOnTimestamp: Date.now() + 5 * 60_000 };
       },
     };
+    // The response as it arrived: its status, and its body text. The result is read from these bytes with the same readers
+    // the REST adapter uses, not from the SDK's deserialized object, so both adapters judge the same response.
+    let lastStatus: number | null = null;
+    let lastText: string | null = null;
     const send: Fetch = async (url, init) => {
+      let response: Response;
       try {
-        return await base(url, init);
+        response = await base(url, init);
       } catch (error) {
         transportFailed = true;
         throw error;
       }
+      lastStatus = response.status;
+      lastText = await response.clone().text();
+      return response;
+    };
+    const fromBody = (): AgentResult<T> => {
+      if (lastStatus !== 200) return { ok: false, failure: "malformed-response", status: lastStatus };
+      let body: unknown;
+      try {
+        body = JSON.parse(lastText ?? "");
+      } catch {
+        return { ok: false, failure: "malformed-response", status: lastStatus };
+      }
+      const value = read(body);
+      return value === null ? { ok: false, failure: "malformed-response", status: lastStatus } : { ok: true, value };
     };
     try {
       const client = new AIProjectClient(endpoint, credential, { httpClient: fetchHttpClient(send), retryOptions: { maxRetries: 0 } });
-      const value = read(await run(client, request, send));
-      return value === null ? { ok: false, failure: "malformed-response", status: 200 } : { ok: true, value };
+      await run(client, request, send);
+      return fromBody();
     } catch (error) {
       if (tokenFailed) return { ok: false, failure: "unauthorized", status: null };
       if (transportFailed) return { ok: false, failure: "transport-error", status: null };
-      const status = statusOf(error);
+      const status = statusOf(error) ?? lastStatus;
       if (status !== null && (status < 200 || status > 299)) return { ok: false, failure: failureForStatus(status), status };
-      return { ok: false, failure: "malformed-response", status: status ?? 200 };
+      // A 2xx the SDK couldn't deserialize: judge the bytes as the REST adapter does, so it fails closed there too.
+      const judged = fromBody();
+      return judged.ok ? { ok: false, failure: "malformed-response", status } : judged;
     }
   }
 
   return {
-    createAgent: (o) =>
-      call(
-        (token) => createAgentRequest(endpoint, { ...o, foundryToken: token }),
+    createAgent: (o) => {
+      const input = inputSnapshot(o, CREATE_FIELDS);
+      return call(
+        input && ((token) => createAgentRequest(endpoint, { ...(input as Parameters<AgentClient["createAgent"]>[0]), foundryToken: token })),
         (client, request) => {
           const body = request.body as { description?: string; definition: Parameters<AIProjectClient["agents"]["createVersion"]>[1] };
-          return client.agents.createVersion(o.agentName, body.definition, { description: body.description });
+          return client.agents.createVersion(input!.agentName as string, body.definition, { description: body.description });
         },
         readAgentVersion,
-      ),
-    ask: (i) =>
-      call(
-        (token) => agentResponseRequest(endpoint, { ...i, foundryToken: token }),
+      );
+    },
+    ask: (i) => {
+      const input = inputSnapshot(i, ASK_FIELDS);
+      return call(
+        input && ((token) => agentResponseRequest(endpoint, { ...(input as Parameters<AgentClient["ask"]>[0]), foundryToken: token })),
         (client, request, send) =>
           // Learn's samples pass agent_reference and structured_inputs in the second argument's `body`, which the project
           // client merges into the request body. They go in the body here, so the request is the same JSON as the REST path.
@@ -559,7 +616,8 @@ export function sdkAgentClient(projectEndpoint: string, options: { credential: T
             .withOptions({ fetch: send as never, maxRetries: 0 })
             .responses.create(request.body as never),
         readAnswer,
-      ),
+      );
+    },
   };
 }
 

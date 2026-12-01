@@ -172,6 +172,13 @@ describe("parity: the REST and SDK adapters give identical results for the same 
     ["unauthorized", () => json(401, {})],
     ["server error", () => json(500, { error: { message: "boom" } })],
     ["not JSON", () => new Response("oops", { status: 200, headers: { "content-type": "application/json" } })],
+    ["a minimal version without a definition", () => json(200, { name: "northbank-faq", version: "1" })],
+    ["a version with an empty definition", () => json(200, { name: "northbank-faq", version: "1", definition: {} })],
+    ["a version whose definition is a string", () => json(200, { name: "northbank-faq", version: "1", definition: "prompt" })],
+    ["a version whose definition is a list", () => json(200, { name: "northbank-faq", version: "1", definition: [] })],
+    ["a 201 with a full version", () => json(201, VERSION_BODY)],
+    ["a 204 with no body", () => new Response(null, { status: 204 })],
+    ["a 200 with an empty body", () => new Response("", { status: 200, headers: { "content-type": "application/json" } })],
   ];
   test("createAgent and ask agree on every fixture, and send the same method, URL and body", async () => {
     for (const [name, reply] of fixtures) {
@@ -193,5 +200,44 @@ describe("parity: the REST and SDK adapters give identical results for the same 
     assert.equal(readAnswer({ id: "r", status: "completed", output_text: "x", output: [] }), null);
     assert.equal(readAnswer(Object.create({ id: "r", status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "x" }] }] })), null);
     assert.deepEqual(readAnswer(ANSWER_BODY), { responseId: "resp_1", text: "An unarranged overdraft costs 39.9% EAR [1]." });
+  });
+});
+
+describe("input is read once, so a getter that changes between reads can't make an adapter throw", () => {
+  test("a question that is valid on the first read and empty after it: both adapters read it once and agree", async () => {
+    for (const [name, make] of ADAPTERS) {
+      let reads = 0;
+      const flipping = { ...QUESTION, get question() { reads++; return reads === 1 ? QUESTION.question : ""; } };
+      const t = transport(() => json(200, ANSWER_BODY));
+      let result: unknown;
+      await assert.doesNotReject(async () => (result = await make(t.fetch).ask(flipping)), name);
+      assert.deepEqual(result, { ok: true, value: { responseId: "resp_1", text: "An unarranged overdraft costs 39.9% EAR [1]." } }, name);
+      assert.equal(reads, 1, `${name} reads the question once`);
+      assert.equal((t.requests[0].body as Record<string, unknown>).input, QUESTION.question, name);
+    }
+  });
+
+  test("an agent name that flips, and fields that throw when read, give invalid-input or a consistent request, never an exception", async () => {
+    for (const [name, make] of ADAPTERS) {
+      let reads = 0;
+      const flipping = { ...AGENT, get agentName() { reads++; return reads === 1 ? "northbank-faq" : "-bad-"; } };
+      const t = transport(() => json(200, VERSION_BODY));
+      const created = await make(t.fetch).createAgent(flipping);
+      assert.deepEqual(created, { ok: true, value: { name: "northbank-faq", version: "1" } }, name);
+      assert.equal(reads, 1, name);
+      assert.match(t.requests[0].url, /\/agents\/northbank-faq\/versions/, name);
+      const throwing = { ...QUESTION, get question(): string { throw new Error("boom"); } };
+      assert.deepEqual(await make(t.fetch).ask(throwing), { ok: false, failure: "invalid-input", status: null }, name);
+      assert.deepEqual(await make(t.fetch).ask(null as never), { ok: false, failure: "invalid-input", status: null }, name);
+      assert.deepEqual(await make(t.fetch).createAgent(Object.create(AGENT)), { ok: false, failure: "invalid-input", status: null }, `${name}: inherited fields aren't read`);
+    }
+  });
+
+  test("an unreadable 2xx reports its real status on both adapters", async () => {
+    for (const [name, make] of ADAPTERS) {
+      const t = transport(() => new Response(null, { status: 204 }));
+      assert.deepEqual(await make(t.fetch).createAgent(AGENT), { ok: false, failure: "malformed-response", status: 204 }, name);
+      assert.deepEqual(await make(t.fetch).ask(QUESTION), { ok: false, failure: "malformed-response", status: 204 }, name);
+    }
   });
 });

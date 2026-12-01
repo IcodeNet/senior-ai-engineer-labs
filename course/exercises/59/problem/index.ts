@@ -248,7 +248,8 @@ export function failureForStatus(status: number): AgentFailure {
 
 /** The created agent version, or null when the body isn't one. */
 export function readAgentVersion(body: unknown): AgentVersionRef | null {
-  // TODO: own, non-empty string name and version (at most 256 characters), else null.
+  // TODO: own, non-empty string name and version (at most 256 characters) and an own definition that is an object
+  // TODO:   (not null, not a list), else null.
   throw new Error("Not implemented: readAgentVersion");
 }
 
@@ -273,6 +274,8 @@ export async function foundryToken(credential: TokenProvider): Promise<string | 
  * credential and no key. Invalid input sends nothing; every error becomes a failure, never an exception.
  */
 export function restAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
+  // TODO: read the input's own fields once into a snapshot (unreadable → invalid-input), and build from that snapshot, the
+  // TODO:   second build inside a try too. Only status 200 succeeds; another 2xx is malformed-response with its status.
   // TODO: createAgent and ask build their call with createAgentRequest and agentResponseRequest. Invalid input gives
   // TODO:   invalid-input before any token or request; no token gives unauthorized; a fetch that throws gives
   // TODO:   transport-error; a non-2xx status gives failureForStatus(status); a body that isn't JSON or doesn't read
@@ -289,7 +292,9 @@ export function restAgentClient(projectEndpoint: string, options: { credential: 
  * are off, as on the REST path, and every SDK error maps to the same failures as the REST adapter. It never throws.
  */
 export function sdkAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
-  // TODO: validate with createAgentRequest / agentResponseRequest first: invalid input → invalid-input, nothing sent.
+  // TODO: snapshot the input as restAgentClient does, then validate with createAgentRequest / agentResponseRequest first:
+  // TODO:   invalid input → invalid-input, nothing sent. Read the result from the response bytes the transport saw (status
+  // TODO:   200 only) with readAgentVersion / readAnswer, not from the SDK's object, and report the real status.
   // TODO: new AIProjectClient(endpoint, credential, { httpClient, retryOptions: { maxRetries: 0 } }), where httpClient sends
   // TODO:   through the injected fetch; ask uses getOpenAIClient().withOptions({ fetch, maxRetries: 0 }).responses.create(body).
   // TODO: map errors as the REST adapter does: no token → unauthorized, fetch threw → transport-error, statusCode (RestError)

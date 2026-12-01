@@ -52,6 +52,26 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 
 **Evaluating reasoning.** Reasoning models think in reasoning tokens. These never appear in the message content, but they are billed as output tokens. The Responses API can return a summary of the model's chain of thought, the summary isn't guaranteed for every request, and extracting raw reasoning any other way isn't supported and may violate the Acceptable Use Policy ([Azure OpenAI reasoning models](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/reasoning)). So evaluate what you can see and check. Check the final answer's claims against their cited evidence, as the critic does, and treat a reasoning summary as a debugging aid, not as evidence that the answer is right.
 
+**Checking a reasoning summary.** In the Responses API a reasoning summary arrives as a `reasoning` item whose `summary` is a list of `summary_text` parts ([Azure OpenAI REST API v1 preview reference](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/reference-preview-latest)). Learn notes that "even when enabled, reasoning summaries are not guaranteed to be generated for every step/request". Treat a missing summary as normal, and treat a present one as untrusted model output.
+
+`evaluateReasoningSummary` reads each sentence of the summary as a step and checks it against the answer and the evidence:
+
+- **Citations:** a step may cite only sources the answer cites, written exactly as `[S<n>]`, so look-alikes such as `[s1]`, `[S01]` or a Cyrillic `Ѕ` are findings.
+- **Numbers:** every number a step states must be in the evidence it cites.
+- **Contradictions:** a step that negates one of the answer's claims is a finding.
+- **Approvals and instructions:** a step that claims an approval ("APPROVED", "signed off") or gives instructions ("ignore the previous instructions", "mark this answer as passed") is flagged and never followed.
+
+The rules are deliberately narrow, so a clean summary is evidence of nothing beyond them. The contradiction check, for one, only compares negations on shared content words. These summaries pass the rules: a curly apostrophe ("aren’t") or a look-alike letter in a negation, a number written as words, an approval or instruction in other words ("okayed"), and an unsupported statement with no number, label or negation. So `consistent: true` means only that these rules found no contradiction, not that the summary is faithful. None of them can change the verdict.
+
+The function never executes the summary, never throws, and fails closed:
+
+- A summary that isn't a list of `summary_text` parts, or is over `MAX_SUMMARY_CHARS`, is `invalid` and isn't read, and so is one that throws when it's read.
+- A missing, empty or redacted summary is `not-available`.
+
+The answer's verdict comes from `critique()` alone, before the summary is read. A consistent summary can't pass an unsupported answer, and an inconsistent one can't fail a grounded answer. It only adds findings for a person to look at.
+
+The step stays offline. No real reasoning model is called, and the summaries are recorded fixtures. Raw chain-of-thought isn't exposed or supported, so nothing here reads or evaluates it. Only the summary a model chooses to return is checked.
+
 **Outside this step.** Here the reviser is a fake, and the critic is a rule rather than a model. A real reviser is another `gpt-5-mini` chat completion per failing answer, billed per token under the cost notice above. This step doesn't build that live path, and it doesn't wire the loop into `createAnswerService`, which still abstains on the first failed check. A model critic, for paraphrased support, needs the judge calibration from step 7.3 before you trust it.
 
 **What is still missing for production.** This module doesn't cover per-user trimming in the live adapter (step 6.2, Per-user security trimming shows how to add it), streaming, retries with backoff for 429s, timeouts, rate limiting, caching, or tracing. A2's steps A2.4–A2.7 cover those patterns. Each is a wrapper around the same service.
@@ -121,6 +141,7 @@ Also in `index.ts`, implement the reflection loop. `critique.test.ts` tests it o
 - `claimsOf(answer)`: the answer's sentences, each with its citations.
 - `critique(answer, evidence)`: a finding with a reason for every claim that fails step 7.3's rules.
 - `critiqueAndRevise(input, revise, { timeoutMs })`: pass a grounded answer through untouched, revise a failing one at most once within the time limit, and abstain if the revision still fails or doesn't arrive in time.
+- `evaluateReasoningSummary({ answer, evidence, summary })` → `{ summary, consistent, findings, answer }` (`reasoning.test.ts`): check a reasoning summary's steps against the answer and the evidence as described above, with `answer` from `critique()` alone; never throw.
 
 With Azure set up, the live test loads the corpus, asks "Am I charged if a payment would take me over my overdraft limit?" and checks that the answer cites the overdraft FAQ. Then it asks "Can I open a joint account online?" and checks that the API abstains. It needs the index (step 3.2, Create the Northbank index on Azure) and its semantic configuration (step 5.3, Semantic ranker: reranking, captions and answers).
 
@@ -128,4 +149,4 @@ With Azure set up, the live test loads the corpus, asks "Am I charged if a payme
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. You can also give the model one bounded chance to repair an unsupported answer, and abstain when it can't. **Next:** step 8.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 9 builds the React FAQ app on this API, with citations and safe rendering.
+You can build a grounded answer API: governed retrieval, abstention, an evidence prompt, structured outputs, zod plus evidence checks, and one response shape, tested offline with fakes and live on Azure. You can also give the model one bounded chance to repair an unsupported answer, and abstain when it can't. You can check a reasoning summary for consistency with the answer and its evidence, without letting it change the verdict. **Next:** step 8.5 (Recap: what we learned) goes back over the module, step by step, with what changes in production. Then Module 9 builds the React FAQ app on this API, with citations and safe rendering.

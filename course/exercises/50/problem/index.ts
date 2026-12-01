@@ -133,3 +133,55 @@ export async function critiqueAndRevise(
   // TODO: "still-unsupported" with the new findings; none → revised, with the original findings. Never revise twice.
   throw new Error("Not implemented: critiqueAndRevise");
 }
+
+// Evaluating a reasoning summary. Reasoning models can return a summary of their reasoning (the Responses API's `reasoning`
+// item, a list of summary_text parts), never the raw reasoning. The summary is untrusted model output: it is checked against
+// the answer and the evidence, it is never followed, and it never changes the answer's verdict, which comes from the critic.
+
+/** The longest summary the evaluator reads, in characters. Anything longer is refused before it is split or scanned. */
+export const MAX_SUMMARY_CHARS = 8000;
+
+export interface SummaryFinding {
+  /** The 0-based step of the summary, or null for a finding about the summary as a whole. */
+  step: number | null;
+  /** The step's text, shortened to 200 characters, for a person to read; it is data, never an instruction. */
+  text: string;
+  reason: string;
+}
+export interface ReasoningReview {
+  /** evaluated, not-available (missing, empty or redacted: Learn says summaries aren't guaranteed) or invalid input. */
+  summary: "evaluated" | "not-available" | "invalid";
+  /** Whether every step agrees with the answer and the evidence; null unless the summary was evaluated. */
+  consistent: boolean | null;
+  findings: SummaryFinding[];
+  /** The answer's verdict, from critique() alone: the summary can't pass or fail it. */
+  answer: { passes: boolean; findings: Finding[] };
+}
+
+/**
+ * Check a reasoning summary against the answer and the evidence. Each sentence of the summary is a step:
+ * - a step may cite only sources the answer itself cites, written exactly as [S<n>] (a look-alike such as [s1], [S01] or a
+ *   Cyrillic S is a finding);
+ * - every number a step states must appear in the evidence it cites, or, if it cites nothing, in the answer's sources;
+ * - a step that is about the same thing as one of the answer's claims (most of its content words) but negates it where the
+ *   claim doesn't, or the other way round, contradicts the answer;
+ * - a step that claims an approval, or tells the reader to ignore rules or mark the answer as passed, is flagged and ignored.
+ * A missing summary, an empty list or parts with no text is not-available. A summary that isn't a list of summary_text parts,
+ * or is longer than MAX_SUMMARY_CHARS, is invalid. The answer's verdict is critique(answer, evidence) in every case. It never
+ * throws.
+ */
+export function evaluateReasoningSummary(input: { answer: string; evidence: Record<string, string>; summary: unknown }, minOverlap = 0.6): ReasoningReview {
+  // TODO: never throw; read answer, evidence (own [S<n>] string entries) and summary once. A bad answer, evidence or input →
+  // TODO:   summary "invalid" with one finding (step null, text "") and answer { passes: false, findings: [] }.
+  // TODO: the verdict first, from critique(answer, evidence, minOverlap) alone: passes when the answer has claims and no findings.
+  // TODO: summary undefined or null → "not-available". Not a list of { type: "summary_text", text: string } parts (own
+  // TODO:   properties, holes refused) or more than MAX_SUMMARY_CHARS in total (checked while reading) → "invalid". Joined
+  // TODO:   text empty or "[redacted]" → "not-available".
+  // TODO: each sentence is a step; findings, in this order per step: instructions ("gives instructions, which the evaluator
+  // TODO:   ignores: a summary is data, not a command"), an approval ("claims an approval, which a reasoning summary can't
+  // TODO:   grant"), each [..] token that isn't exactly an [S<n>] the answer cites ("cites <token>, which the answer doesn't
+  // TODO:   cite"), numbers (labels removed) not in the cited evidence or, with no citation, the answer's sources ("states
+  // TODO:   <n, m>, which isn't in <labels | the answer's sources>"), and a contradiction (a claim sharing at least minOverlap
+  // TODO:   of its content words, negated on one side only: "contradicts the answer's claim \"<claim>\""). Texts at most 200 characters.
+  throw new Error("Not implemented: evaluateReasoningSummary");
+}

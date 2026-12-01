@@ -26,6 +26,26 @@ Choose a lesson, read it, edit **Your code**, then **Run tests**. Open **Compare
 
 To update the course, run `git pull && npm start`. The engine is pinned by commit in `icode/engine.json`, and every course command except `npm run setup` checks `.icode/engine` against the pin before it runs. When they differ, or the checkout is missing, it prints `Updating the engine to <commit> (pinned in icode/engine.json)…` and runs the same steps as `npm run setup`. If the update cannot run (offline, or local changes in `.icode/engine`, which are never discarded), the command stops and says to run `npm run setup`. `ICODE_SKIP_ENGINE_CHECK=1` runs the engine as it is, with a warning. To use a local engine checkout instead, set `ICODE_ENGINE_DIR=/path/to/Icode-workshop`; that checkout is not checked against the pin.
 
+## Run it in the cloud (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/IcodeNet/senior-ai-engineer-labs)
+
+`.devcontainer/devcontainer.json` at the repository root sets up a codespace with the following:
+
+- **Tools:** Node.js 22 (with Git), the .NET 10 SDK and the Azure CLI.
+- **Setup:** it runs `cd course && npm run setup` when the codespace is created. Then run `npm start` here.
+- **Ports:**
+  - 5173 (**Workshop**) opens in a browser tab.
+  - 4318, the sandbox, is forwarded silently, because the workshop loads lesson apps and diagrams from it in frames.
+  - 4317, the API, needs no forwarding. It stays behind the UI's proxy and accepts only loopback `Host` headers.
+- **Origins:** the engine reads `CODESPACES`, `CODESPACE_NAME` and `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`, and accepts exactly the two forwarded origins it derives from them. It still binds every server to 127.0.0.1. Keep the ports **private**, the default.
+
+The codespace runs under your own GitHub account and uses its free monthly allowance. At the time of writing, a personal account includes 120 core hours and 15 GB-month of storage on GitHub Free, and 180 core hours and 20 GB-month on GitHub Pro. These figures can change ([How use of GitHub Codespaces is measured](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)).
+
+Stop the codespace when you pause, because only a running codespace uses compute. Delete it when you finish, after pushing your work. By default, a stopped codespace is deleted after 30 days, and `.workshop/` goes with it ([Understanding the codespace lifecycle](https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle)).
+
+The live Azure modules (3–6, 8 and 10) need `az login --use-device-code` inside the codespace, and the same cost notice applies. Their resources are billed to your Azure subscription until **Shut down Azure** and **Verify cost is zero**.
+
 ## Tracks
 
 Concepts, theory and check questions are shared; hands-on code is per track. `course.json#tracks` declares two:

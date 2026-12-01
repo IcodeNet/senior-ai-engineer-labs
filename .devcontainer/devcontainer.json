@@ -1,0 +1,19 @@
+{
+  "name": "Senior AI Engineer Labs",
+  // Node.js 22 (the course needs 22.13 or later) with git; the .NET 10 SDK for the .NET track; the Azure CLI for the live modules.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": {
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" },
+    "ghcr.io/devcontainers/features/azure-cli:1": {}
+  },
+  "postCreateCommand": "cd course && npm run setup",
+  // The workshop UI opens in the browser. The sandbox (4318) is loaded by the UI in frames, so it must be forwarded;
+  // keep it private, the default: the engine accepts only these exact forwarded origins (packages/web/origins.mjs).
+  // The API (4317) stays behind the UI's proxy and accepts only loopback Host headers, so it needs no forwarding.
+  "forwardPorts": [5173, 4318],
+  "portsAttributes": {
+    "5173": { "label": "Workshop", "onAutoForward": "openBrowser" },
+    "4317": { "label": "Workshop API (internal)", "onAutoForward": "silent" },
+    "4318": { "label": "Workshop sandbox", "onAutoForward": "silent" }
+  }
+}

@@ -404,6 +404,7 @@ function templateProblems(job: Job): string[] {
 
 /** Every string in a value, so a secrets reference can't hide in a key or a nested object. */
 const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [k, ...strings(x)]) : []);
+const ALLOWED_JOBS = ["course-gate", "foundry-eval", "promote"];
 const ALLOWED_SECRET = /\bsecrets\.AZURE_(CLIENT|TENANT|SUBSCRIPTION)_ID\b/g;
 
 /**
@@ -417,8 +418,14 @@ const ALLOWED_SECRET = /\bsecrets\.AZURE_(CLIENT|TENANT|SUBSCRIPTION)_ID\b/g;
  */
 export function promotionProblems(workflow: Workflow): string[] {
   const problems: string[] = [];
-  const promote = workflow.jobs.promote;
-  if (!promote) return ["there is no promote job: production should get only what passed the gate, through a job that needs it"];
+  const original = workflow.jobs.promote;
+  if (!original) return ["there is no promote job: production should get only what passed the gate, through a job that needs it"];
+  // The promote job is the only job allowed to touch production, so no other job may sit beside it.
+  for (const id of Object.keys(workflow.jobs))
+    if (!ALLOWED_JOBS.includes(id)) problems.push(`${id}: only course-gate, foundry-eval and promote may run in this workflow: the promote job is the only one allowed to touch production`);
+  if ("workflow_call" in workflow.on) problems.push("workflow_call lets another workflow run this one, and its promote job, from its own trigger: remove it");
+  if (!Array.isArray(original.steps)) problems.push("promote: has no steps list (a job-level uses: runs a reusable workflow this validator can't check): use the promote template's steps");
+  const promote: Job = Array.isArray(original.steps) ? original : { ...original, steps: [] };
   const needs = Array.isArray(promote.needs) ? promote.needs : promote.needs ? [promote.needs] : [];
   if (!needs.includes("course-gate")) problems.push("promote: needs course-gate, so it runs only after the gate passes and can read what it evaluated");
 
@@ -473,7 +480,7 @@ export function promotionProblems(workflow: Workflow): string[] {
   // The gate's side: outputs.agent comes from its own step, which writes agent= to $GITHUB_OUTPUT.
   const gate = workflow.jobs["course-gate"];
   const m = (gate?.outputs?.agent ?? "").match(/^\$\{\{ steps\.([A-Za-z0-9_-]+)\.outputs\.agent \}\}$/);
-  const source = m ? gate?.steps.find((s) => s.id === m[1]) : undefined;
+  const source = m && Array.isArray(gate?.steps) ? gate.steps.find((s) => s.id === m[1]) : undefined;
   if (!source) problems.push("course-gate: outputs.agent must come from one of its own steps, so promote reads the version the gate evaluated");
   else if (!/agent=\S+.*>>\s*"?\$GITHUB_OUTPUT"?/.test(source.run ?? "")) problems.push(`course-gate: step ${source.id} must write agent=<name:version> to $GITHUB_OUTPUT`);
 
@@ -484,13 +491,17 @@ export function promotionProblems(workflow: Workflow): string[] {
   if (workflow.defaults !== undefined) problems.push("defaults at workflow level apply to the promote job (a shell or working-directory changes what the deploy command runs): remove them");
   if (strings(workflow.env ?? {}).some((text) => /\bsecrets\b/.test(text))) problems.push("env at workflow level reads secrets, which then reach the promote job: keep secrets out of workflow-level env");
   // The template: the promote job must match PROMOTE_JOB exactly.
-  problems.push(...templateProblems(promote));
+  problems.push(...templateProblems(original));
   return problems;
 }
 
 /** Everything wrong with a quality-gate workflow, for review before it reaches main. */
-export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): string[] {
+export function workflowProblems(input: Workflow, dataset: FoundryDataset): string[] {
   const problems: string[] = [];
+  // A job without a steps list (a job-level uses: calls a reusable workflow) is a finding, never an exception.
+  for (const [id, job] of Object.entries(input.jobs))
+    if (!Array.isArray(job.steps) && id !== "promote") problems.push(`${id}: has no steps list (a job-level uses: runs a reusable workflow this validator can't check)`);
+  const workflow: Workflow = { ...input, jobs: Object.fromEntries(Object.entries(input.jobs).map(([id, job]) => [id, Array.isArray(job.steps) ? job : { ...job, steps: [] }])) };
   if ("pull_request_target" in workflow.on) problems.push("pull_request_target runs fork code with secrets: use pull_request");
   if (!("pull_request" in workflow.on)) problems.push("the gate must run on pull_request");
   if (workflow.permissions.contents !== "read") problems.push("contents permission must be read");
@@ -547,7 +558,7 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
     if (!foundry.environment) problems.push("foundry-eval: run in a protected environment");
     if (foundry.permissions?.["id-token"] !== "write") problems.push("foundry-eval: needs id-token: write for the OpenID Connect sign-in");
   }
-  problems.push(...promotionProblems(workflow));
+  problems.push(...promotionProblems(input));
   if (dataset.evaluators.length === 0) problems.push("the dataset lists no evaluators");
   if (verified(gateJob ?? ({ steps: [] } as unknown as Job))?.sha !== datasetFile(dataset).sha256) problems.push("the verified sha256 is not the dataset's: re-pin it in a reviewed commit");
   return problems;

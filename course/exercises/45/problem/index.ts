@@ -223,7 +223,8 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   // TODO: to a 40-hex SHA. course-gate: a sha256sum -c step, an eval:gate step, no if, no continue-on-error. foundry-eval: the
   // TODO: Action, data-path = the verified file, endpoint from a secret, deployment-name, name:version agent ids, a baseline
   // TODO: among at least two agents, the fork guard, a vars opt-in, an environment and job-level id-token write. The verified sha256 must be the dataset's.
-  // TODO: id-token write is also allowed on the promote job; add promotionProblems(workflow).
+  // TODO: id-token write is also allowed on the promote job; add promotionProblems(workflow). A job without a steps array
+  // TODO: (a job-level uses:) is a finding "<id>: has no steps list", and is then treated as having no steps; never throw.
   throw new Error("Not implemented: workflowProblems");
 }
 
@@ -266,6 +267,8 @@ export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
  */
 export function promotionProblems(workflow: Workflow): string[] {
   // TODO: no promote job → one problem. Otherwise each with a plain reason:
+  // TODO:   any job other than course-gate, foundry-eval and promote; on.workflow_call; a promote job without a steps
+  // TODO:   array (a job-level uses:) is a finding, never an exception;
   // TODO:   needs includes course-gate; always()/failure()/cancelled() in if; if mentions pull_request; if (without an
   // TODO:   outer ${{ }}, whitespace collapsed) not exactly PROMOTE_GUARD; no push trigger, or push.branches not exactly ["main"];
   // TODO:   environment (string or { name }) not production, case-insensitive; continue-on-error on the job or a step;

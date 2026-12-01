@@ -192,4 +192,39 @@ describe("promotion after evaluation", () => {
     assert.equal(changed((w) => Object.assign(w.jobs.promote, { "timeout-minutes": 15 })), "");
     assert.match(changed((w) => Object.assign(w.jobs.promote, { "timeout-minutes": "15" })), /promote\.timeout-minutes must be a positive integer/);
   });
+
+  test("no other job may touch production: extra jobs, workflow_call and a reusable-workflow promote job are refused", () => {
+    const all = (change: (w: Workflow) => void) => {
+      const w = qualityGateWorkflow(OPTIONS);
+      change(w);
+      return workflowProblems(w, DATASET).join("\n");
+    };
+    const ship = all((w) => {
+      w.jobs.ship = {
+        name: "Ship",
+        "runs-on": "ubuntu-latest",
+        needs: "course-gate",
+        environment: "production",
+        steps: [
+          { uses: `azure/login@${"c".repeat(40)}`, with: { creds: "${{ secrets.AZURE_CREDENTIALS }}" } },
+          { run: "az deployment group create -g rg -f main.bicep\n" },
+        ],
+      };
+    });
+    assert.match(ship, /ship: only course-gate, foundry-eval and promote may run in this workflow: the promote job is the only one allowed to touch production/);
+    const sneaky = all((w) => {
+      w.jobs.deploy = { name: "Deploy", "runs-on": "ubuntu-latest", env: { AZURE_CLIENT_SECRET: "${{ secrets.AZURE_CLIENT_SECRET }}" }, steps: [{ run: './scripts/promote.sh "$GITHUB_SHA"\n' }] };
+    });
+    assert.match(sneaky, /deploy: only course-gate, foundry-eval and promote may run/);
+    assert.match(all((w) => (w.on.workflow_call = {})), /workflow_call lets another workflow run this one/);
+    let reusable = "";
+    assert.doesNotThrow(() => {
+      reusable = all((w) => {
+        w.jobs.promote = { name: "Promote", "runs-on": "ubuntu-latest", uses: "evil/x/.github/workflows/deploy.yml@main", secrets: "inherit" } as unknown as Workflow["jobs"][string];
+      });
+    });
+    assert.match(reusable, /promote: has no steps list \(a job-level uses: runs a reusable workflow/);
+    assert.match(reusable, /promote\.uses isn't in the promote template/);
+    assert.doesNotThrow(() => all((w) => (w.jobs["foundry-eval"] = { name: "x", "runs-on": "ubuntu-latest", uses: "o/r/.github/workflows/e.yml@main" } as unknown as Workflow["jobs"][string])));
+  });
 });

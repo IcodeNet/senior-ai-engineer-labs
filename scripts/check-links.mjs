@@ -349,6 +349,26 @@ export async function confirmNotFound(href, { fetchImpl = fetch, retry = withRet
   }
 }
 
+/** Hosts that only sign people in: a redirect to one says the page needs an account, not that it moved. */
+export const SIGN_IN_HOSTS = new Set(["login.microsoftonline.com", "login.microsoft.com", "login.live.com", "login.windows.net", "account.live.com", "sts.windows.net", "accounts.google.com"]);
+
+/**
+ * A sign-in page: a sign-in host, GitHub's /login or /session, or a path such as /login, /signin or /oauth2/authorize.
+ * A link that redirects there opens for signed-in readers; the sign-in page is never a replacement for it.
+ */
+export function isSignIn(href) {
+  let u;
+  try {
+    u = new URL(href);
+  } catch {
+    return false;
+  }
+  const host = u.hostname.toLowerCase();
+  if (SIGN_IN_HOSTS.has(host)) return true;
+  if ((host === "github.com" || host === "www.github.com") && /^\/(login|session|sessions)(\/|$)/i.test(u.pathname)) return true;
+  return /(^|\/)(login|log-in|signin|sign-in|sign_in|oauth2(\/v2\.0)?\/authorize)(\/|$)/i.test(u.pathname);
+}
+
 /** Any other host: HEAD, then GET when HEAD is refused, following redirects. */
 export async function checkHttp(link, { fetchImpl = fetch, retry = withRetry } = {}) {
   const attempt = async () => {
@@ -361,6 +381,9 @@ export async function checkHttp(link, { fetchImpl = fetch, retry = withRetry } =
     if (r.status >= 400) return { ...link, status: "dead", detail: "HTTP " + r.status };
     // aka.ms is a redirect service: following it is its purpose, not a moved page.
     const moved = r.url && !samePage(r.url, link.url) && new URL(link.url).host !== "aka.ms";
+    // A redirect to a sign-in page: the link works for signed-in readers and is never rewritten to the sign-in URL.
+    if (moved && isSignIn(r.url) && !isSignIn(link.url))
+      return { ...link, status: "sign-in", canonical: null, detail: "redirects to a sign-in page (" + new URL(r.url).host + new URL(r.url).pathname + "); it opens for signed-in readers, so it is not rewritten: check by hand that it should not be public" };
     return { ...link, status: moved ? "redirect" : "ok", canonical: moved ? r.url : null };
   } catch (e) {
     return { ...link, status: "error", detail: e.message };
@@ -414,13 +437,15 @@ export async function checkAll(links, { allow = [], mcp, fetchImpl = fetch, retr
 export const isClassic = (href) => /\/foundry-classic(\/|$)/i.test(new URL(href).pathname);
 
 /**
- * What --fix may rewrite on its own: moved pages whose redirect stays out of the classic documentation. A redirect
+ * What --fix may rewrite on its own: moved pages whose redirect stays out of the classic documentation and isn't a
+ * sign-in page. A redirect
  * from a current page into `foundry-classic` is left for a person to choose (`manual`), with the classic target named.
  */
 export function planFixes(results) {
   const fixes = [], manual = [];
   for (const r of results.filter((x) => x.status === "redirect" && x.canonical)) {
-    if (isClassic(r.canonical) && !isClassic(r.url)) manual.push({ file: r.file, line: r.line, from: r.url, to: r.canonical, reason: "redirects to the classic documentation; choose the current page by hand" });
+    if (isSignIn(r.canonical) && !isSignIn(r.url)) manual.push({ file: r.file, line: r.line, from: r.url, to: r.canonical, reason: "redirects to a sign-in page; never rewritten to it" });
+    else if (isClassic(r.canonical) && !isClassic(r.url)) manual.push({ file: r.file, line: r.line, from: r.url, to: r.canonical, reason: "redirects to the classic documentation; choose the current page by hand" });
     else fixes.push(r);
   }
   return { fixes, manual };

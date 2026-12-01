@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILING, OPEN_GATE, isClassic, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, isSignIn, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -325,6 +325,32 @@ test("--fix never rewrites into the classic documentation; it leaves that redire
   assert.deepEqual(fixes.map((f) => f.file), ["24.md", "60.md"], "a classic link may follow its own move within classic");
   assert.deepEqual(manual.map((m) => [m.file, m.line, m.to]), [["41.md", 74, "https://learn.microsoft.com/en-us/azure/foundry-classic/openai/how-to/content-filters"]]);
   assert.ok(isClassic("https://learn.microsoft.com/azure/foundry-classic/x") && !isClassic("https://learn.microsoft.com/azure/foundry/x"));
+});
+
+test("a redirect to a sign-in page is sign-in, never a rewrite to the sign-in URL", async () => {
+  const issues = "https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose";
+  const login = "https://github.com/login?return_to=" + encodeURIComponent(issues);
+  const fetchImpl = async (url) => {
+    if (url === issues) return response(200, { url: login });
+    if (url.includes("portal")) return response(200, { url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=x" });
+    if (url === "https://example.com/login") return response(200, { url: "https://example.com/login/v2" });
+    return response(200, { url });
+  };
+  const r = await checkHttp({ url: issues }, { fetchImpl, retry: noWait });
+  assert.deepEqual([r.status, r.canonical], ["sign-in", null]);
+  assert.match(r.detail, /github\.com\/login/);
+  assert.equal((await checkHttp({ url: "https://portal.example.com/" }, { fetchImpl, retry: noWait })).status, "sign-in");
+  // A link that is itself a sign-in page may follow its own move.
+  const own = await checkHttp({ url: "https://example.com/login" }, { fetchImpl, retry: noWait });
+  assert.deepEqual([own.status, own.canonical], ["redirect", "https://example.com/login/v2"]);
+  assert.ok(!FAILING.has("sign-in"), "a sign-in redirect doesn't fail the build");
+  const { fixes, manual } = planFixes([r, { status: "redirect", url: issues, canonical: login, file: "README.md", line: 73 }]);
+  assert.deepEqual(fixes, [], "--fix never rewrites a link to a sign-in page");
+  assert.deepEqual(manual.map((m) => [m.file, m.line, m.to]), [["README.md", 73, login]]);
+  for (const href of [login, "https://github.com/session", "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", "https://login.live.com/", "https://accounts.google.com/x", "https://example.com/signin?next=/a", "https://example.com/oauth2/authorize"])
+    assert.ok(isSignIn(href), href);
+  for (const href of [issues, "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow", "https://github.com/loginsight", "https://example.com/blog/login-tips", "not a url"])
+    assert.ok(!isSignIn(href), href);
 });
 
 test("a proposed replacement is never a classic page for a current link", async () => {

@@ -55,7 +55,7 @@ explanation: >-
 
 
 **Microsoft Learn: training, credentials and guides**
-- [Get started with AI applications and agents on Azure](https://learn.microsoft.com/en-us/training/paths/introduction-generative-ai/) (learning path for beginners, eight modules, including Foundry IQ)
+- [Get started with AI applications and agents on Azure](https://learn.microsoft.com/en-us/training/paths/introduction-to-ai-on-azure/) (learning path for beginners, eight modules, including Foundry IQ)
 - [Microsoft Certified: Azure AI Apps and Agents Developer Associate](https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-apps-and-agents-developer-associate/) (exam AI-103: the certification this course builds towards)
 
 **Next:** Module 1 starts the search foundations: why an AI system needs retrieval at all.

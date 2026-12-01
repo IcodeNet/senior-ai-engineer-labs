@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { type Span, type Tracer } from "./tracing.ts";
 
 /* Step 10.5: a router in front of two specialist agents, with one approval gate that every side effect goes through. */
 
@@ -371,4 +372,295 @@ export async function runConcurrent(
     if (!r.ok) return { specialist: s.name, status: r.status, reason: r.reason, outcomes: [] };
     return { specialist: s.name, status: "done", output: r.result.output, outcomes: dispatchAll(team, gate, turn, s.name, r.result.calls, run) };
   });
+}
+
+/* ── Tracing a turn and analysing its failures: A2.7's spans around the router, the specialist and every tool call ── */
+
+/** Why a turn, or one tool call in it, didn't do what was asked. Each reason belongs to one stage. */
+export const FAILURE_STAGES = {
+  "invalid-turn": "route",
+  "clarify-no-match": "route",
+  "clarify-ambiguous": "route",
+  "no-model": "model",
+  "model-error": "model",
+  "invalid-model-output": "model",
+  "invalid-call": "tool",
+  "unknown-tool": "tool",
+  "tool-not-allowed": "tool",
+  "tool-error": "tool",
+  "approval-refused": "approval",
+} as const;
+export type FailureReason = keyof typeof FAILURE_STAGES;
+export type FailureStage = (typeof FAILURE_STAGES)[FailureReason];
+export const FAILURE_REASONS = Object.keys(FAILURE_STAGES) as FailureReason[];
+
+/**
+ * Every attribute a turn span may carry. None holds message text, tool arguments, results or user ids: agent and tool names
+ * come from the team's own definition, and every other value is a number or one of a fixed set of words.
+ */
+export const TURN_SPAN_ATTRIBUTES = ["gen_ai.operation.name", "gen_ai.agent.name", "gen_ai.tool.name", "northbank.route", "northbank.tool_calls", "northbank.tool.outcome", "northbank.failure_reason"] as const;
+/** The most tool calls one turn may propose. A longer list is refused whole, and none of it runs. */
+export const MAX_TOOL_CALLS = 8;
+
+export interface TracedTurn {
+  route: Route | null;
+  outcomes: Outcome[];
+  /** The first failure in the turn, or null when every call ran or is waiting for approval. */
+  failure: FailureReason | null;
+  traceId: string | null;
+}
+
+/** An error with a fixed name, so error.type on a span is one of these words and never text from a model or a tool. */
+function spanError(name: "ModelError" | "ToolError" | "TurnError"): Error {
+  const error = new Error(name);
+  error.name = name;
+  return error;
+}
+
+/**
+ * One routed turn, traced. The root span is `invoke_agent <specialist>` (or `invoke_agent router` when no specialist is
+ * chosen), and each proposed call gets a child span `execute_tool <tool>`. The turn reads its input once, refuses what it
+ * can't read, never throws, and stops at the first tool that throws, so no later call runs after a failure.
+ */
+export function tracedTurn(
+  team: Team,
+  gate: ApprovalGate,
+  turn: { userId: string; message: string; classifier?: ClassifierVerdict; approvalId?: string },
+  models: Record<string, SpecialistModel>,
+  run: (call: ToolCall) => unknown,
+  tracer: Tracer,
+): TracedTurn {
+  const outcomes: Outcome[] = [];
+  let failure: FailureReason | null = null;
+  const fail = (reason: FailureReason) => (failure ??= reason);
+  let root: Span | undefined;
+  const open = (agent: string, routeKind: string) => {
+    root = tracer.startSpan(`invoke_agent ${agent}`, { attributes: { "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": agent, "northbank.route": routeKind } });
+    return root;
+  };
+  try {
+    // Read the turn once. Anything that isn't a plain object with the expected own fields is refused before routing.
+    let userId: string, message: string, classifier: ClassifierVerdict | undefined, approvalId: string | undefined;
+    try {
+      if (!turn || typeof turn !== "object") throw new Error("not an object");
+      const own = (key: string) => (Object.hasOwn(turn, key) ? (turn as Record<string, unknown>)[key] : undefined);
+      const [u, m, c, a] = [own("userId"), own("message"), own("classifier"), own("approvalId")];
+      if (typeof u !== "string" || u === "" || typeof m !== "string") throw new Error("userId and message must be strings");
+      if (a !== undefined && typeof a !== "string") throw new Error("approvalId must be a string");
+      let verdict: ClassifierVerdict | undefined;
+      if (c !== undefined) {
+        if (!c || typeof c !== "object") throw new Error("classifier must be an object");
+        const specialist = Object.hasOwn(c, "specialist") ? (c as Record<string, unknown>).specialist : undefined;
+        const confidence = Object.hasOwn(c, "confidence") ? (c as Record<string, unknown>).confidence : undefined;
+        if (typeof specialist !== "string" || typeof confidence !== "number" || !Number.isFinite(confidence)) throw new Error("classifier must have a specialist and a confidence");
+        verdict = { specialist, confidence };
+      }
+      [userId, message, classifier, approvalId] = [u, m, verdict, a];
+    } catch {
+      const span = open("router", "none");
+      fail("invalid-turn");
+      span.setAttribute("northbank.failure_reason", "invalid-turn");
+      return { route: null, outcomes, failure, traceId: span.traceId };
+    }
+
+    const r = route(team, message, classifier);
+    if ("reason" in r) {
+      const span = open("router", "clarify");
+      fail(r.reason === "no specialist matches" ? "clarify-no-match" : "clarify-ambiguous");
+      span.setAttribute("northbank.failure_reason", failure!);
+      return { route: r, outcomes, failure, traceId: span.traceId };
+    }
+    const specialist = team.specialists.find((s) => s.name === r.to)!;
+    const span = open(specialist.name, r.by);
+
+    const model = Object.hasOwn(models, specialist.name) ? models[specialist.name] : undefined;
+    if (typeof model !== "function") {
+      fail("no-model");
+      span.setAttribute("northbank.failure_reason", "no-model");
+      return { route: r, outcomes, failure, traceId: span.traceId };
+    }
+    let proposed: unknown;
+    try {
+      proposed = model(specialist, message);
+    } catch {
+      span.recordError(spanError("ModelError"));
+      fail("model-error");
+      span.setAttribute("northbank.failure_reason", "model-error");
+      return { route: r, outcomes, failure, traceId: span.traceId };
+    }
+    // Copy the list once: a getter or a later change can't add calls after the length check.
+    let calls: unknown[];
+    try {
+      if (!Array.isArray(proposed) || proposed.length > MAX_TOOL_CALLS) throw new Error("bad list");
+      calls = Array.from({ length: proposed.length }, (_, i) => proposed[i]);
+    } catch {
+      fail("invalid-model-output");
+      span.setAttribute("northbank.failure_reason", "invalid-model-output");
+      return { route: r, outcomes, failure, traceId: span.traceId };
+    }
+    span.setAttribute("northbank.tool_calls", calls.length);
+
+    for (const raw of calls) {
+      // Snapshot the call, as dispatch does, so the span names the tool that is dispatched.
+      let call: ToolCall | undefined;
+      try {
+        if (raw && typeof raw === "object") {
+          const { name, args } = raw as ToolCall;
+          if (typeof name === "string" && args && typeof args === "object" && !Array.isArray(args)) call = { name, args: structuredClone(args) };
+        }
+      } catch {
+        call = undefined;
+      }
+      const known = call !== undefined && Object.hasOwn(team.catalog, call.name);
+      const toolName = known ? call!.name : "unknown";
+      const child = tracer.startSpan(`execute_tool ${toolName}`, { parent: span, attributes: { "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": toolName } });
+      const refuse = (reason: FailureReason) => {
+        child.setAttribute("northbank.tool.outcome", "refused");
+        child.setAttribute("northbank.failure_reason", reason);
+        fail(reason);
+      };
+      if (call === undefined) {
+        outcomes.push({ tool: "(invalid)", outcome: "refused", reason: "the call can't be read or copied" });
+        refuse("invalid-call");
+        child.end();
+        continue;
+      }
+      let outcome: Outcome;
+      try {
+        outcome = dispatch(team, gate, { userId, specialist: specialist.name, call, approvalId }, run);
+      } catch {
+        child.recordError(spanError("ToolError"));
+        child.setAttribute("northbank.tool.outcome", "failed");
+        child.setAttribute("northbank.failure_reason", "tool-error");
+        fail("tool-error");
+        outcomes.push({ tool: toolName, outcome: "refused", reason: "the tool failed" });
+        child.end();
+        break;
+      }
+      outcomes.push(outcome);
+      if (outcome.outcome === "refused") refuse(!known ? "unknown-tool" : !specialist.tools.includes(call.name) ? "tool-not-allowed" : "approval-refused");
+      else child.setAttribute("northbank.tool.outcome", outcome.outcome);
+      child.end();
+    }
+    return { route: r, outcomes, failure, traceId: span.traceId };
+  } catch {
+    // Something unexpected (a throwing team or tracer): no further calls run, and the turn is reported, not thrown.
+    if (root) {
+      root.recordError(spanError("TurnError"));
+      if (failure === null) root.setAttribute("northbank.failure_reason", "invalid-turn");
+    }
+    return { route: null, outcomes, failure: failure ?? "invalid-turn", traceId: root?.traceId ?? null };
+  } finally {
+    root?.end();
+  }
+}
+
+export interface ErrorRow {
+  reason: FailureReason;
+  stage: FailureStage;
+  /** How many spans carry this reason. */
+  occurrences: number;
+  /** How many turns (traces) have it at least once. */
+  turns: number;
+  /** turns divided by all turns, to three decimals. */
+  shareOfTurns: number;
+}
+export interface ErrorAnalysis {
+  /** False when any span couldn't be read or contradicts the rules; the table then covers only the spans that could. */
+  ok: boolean;
+  turns: number;
+  failedTurns: number;
+  rows: ErrorRow[];
+  problems: string[];
+}
+/** The most spans one analysis reads. A longer list is refused whole. */
+export const MAX_ANALYSED_SPANS = 100_000;
+
+/**
+ * An error-analysis table from finished spans: one row per failure reason, with how many turns it affects, most turns
+ * first. A turn is an `invoke_agent` root span. Only own properties are read and every value is checked: an unreadable
+ * span, an unknown reason, a reason on the wrong kind of span, a second root in one trace or a tool span without a root
+ * is reported in `problems` and makes `ok` false. It never throws.
+ */
+export function errorAnalysis(spans: unknown): ErrorAnalysis {
+  const problems: string[] = [];
+  let problemCount = 0;
+  const problem = (message: string) => {
+    problemCount++;
+    if (problems.length < 20) problems.push(message);
+  };
+  const result = (rows: ErrorRow[], turns: number, failedTurns: number): ErrorAnalysis => {
+    if (problemCount > problems.length) problems.push(`…and ${problemCount - problems.length} more`);
+    return { ok: problemCount === 0, turns, failedTurns, rows, problems };
+  };
+  try {
+    if (!Array.isArray(spans)) {
+      problem("spans must be a list");
+      return result([], 0, 0);
+    }
+    if (spans.length > MAX_ANALYSED_SPANS) {
+      problem(`${spans.length} spans is more than ${MAX_ANALYSED_SPANS}`);
+      return result([], 0, 0);
+    }
+    const roots = new Set<string>();
+    const failed = new Set<string>();
+    const seen = new Map<FailureReason, { occurrences: number; traces: Set<string> }>();
+    const toolFailures: { traceId: string; index: number }[] = [];
+    for (let i = 0; i < spans.length; i++) {
+      try {
+        const s: unknown = spans[i];
+        if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not an object");
+        const traceId = Object.hasOwn(s, "traceId") ? (s as Record<string, unknown>).traceId : undefined;
+        const attributes = Object.hasOwn(s, "attributes") ? (s as Record<string, unknown>).attributes : undefined;
+        if (typeof traceId !== "string" || traceId === "" || !attributes || typeof attributes !== "object" || Array.isArray(attributes)) throw new Error("no traceId or attributes");
+        const attr = (key: string) => (Object.hasOwn(attributes, key) ? (attributes as Record<string, unknown>)[key] : undefined);
+        const operation = attr("gen_ai.operation.name");
+        const reason = attr("northbank.failure_reason");
+        if (operation !== "invoke_agent" && operation !== "execute_tool") {
+          if (reason !== undefined) problem(`span ${i} has a failure reason but is neither invoke_agent nor execute_tool`);
+          continue; // model and retrieval spans from A2.7 aren't part of this table
+        }
+        if (operation === "invoke_agent") {
+          if (roots.has(traceId)) {
+            problem(`trace ${traceId} has more than one invoke_agent span`);
+            continue;
+          }
+          roots.add(traceId);
+        }
+        if (reason === undefined) continue;
+        if (typeof reason !== "string" || !Object.hasOwn(FAILURE_STAGES, reason)) {
+          problem(`span ${i} has an unknown failure reason`);
+          continue;
+        }
+        const stage = FAILURE_STAGES[reason as FailureReason];
+        const onRoot = stage === "route" || stage === "model";
+        if (onRoot !== (operation === "invoke_agent")) {
+          problem(`span ${i}: ${reason} belongs on ${onRoot ? "the invoke_agent" : "an execute_tool"} span`);
+          continue;
+        }
+        if (operation === "execute_tool") toolFailures.push({ traceId, index: i });
+        const entry = seen.get(reason as FailureReason) ?? { occurrences: 0, traces: new Set<string>() };
+        entry.occurrences++;
+        entry.traces.add(traceId);
+        seen.set(reason as FailureReason, entry);
+        failed.add(traceId);
+      } catch {
+        problem(`span ${i} can't be read`);
+      }
+    }
+    for (const t of toolFailures) if (!roots.has(t.traceId)) problem(`span ${t.index} is a tool span whose trace has no invoke_agent span`);
+    const turns = roots.size;
+    const rows: ErrorRow[] = [...seen].map(([reason, e]) => ({
+      reason,
+      stage: FAILURE_STAGES[reason],
+      occurrences: e.occurrences,
+      turns: e.traces.size,
+      shareOfTurns: turns === 0 ? 0 : Math.round((e.traces.size / turns) * 1000) / 1000,
+    }));
+    rows.sort((a, b) => b.turns - a.turns || b.occurrences - a.occurrences || (a.reason < b.reason ? -1 : 1));
+    return result(rows, turns, [...failed].filter((t) => roots.has(t)).length);
+  } catch {
+    problem("the spans can't be read");
+    return result([], 0, 0);
+  }
 }

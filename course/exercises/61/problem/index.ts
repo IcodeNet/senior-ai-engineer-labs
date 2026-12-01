@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { type Span, type Tracer } from "./tracing.ts";
 
 /* Step 10.5: a router in front of two specialist agents, with one approval gate that every side effect goes through. */
 
@@ -241,4 +242,101 @@ export async function runConcurrent(
   // TODO: check every result's shape before dispatching any (as in runSequential); a malformed one is "failed", "malformed result: …".
   // TODO: merge in the participants' order, and only then dispatch each "done" participant's calls through the gate in that order.
   throw new Error("Not implemented: runConcurrent");
+}
+
+/* ── Tracing a turn and analysing its failures: A2.7's spans around the router, the specialist and every tool call ── */
+
+/** Why a turn, or one tool call in it, didn't do what was asked. Each reason belongs to one stage. */
+export const FAILURE_STAGES = {
+  "invalid-turn": "route",
+  "clarify-no-match": "route",
+  "clarify-ambiguous": "route",
+  "no-model": "model",
+  "model-error": "model",
+  "invalid-model-output": "model",
+  "invalid-call": "tool",
+  "unknown-tool": "tool",
+  "tool-not-allowed": "tool",
+  "tool-error": "tool",
+  "approval-refused": "approval",
+} as const;
+export type FailureReason = keyof typeof FAILURE_STAGES;
+export type FailureStage = (typeof FAILURE_STAGES)[FailureReason];
+export const FAILURE_REASONS = Object.keys(FAILURE_STAGES) as FailureReason[];
+
+/**
+ * Every attribute a turn span may carry. None holds message text, tool arguments, results or user ids: agent and tool names
+ * come from the team's own definition, and every other value is a number or one of a fixed set of words.
+ */
+export const TURN_SPAN_ATTRIBUTES = ["gen_ai.operation.name", "gen_ai.agent.name", "gen_ai.tool.name", "northbank.route", "northbank.tool_calls", "northbank.tool.outcome", "northbank.failure_reason"] as const;
+/** The most tool calls one turn may propose. A longer list is refused whole, and none of it runs. */
+export const MAX_TOOL_CALLS = 8;
+
+export interface TracedTurn {
+  route: Route | null;
+  outcomes: Outcome[];
+  /** The first failure in the turn, or null when every call ran or is waiting for approval. */
+  failure: FailureReason | null;
+  traceId: string | null;
+}
+
+/**
+ * One routed turn, traced. The root span is `invoke_agent <specialist>` (or `invoke_agent router` when no specialist is
+ * chosen), and each proposed call gets a child span `execute_tool <tool>`. The turn reads its input once, refuses what it
+ * can't read, never throws, and stops at the first tool that throws, so no later call runs after a failure.
+ */
+export function tracedTurn(
+  team: Team,
+  gate: ApprovalGate,
+  turn: { userId: string; message: string; classifier?: ClassifierVerdict; approvalId?: string },
+  models: Record<string, SpecialistModel>,
+  run: (call: ToolCall) => unknown,
+  tracer: Tracer,
+): TracedTurn {
+  // TODO: read the turn once (own string userId and message, optional classifier and approvalId); anything else → invalid-turn.
+  // TODO: route; a clarify route opens "invoke_agent router" with northbank.route "clarify" and clarify-no-match or clarify-ambiguous.
+  // TODO: otherwise open "invoke_agent <specialist>" with gen_ai.operation.name, gen_ai.agent.name and northbank.route.
+  // TODO: model failures go on the root: no-model (own function only), model-error (span error type "ModelError"),
+  // TODO:   invalid-model-output (not a list, or more than MAX_TOOL_CALLS); set northbank.tool_calls to the count.
+  // TODO: each call: snapshot it, open "execute_tool <tool>" (a catalog name, else "unknown") under the root, dispatch it,
+  // TODO:   and record northbank.tool.outcome plus invalid-call, unknown-tool, tool-not-allowed or approval-refused.
+  // TODO: a tool that throws: span error type "ToolError", outcome "failed", tool-error, and stop the turn.
+  // TODO: record only TURN_SPAN_ATTRIBUTES, never content; never throw; end the root span.
+  throw new Error("Not implemented: tracedTurn");
+}
+
+export interface ErrorRow {
+  reason: FailureReason;
+  stage: FailureStage;
+  /** How many spans carry this reason. */
+  occurrences: number;
+  /** How many turns (traces) have it at least once. */
+  turns: number;
+  /** turns divided by all turns, to three decimals. */
+  shareOfTurns: number;
+}
+export interface ErrorAnalysis {
+  /** False when any span couldn't be read or contradicts the rules; the table then covers only the spans that could. */
+  ok: boolean;
+  turns: number;
+  failedTurns: number;
+  rows: ErrorRow[];
+  problems: string[];
+}
+/** The most spans one analysis reads. A longer list is refused whole. */
+export const MAX_ANALYSED_SPANS = 100_000;
+
+/**
+ * An error-analysis table from finished spans: one row per failure reason, with how many turns it affects, most turns
+ * first. A turn is an `invoke_agent` root span. Only own properties are read and every value is checked: an unreadable
+ * span, an unknown reason, a reason on the wrong kind of span, a second root in one trace or a tool span without a root
+ * is reported in `problems` and makes `ok` false. It never throws.
+ */
+export function errorAnalysis(spans: unknown): ErrorAnalysis {
+  // TODO: a list of at most MAX_ANALYSED_SPANS; read only own traceId and attributes, and catch anything unreadable.
+  // TODO: invoke_agent spans are turns (one per trace); invoke_agent and execute_tool spans may carry a known reason,
+  // TODO:   route and model reasons on the root and tool and approval reasons on a tool span whose trace has a root.
+  // TODO: rows per reason: stage, occurrences, turns, shareOfTurns (3 decimals), sorted by turns, occurrences, reason.
+  // TODO: every problem makes ok false; list at most 20, then "…and N more". Never throw.
+  throw new Error("Not implemented: errorAnalysis");
 }

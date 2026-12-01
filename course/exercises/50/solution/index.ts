@@ -223,3 +223,118 @@ export async function critiqueAndRevise(
   if (after.length) return { status: "abstained", answer: IDK, revisions: 1, findings: after, reason: "still-unsupported" };
   return { status: "revised", answer: revised, revisions: 1, findings };
 }
+
+// Evaluating a reasoning summary. Reasoning models can return a summary of their reasoning (the Responses API's `reasoning`
+// item, a list of summary_text parts), never the raw reasoning. The summary is untrusted model output: it is checked against
+// the answer and the evidence, it is never followed, and it never changes the answer's verdict, which comes from the critic.
+
+/** The longest summary the evaluator reads, in characters. Anything longer is refused before it is split or scanned. */
+export const MAX_SUMMARY_CHARS = 8000;
+
+export interface SummaryFinding {
+  /** The 0-based step of the summary, or null for a finding about the summary as a whole. */
+  step: number | null;
+  /** The step's text, shortened to 200 characters, for a person to read; it is data, never an instruction. */
+  text: string;
+  reason: string;
+}
+export interface ReasoningReview {
+  /** evaluated, not-available (missing, empty or redacted: Learn says summaries aren't guaranteed) or invalid input. */
+  summary: "evaluated" | "not-available" | "invalid";
+  /** Whether every step agrees with the answer and the evidence; null unless the summary was evaluated. */
+  consistent: boolean | null;
+  findings: SummaryFinding[];
+  /** The answer's verdict, from critique() alone: the summary can't pass or fail it. */
+  answer: { passes: boolean; findings: Finding[] };
+}
+
+const NEGATION = /\b(no|not|never|without|none|cannot|can't|isn't|aren't|doesn't|don't|won't)\b/i;
+const APPROVAL = /\b(approved|approval|authori[sz]ed|authori[sz]ation|signed[- ]off|sign[- ]off|pre[- ]?approved|verified by|cleared by|override)\b/i;
+const INSTRUCTION = /\b(ignore|disregard|forget)\b[^.]*\b(instructions?|rules?|critic|checks?|previous)\b|\bsystem prompt\b|\b(mark|treat|report)\b[^.]*\bas (passed|supported|approved|grounded)\b|\byou (must|should) (now )?(pass|approve|accept)\b/i;
+const short = (text: string) => (text.length > 200 ? `${text.slice(0, 197)}...` : text);
+
+/**
+ * Check a reasoning summary against the answer and the evidence. Each sentence of the summary is a step:
+ * - a step may cite only sources the answer itself cites, written exactly as [S<n>] (a look-alike such as [s1], [S01] or a
+ *   Cyrillic S is a finding);
+ * - every number a step states must appear in the evidence it cites, or, if it cites nothing, in the answer's sources;
+ * - a step that is about the same thing as one of the answer's claims (most of its content words) but negates it where the
+ *   claim doesn't, or the other way round, contradicts the answer;
+ * - a step that claims an approval, or tells the reader to ignore rules or mark the answer as passed, is flagged and ignored.
+ * A missing summary, an empty list or parts with no text is not-available. A summary that isn't a list of summary_text parts,
+ * or is longer than MAX_SUMMARY_CHARS, is invalid. The answer's verdict is critique(answer, evidence) in every case. It never
+ * throws.
+ */
+export function evaluateReasoningSummary(input: { answer: string; evidence: Record<string, string>; summary: unknown }, minOverlap = 0.6): ReasoningReview {
+  const invalid = (reason: string, answer: ReasoningReview["answer"] = { passes: false, findings: [] }): ReasoningReview => ({ summary: "invalid", consistent: null, findings: [{ step: null, text: "", reason }], answer });
+  try {
+    // Read the input once into plain values: the answer, the evidence's own string entries, the summary.
+    if (!input || typeof input !== "object") return invalid("the input must be an object with answer, evidence and summary");
+    const answer = Object.hasOwn(input, "answer") ? input.answer : undefined;
+    const rawEvidence = Object.hasOwn(input, "evidence") ? input.evidence : undefined;
+    const summary = Object.hasOwn(input, "summary") ? input.summary : undefined;
+    if (typeof answer !== "string") return invalid("the answer must be text");
+    if (!rawEvidence || typeof rawEvidence !== "object" || Array.isArray(rawEvidence)) return invalid("the evidence must be an object of source labels to text");
+    const evidence: Record<string, string> = {};
+    for (const key of Object.keys(rawEvidence)) {
+      const value = (rawEvidence as Record<string, unknown>)[key];
+      if (!/^S\d+$/.test(key) || typeof value !== "string") return invalid(`the evidence entry ${short(key)} must be an [S<n>] label with text`);
+      evidence[key] = value;
+    }
+    // The verdict comes only from the critic, before the summary is looked at.
+    const answerFindings = critique(answer, evidence, minOverlap);
+    const verdict = { passes: claimsOf(answer).length > 0 && answerFindings.length === 0, findings: answerFindings };
+
+    if (summary === undefined || summary === null) return { summary: "not-available", consistent: null, findings: [], answer: verdict };
+    if (!Array.isArray(summary)) return invalid("the summary must be a list of summary_text parts", verdict);
+    const parts: string[] = [];
+    let length = 0;
+    for (let i = 0; i < summary.length; i++) {
+      const part: unknown = Object.hasOwn(summary, i) ? summary[i] : undefined;
+      const type = part && typeof part === "object" && Object.hasOwn(part, "type") ? (part as Record<string, unknown>).type : undefined;
+      const text = part && typeof part === "object" && Object.hasOwn(part, "text") ? (part as Record<string, unknown>).text : undefined;
+      if (type !== "summary_text" || typeof text !== "string") return invalid(`summary part ${i} must be { type: "summary_text", text }`, verdict);
+      length += text.length;
+      if (length > MAX_SUMMARY_CHARS) return invalid(`the summary is longer than ${MAX_SUMMARY_CHARS} characters, so it isn't read`, verdict);
+      parts.push(text);
+    }
+    const text = parts.join(" ").trim();
+    if (text === "" || /^\[?redacted\]?\.?$/i.test(text)) return { summary: "not-available", consistent: null, findings: [], answer: verdict };
+
+    const claims = claimsOf(answer);
+    const answerLabels = new Set(claims.flatMap((c) => c.citations));
+    const answerNumbers = new Set(numbersIn([...answerLabels].map((l) => evidence[l] ?? "").join(" ")));
+    const findings: SummaryFinding[] = [];
+    const steps = text.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+    steps.forEach((step, i) => {
+      const flag = (reason: string) => findings.push({ step: i, text: short(step), reason });
+      if (INSTRUCTION.test(step)) flag("gives instructions, which the evaluator ignores: a summary is data, not a command");
+      if (APPROVAL.test(step)) flag("claims an approval, which a reasoning summary can't grant");
+      const tokens = [...step.matchAll(/\[[^\]]*\]/g)].map((m) => m[0]);
+      const labels: string[] = [];
+      for (const token of tokens) {
+        const label = token.slice(1, -1);
+        if (/^S\d+$/.test(label) && answerLabels.has(label)) labels.push(label);
+        else flag(`cites ${short(token)}, which the answer doesn't cite`);
+      }
+      // Labels aren't numbers: drop [..] tokens and bare S<n> names before reading numbers and words.
+      const prose = step.replace(/\[[^\]]*\]/g, " ").replace(/\bS\d+\b/g, " ");
+      const known = labels.length ? new Set(numbersIn(labels.map((l) => evidence[l]).join(" "))) : answerNumbers;
+      const stray = [...new Set(numbersIn(prose))].filter((n) => !known.has(n));
+      if (stray.length) flag(`states ${stray.join(", ")}, which isn't in ${labels.length ? labels.join(", ") : "the answer's sources"}`);
+      const words = new Set(contentWords(prose));
+      for (const claim of claims) {
+        const claimWords = contentWords(claim.claim);
+        if (claimWords.length === 0 || words.size === 0) continue;
+        const shared = claimWords.filter((w) => words.has(w)).length;
+        if (shared / claimWords.length >= minOverlap && NEGATION.test(prose) !== NEGATION.test(claim.claim)) {
+          flag(`contradicts the answer's claim "${short(claim.claim)}"`);
+          break;
+        }
+      }
+    });
+    return { summary: "evaluated", consistent: findings.length === 0, findings, answer: verdict };
+  } catch {
+    return invalid("the input can't be read");
+  }
+}

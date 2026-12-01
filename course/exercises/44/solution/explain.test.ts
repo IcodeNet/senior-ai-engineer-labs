@@ -63,4 +63,39 @@ describe("the per-claim explanation report", () => {
     }
     assert.deepEqual(explainAnswer("", PASSAGES), { claims: [], fidelity: 0, grounded: false });
   });
+
+  test("a claim with nothing to check says so, with no supporting passage and full overlap", () => {
+    const e = explainClaim({ text: "It is.", citations: ["E1"] }, PASSAGES);
+    assert.equal(e.status, checkClaim({ text: "It is.", citations: ["E1"] }, PASSAGES));
+    assert.equal(e.status, "supported");
+    assert.deepEqual(e.supportingPassages, []);
+    assert.equal(e.words.overlap, 1);
+    assert.equal(e.reason, "supported: no numbers or content words to check against E1");
+    const empty = explainClaim({ text: "It is.", citations: ["E0"] }, [{ id: "E0", text: "" }]);
+    assert.deepEqual([empty.status, empty.words.overlap, empty.reason], ["supported", 1, "supported: no numbers or content words to check against E0"]);
+    assert.deepEqual(explainAnswer("It is [E1].", PASSAGES).claims[0].reason, e.reason);
+  });
+
+  test("with minOverlap 0, a claim that shares nothing is supported, and the reason says there is no shared evidence", () => {
+    const claim = { text: "Bananas fly south.", citations: ["E2"] };
+    const e = explainClaim(claim, PASSAGES, 0);
+    assert.equal(e.status, checkClaim(claim, PASSAGES, 0));
+    assert.deepEqual([e.status, e.supportingPassages, e.words.overlap], ["supported", [], 0]);
+    assert.equal(e.reason, "supported with no shared evidence: 0 of 3 content words appear in the cited passage E2, and the threshold is 0%");
+    const empty = explainClaim(claim, [{ id: "E2", text: "" }], 0);
+    assert.deepEqual([empty.status, empty.supportingPassages, empty.words.overlap], ["supported", [], 0]);
+  });
+
+  test("percents don't hide the gap to the threshold, and a threshold outside 0 to 1 is refused", () => {
+    const words = Array.from({ length: 42 }, (_, i) => `word${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}`);
+    const passage = { id: "E1", text: words.slice(0, 25).join(" ") };
+    const e = explainClaim({ text: `${words.join(" ")}.`, citations: ["E1"] }, [passage], 0.6);
+    assert.equal(e.status, "unsupported");
+    assert.match(e.reason, /^unsupported: 25 of 42 content words appear in the cited passage E1 \(59\.5%\), below the 60% needed; missing: /);
+    const claim = { text: "Payments past your limit are returned unpaid, free of charge.", citations: ["E1"] };
+    assert.throws(() => explainClaim(claim, PASSAGES, 1.5), RangeError);
+    assert.throws(() => explainClaim(claim, PASSAGES, -0.1), RangeError);
+    assert.throws(() => explainAnswer("x [E1].", PASSAGES, Number.NaN), RangeError);
+    assert.equal(explainClaim(claim, PASSAGES, 1).status, checkClaim(claim, PASSAGES, 1));
+  });
 });

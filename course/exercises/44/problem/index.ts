@@ -80,8 +80,13 @@ export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6
   // TODO:   "unknown citation: <ids> is not a passage the prompt contained (<all ids>)"
   // TODO:   "unsupported: <missing numbers> is not in the cited passage <id>" ("the cited passages <ids>" for several)
   // TODO:   "unsupported: <hits> of <n> content words appear in <where> (<pct>), below the <needed pct> needed; missing: <words>"
-  // TODO:   "supported by <ids>: every number matches (<numbers>)" or "no numbers to check", then
+  // TODO:   a supported claim with no numbers and no content words: "supported: no numbers or content words to check against <ids>"
+  // TODO:   a supported claim that shares nothing with any cited passage (minOverlap 0): "supported with no shared evidence: 0 of
+  // TODO:   <n> content words appear in <where>, and the threshold is <needed pct>"
+  // TODO:   otherwise "supported by <supporting ids>: every number matches (<numbers>)" or "no numbers to check", then
   // TODO:   ", and <hits> of <n> content words appear (<pct>, <needed pct> needed)" or ", and no content words to check".
+  // TODO: Percents are whole numbers, with one decimal when rounding would make an overlap equal its different threshold.
+  // TODO: First of all, a minOverlap outside [0, 1] is a RangeError (checkClaim itself doesn't check it).
   throw new Error("Not implemented: explainClaim");
 }
 

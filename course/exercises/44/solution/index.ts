@@ -76,7 +76,11 @@ export interface ClaimExplanation {
   reason: string;
 }
 
-const percent = (x: number) => `${Math.round(x * 100)}%`;
+/** A share as a percent; one decimal when whole numbers would hide the gap to the threshold (59.5% shows as 59.5%, not 60%). */
+const percent = (x: number, against?: number) => {
+  const whole = Math.round(x * 100);
+  return against !== undefined && x !== against && whole === Math.round(against * 100) ? `${(x * 100).toFixed(1)}%` : `${whole}%`;
+};
 const list = (xs: string[]) => xs.join(", ");
 
 /**
@@ -85,6 +89,8 @@ const list = (xs: string[]) => xs.join(", ");
  * disagree with the score.
  */
 export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimExplanation {
+  // A threshold outside [0, 1] can't be explained honestly ("below the 150% needed"), so the report refuses it.
+  if (!(minOverlap >= 0 && minOverlap <= 1)) throw new RangeError("minOverlap must be between 0 and 1");
   const status = checkClaim(claim, passages, minOverlap);
   const byId = new Map(passages.map((p) => [p.id, p.text]));
   const known = claim.citations.filter((id) => byId.has(id));
@@ -95,15 +101,17 @@ export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6
   const words = contentWords(claim.text);
   const citedWords = new Set(contentWords(cited));
   const hits = words.filter((w) => citedWords.has(w)).length;
-  const overlap = words.length ? hits / words.length : cited ? 1 : 0;
+  const checked = status !== "uncited" && status !== "unknown-citation";
+  const overlap = !checked ? 0 : words.length ? hits / words.length : 1;
   const wordReport = { matched: [...new Set(words.filter((w) => citedWords.has(w)))], missing: [...new Set(words.filter((w) => !citedWords.has(w)))], overlap, needed: minOverlap };
+  const needed = minOverlap;
   const where = known.length === 1 ? `the cited passage ${known[0]}` : `the cited passages ${list(known)}`;
   let reason: string;
   let supportingPassages: string[] = [];
   if (status === "uncited") reason = "uncited: the claim cites no passage, so nothing can support it";
   else if (status === "unknown-citation") reason = `unknown citation: ${list(claim.citations.filter((id) => !byId.has(id)))} is not a passage the prompt contained (${list(passages.map((p) => p.id)) || "none"})`;
   else if (numbers.missing.length) reason = `unsupported: ${list(numbers.missing)} is not in ${where}`;
-  else if (status === "unsupported") reason = `unsupported: ${hits} of ${words.length} content words appear in ${where} (${percent(overlap)}), below the ${percent(minOverlap)} needed; missing: ${list(wordReport.missing)}`;
+  else if (status === "unsupported") reason = `unsupported: ${hits} of ${words.length} content words appear in ${where} (${percent(overlap, needed)}), below the ${percent(needed)} needed; missing: ${list(wordReport.missing)}`;
   else {
     supportingPassages = known.filter((id) => {
       const text = byId.get(id)!;
@@ -111,9 +119,13 @@ export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6
       const ws = new Set(contentWords(text));
       return claimNumbers.some((n) => ns.has(n)) || words.some((w) => ws.has(w));
     });
-    const numberPart = claimNumbers.length ? `every number matches (${list(numbers.matched)})` : "no numbers to check";
-    const wordPart = words.length ? `${hits} of ${words.length} content words appear (${percent(overlap)}, ${percent(minOverlap)} needed)` : "no content words to check";
-    reason = `supported by ${list(supportingPassages) || list(known)}: ${numberPart}, and ${wordPart}`;
+    if (claimNumbers.length === 0 && words.length === 0) reason = `supported: no numbers or content words to check against ${list(known)}`;
+    else if (supportingPassages.length === 0) reason = `supported with no shared evidence: 0 of ${words.length} content words appear in ${where}, and the threshold is ${percent(needed)}`;
+    else {
+      const numberPart = claimNumbers.length ? `every number matches (${list(numbers.matched)})` : "no numbers to check";
+      const wordPart = words.length ? `${hits} of ${words.length} content words appear (${percent(overlap, needed)}, ${percent(needed)} needed)` : "no content words to check";
+      reason = `supported by ${list(supportingPassages)}: ${numberPart}, and ${wordPart}`;
+    }
   }
   return { text: claim.text, citations: [...claim.citations], status, supportingPassages, numbers, words: wordReport, reason };
 }

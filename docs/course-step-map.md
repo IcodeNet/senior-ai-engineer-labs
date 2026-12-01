@@ -14,16 +14,16 @@ Each foundation module has a **fixed block** of IDs ([ADR 0005](architecture/000
 | 17–24 | Module 3 · Provision and load (live) | 17–24 authored (24 is the module recap) |
 | 25–29 | Module 4 · Chunking and embeddings | 25–28 authored, 29 is the module recap |
 | 30–35 | Module 5 · Retrieval modes | 30–33 authored, 35 is the module recap |
-| 36–41 | Module 6 · Governance and security | 36–39 authored, 41 is the module recap |
+| 36–41 | Module 6 · Secure retrieval | 36–39 authored, 41 is the module recap |
 | 42–46 | Module 7 · Evaluation | 42–45 authored, 46 is the module recap |
 | 47–52 | Module 8 · Grounded answers (RAG API) | 47–50 authored, 52 is the module recap |
 | 53–56 | Module 9 · React FAQ app | 53–55 authored, 56 is the module recap |
 | 57–62 | Module 10 · Agent | 57–61 authored, 62 is the module recap |
 | 63–66 | Module 11 · Operate and finish | 63–65 authored, 66 is the module recap |
 | 67–70 | spare (foundation growth) | – |
-| 71–78 | Advanced A1 · Agent engineering and MCP | authored (its recap, A1.9, is 95) |
+| 71–78 | Advanced A1 · Agents and MCP | authored (its recap, A1.9, is 95) |
 | 79–86 | Advanced A2 · Production AI | authored (its recap, A2.9, is 96) |
-| 87–94 | Advanced A3 · Architecture and interview drills | authored (its recap, A3.9, is 97) |
+| 87–94 | Advanced A3 · Design drills | authored (its recap, A3.9, is 97) |
 | 95–97 | Advanced module recaps: 95 is A1.9, 96 is A2.9, 97 is A3.9 | authored |
 | 98–99 | spare | – |
 

@@ -283,7 +283,7 @@
     },
     {
       "id": "module-06-governance-and-security",
-      "title": "Module 6 · Governance and security",
+      "title": "Module 6 · Secure retrieval",
       "exercises": [
         {
           "id": "server-governance",
@@ -522,7 +522,7 @@
     },
     {
       "id": "advanced-a1-agents-mcp",
-      "title": "Advanced A1 · Agent engineering and MCP (local)",
+      "title": "Advanced A1 · Agents and MCP (local)",
       "exercises": [
         {
           "id": "agent-tools",
@@ -606,7 +606,7 @@
     },
     {
       "id": "advanced-a3-architecture-drills",
-      "title": "Advanced A3 · Architecture and interview drills (local)",
+      "title": "Advanced A3 · Design drills (local)",
       "exercises": [
         {
           "id": "sizing",

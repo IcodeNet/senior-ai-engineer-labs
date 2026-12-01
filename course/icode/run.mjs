@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ensureEnginePinned, installPinned, readPin, syncEngine } from "./engine-lib.mjs";
+import { ensureEnginePinned, readPin, setupEngine, syncEngine } from "./engine-lib.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const engine = resolve(root, process.env.ICODE_ENGINE_DIR || ".icode/engine");
@@ -19,8 +19,11 @@ try {
 
 // setup moves the engine to the pin and installs it. Every other command first checks the engine is on the pin and,
 // when it is not, runs the same steps (ICODE_SKIP_ENGINE_CHECK=1 only warns). ICODE_ENGINE_DIR checkouts run as they are.
-if (command === "setup" && !process.env.ICODE_ENGINE_DIR) syncEngine(engine, pin, root);
-else if (command !== "setup") {
+// A failed setup prints the failing step and the next thing to try, and exits 1; never a stack trace.
+if (command === "setup" && !process.env.ICODE_ENGINE_DIR) {
+  const code = setupEngine({ engine, pin, root });
+  if (code !== 0) process.exit(code);
+} else if (command !== "setup") {
   try {
     ensureEnginePinned({ engine, pin, update: () => syncEngine(engine, pin, root) });
   } catch (error) {
@@ -28,10 +31,15 @@ else if (command !== "setup") {
     process.exit(1);
   }
 }
-if (!existsSync(join(engine, "package.json")))
-  throw new Error("Run `npm run setup` first, or set ICODE_ENGINE_DIR to an Icode Workshop checkout.");
+if (!existsSync(join(engine, "package.json"))) {
+  console.error(`There is no Icode engine in ${engine}. Run \`npm run setup\` first, or set ICODE_ENGINE_DIR to an Icode Workshop checkout.`);
+  process.exit(1);
+}
 // With ICODE_ENGINE_DIR, setup installs that checkout's dependencies when it has none.
-if (command === "setup" && process.env.ICODE_ENGINE_DIR) installPinned(engine, pin, true);
+if (command === "setup" && process.env.ICODE_ENGINE_DIR) {
+  const code = setupEngine({ engine, pin, root, external: true });
+  if (code !== 0) process.exit(code);
+}
 
 // The track a command runs in. ICODE_TRACK wins; otherwise the learner's choice (.workshop/track.json); otherwise the
 // course default, the first track in course.json, with one line saying how to switch. The default is not saved, so

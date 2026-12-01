@@ -8,7 +8,12 @@
       "title": "TypeScript",
       "language": "TypeScript",
       "runtime": "node",
-      "description": "TypeScript on Node.js 22 with Vitest: the course's default track, with every step."
+      "description": "TypeScript on Node.js 22 with Vitest: the course's default track, with every step.",
+      "requires": {
+        "tool": "Node.js",
+        "minVersion": "22.13.0",
+        "installUrl": "https://nodejs.org/en/download"
+      }
     },
     {
       "id": "dotnet",
@@ -28,7 +33,12 @@
         "11",
         "12",
         "16"
-      ]
+      ],
+      "requires": {
+        "tool": ".NET SDK",
+        "minVersion": "10",
+        "installUrl": "https://dotnet.microsoft.com/download/dotnet/10.0"
+      }
     }
   ],
   "modules": [

@@ -1,6 +1,6 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { monitorSignals, type MonitorPolicy, type SignalRecord } from "./index.ts";
+import { MAX_WINDOWS, monitorSignals, type MonitorPolicy, type SignalRecord } from "./index.ts";
 
 const HOUR = 3_600_000;
 const POLICY: MonitorPolicy = { windowMs: HOUR, minGroundedness: 3, minSamples: 20, maxPassRateDropPoints: 10, maxBlockRateRisePoints: 5, maxP95RiseMs: 1000 };
@@ -50,12 +50,13 @@ describe("the windowed monitor", () => {
     assert.deepEqual(noLatencyRule.alerts, []);
   });
 
-  test("tiny windows are reported but never alert; empty windows and a tiny baseline do alert", () => {
+  test("tiny windows raise low-volume, not a comparison; empty windows and a tiny baseline alert too", () => {
     const tiny = monitorSignals([...window(0, 40), ...window(1, 3, { failGrounding: 3 })], POLICY);
-    assert.deepEqual(tiny.alerts, []);
+    assert.deepEqual(tiny.alerts, [{ window: 1, kind: "low-volume", reason: "window 1 has 3 records, fewer than minSamples (20): it is pooled with the next small windows, not compared alone" }]);
     assert.equal(tiny.windows[1].status, "too-small");
     const gap = monitorSignals([...window(0, 40), ...window(2, 40)], POLICY);
     assert.deepEqual(kinds(gap), ["1:no-data"]);
+    assert.deepEqual(kinds(monitorSignals(window(0, 40), POLICY)), ["null:no-comparison"], "a feed with only a baseline says nothing was compared");
     assert.deepEqual([gap.windows[1].samples, gap.windows[1].passRateBp, gap.windows[1].p95Ms], [0, null, null]);
     const smallBase = monitorSignals([...window(0, 5), ...window(1, 40)], POLICY);
     assert.deepEqual(smallBase, { windows: [], alerts: [{ window: 0, kind: "baseline-too-small", reason: "the baseline window has 5 records, fewer than minSamples (20): nothing can be compared" }] });
@@ -109,10 +110,51 @@ describe("the windowed monitor", () => {
       }
       assert.equal(a.windows.reduce((s, w) => s + w.samples, 0), records.length, "every record lands in exactly one window");
       for (const alert of a.alerts) {
+        if (alert.kind === "no-comparison") continue;
         const w = a.windows[alert.window!];
         if (alert.kind === "no-data") assert.equal(w.samples, 0);
-        else assert.ok(w.samples >= policy.minSamples && w.status === "compared", "only windows with enough samples alert");
+        else if (alert.kind === "low-volume") assert.equal(w.status, "too-small");
+        else if (w.status === "too-small") assert.match(alert.reason, /^windows \d+-\d+ \(pooled\)/, "a small window is compared only as part of a pool");
+        else assert.ok(w.samples >= policy.minSamples && (w.status === "compared" || w.status === "baseline"), "only windows with enough samples are compared");
       }
+      for (const w of a.windows.slice(1)) if (w.status === "too-small") assert.ok(a.alerts.some((x) => x.window === w.index && x.kind === "low-volume"), "no small window is silent");
     }
+  });
+
+  test("a degraded low-volume window is never silent, and a slow fade is compared once small windows are pooled", () => {
+    const policy = { ...POLICY, minSamples: 10 };
+    const bad = (w: number) => window(w, 9, { failGrounding: 9, slowBy: 5000 }).map((r) => ({ ...r, safetyPassed: false }));
+    const one = monitorSignals([...window(0, 40), ...bad(1)], policy);
+    assert.ok(one.alerts.length >= 1);
+    assert.deepEqual(kinds(one), ["1:low-volume"], "nine records can't be compared alone, but they raise an alert");
+    const fade = monitorSignals([...window(0, 40), ...[1, 2, 3, 4, 5].flatMap(bad)], policy);
+    assert.deepEqual(kinds(fade).filter((k) => !k.endsWith("low-volume")), ["2:grounding-drop", "2:safety-rise", "2:latency-rise", "4:grounding-drop", "4:safety-rise", "4:latency-rise"]);
+    assert.match(fade.alerts.find((a) => a.kind === "grounding-drop")!.reason, /^windows 1-2 \(pooled\) grounding pass rate 0\.0% is 100\.0 points below the baseline's 100\.0% \(alert at 10\.0 points; 18 records\)$/);
+    assert.equal(kinds(fade).filter((k) => k.endsWith("low-volume")).length, 5);
+    const broken = monitorSignals([...window(0, 40), ...bad(1), ...bad(3)], policy);
+    assert.ok(!broken.alerts.some((a) => a.kind === "grounding-drop"), "an empty window between them ends the pool");
+  });
+
+  test("a span of more windows than MAX_WINDOWS is refused before anything is allocated", () => {
+    const records = window(0, 11);
+    for (const gap of [1e8, 4e9]) {
+      const far = [...records, { ...records[0], traceId: "far", timeMs: records[10].timeMs + gap }];
+      const started = Date.now();
+      let result: ReturnType<typeof monitorSignals> | undefined;
+      assert.doesNotThrow(() => (result = monitorSignals(far, { ...POLICY, windowMs: 1, minSamples: 5 })));
+      assert.ok(Date.now() - started < 1000, "returns quickly");
+      assert.equal(result!.windows.length, 0);
+      assert.deepEqual(result!.alerts.map((a) => a.kind), ["invalid-input"]);
+      assert.match(result!.alerts[0].reason, new RegExp(`the records span \\d+ windows of 1 ms, more than MAX_WINDOWS \\(${MAX_WINDOWS}\\)`));
+    }
+  });
+
+  test("floors flag a bad baseline, which drift alone can't see", () => {
+    const badBase = [...window(0, 40, { failGrounding: 30, blocked: 10 }), ...window(1, 40, { failGrounding: 30, blocked: 10 })];
+    assert.deepEqual(monitorSignals(badBase, POLICY).alerts, [], "relative to a bad baseline, an equally bad window is no drift");
+    const floored = monitorSignals(badBase, { ...POLICY, floors: { minPassRatePercent: 80, maxBlockRatePercent: 5 } });
+    assert.deepEqual(kinds(floored), ["0:floor-breach", "0:floor-breach", "1:floor-breach", "1:floor-breach"]);
+    assert.equal(floored.alerts[0].reason, "the baseline window grounding pass rate 25.0% is below the floor of 80.0%");
+    assert.match(monitorSignals(badBase, { ...POLICY, floors: { minPassRatePercent: 120 } }).alerts[0].reason, /floors\.minPassRatePercent, when set, must be from 0 to 100/);
   });
 });

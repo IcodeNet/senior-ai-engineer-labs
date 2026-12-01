@@ -62,6 +62,69 @@ export function citationFidelity(answer: string, passages: Passage[], minOverlap
   return { claims, fidelity: claims.length ? supported / claims.length : 0, grounded: claims.length > 0 && supported === claims.length };
 }
 
+/** Why one claim passed or failed, for a person to read: the evidence behind the status, not just the status. */
+export interface ClaimExplanation {
+  text: string;
+  citations: string[];
+  status: ClaimStatus;
+  /** The cited passages that share a number or a content word with a supported claim, in citation order; none otherwise. */
+  supportingPassages: string[];
+  /** The claim's numbers found in the cited passages, and those that aren't. */
+  numbers: { matched: string[]; missing: string[] };
+  /** The claim's content words found in the cited passages, and those that aren't; overlap is the share found. */
+  words: { matched: string[]; missing: string[]; overlap: number; needed: number };
+  reason: string;
+}
+
+const percent = (x: number) => `${Math.round(x * 100)}%`;
+const list = (xs: string[]) => xs.join(", ");
+
+/**
+ * Explain one claim deterministically, with the same rules as checkClaim: which passages support it (or none), which
+ * numbers matched, which content words matched, and a plain reason. The status is checkClaim's, so the report can't
+ * disagree with the score.
+ */
+export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimExplanation {
+  const status = checkClaim(claim, passages, minOverlap);
+  const byId = new Map(passages.map((p) => [p.id, p.text]));
+  const known = claim.citations.filter((id) => byId.has(id));
+  const cited = status === "uncited" || status === "unknown-citation" ? "" : known.map((id) => byId.get(id)!).join(" ");
+  const claimNumbers = [...new Set(numbersIn(claim.text))];
+  const citedNumbers = new Set(numbersIn(cited));
+  const numbers = { matched: claimNumbers.filter((n) => citedNumbers.has(n)), missing: claimNumbers.filter((n) => !citedNumbers.has(n)) };
+  const words = contentWords(claim.text);
+  const citedWords = new Set(contentWords(cited));
+  const hits = words.filter((w) => citedWords.has(w)).length;
+  const overlap = words.length ? hits / words.length : cited ? 1 : 0;
+  const wordReport = { matched: [...new Set(words.filter((w) => citedWords.has(w)))], missing: [...new Set(words.filter((w) => !citedWords.has(w)))], overlap, needed: minOverlap };
+  const where = known.length === 1 ? `the cited passage ${known[0]}` : `the cited passages ${list(known)}`;
+  let reason: string;
+  let supportingPassages: string[] = [];
+  if (status === "uncited") reason = "uncited: the claim cites no passage, so nothing can support it";
+  else if (status === "unknown-citation") reason = `unknown citation: ${list(claim.citations.filter((id) => !byId.has(id)))} is not a passage the prompt contained (${list(passages.map((p) => p.id)) || "none"})`;
+  else if (numbers.missing.length) reason = `unsupported: ${list(numbers.missing)} is not in ${where}`;
+  else if (status === "unsupported") reason = `unsupported: ${hits} of ${words.length} content words appear in ${where} (${percent(overlap)}), below the ${percent(minOverlap)} needed; missing: ${list(wordReport.missing)}`;
+  else {
+    supportingPassages = known.filter((id) => {
+      const text = byId.get(id)!;
+      const ns = new Set(numbersIn(text));
+      const ws = new Set(contentWords(text));
+      return claimNumbers.some((n) => ns.has(n)) || words.some((w) => ws.has(w));
+    });
+    const numberPart = claimNumbers.length ? `every number matches (${list(numbers.matched)})` : "no numbers to check";
+    const wordPart = words.length ? `${hits} of ${words.length} content words appear (${percent(overlap)}, ${percent(minOverlap)} needed)` : "no content words to check";
+    reason = `supported by ${list(supportingPassages) || list(known)}: ${numberPart}, and ${wordPart}`;
+  }
+  return { text: claim.text, citations: [...claim.citations], status, supportingPassages, numbers, words: wordReport, reason };
+}
+
+/** The per-claim explanation report for an answer, with the same fidelity and grounded verdict as citationFidelity. */
+export function explainAnswer(answer: string, passages: Passage[], minOverlap = 0.6): { claims: ClaimExplanation[]; fidelity: number; grounded: boolean } {
+  const claims = splitClaims(answer).map((c) => explainClaim(c, passages, minOverlap));
+  const supported = claims.filter((c) => c.status === "supported").length;
+  return { claims, fidelity: claims.length ? supported / claims.length : 0, grounded: claims.length > 0 && supported === claims.length };
+}
+
 // LLM-as-judge. The model is injected, so the harness is tested with deterministic fakes.
 
 export type Model = (prompt: string) => Promise<string>;

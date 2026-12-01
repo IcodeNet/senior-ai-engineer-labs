@@ -70,7 +70,7 @@ explanation: >-
 - [Bicep and ARM reference: searchServices (disableLocalAuth, authOptions, publicNetworkAccess)](https://learn.microsoft.com/en-us/azure/templates/microsoft.search/searchservices)
 - [Prompt Shields: user prompt attacks and document attacks](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection)
 - [Safety system messages, and why they are one layer](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/system-message)
-- [Content filtering: categories, severities, and how filtered prompts and completions are returned](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/content-filter)
+- [Default Guardrail policies for Microsoft Foundry: categories, severity levels, and the 400 or finish_reason "content_filter" result](https://learn.microsoft.com/en-us/azure/foundry/guardrails/default-safety-policies)
 - [Configure guardrails (content filters) and assign them to a deployment](https://learn.microsoft.com/en-us/azure/foundry/guardrails/how-to-create-guardrails)
 - [Use blocklists](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/use-blocklists)
 - [Bicep reference: accounts/raiPolicies](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/accounts/raipolicies)

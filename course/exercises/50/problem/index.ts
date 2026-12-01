@@ -1,6 +1,6 @@
 import { SEARCH_API, azureMessage, type AzureEnv, type Http } from "./azure.ts";
 import { withGovernance } from "./northbank.ts";
-import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, parseModelAnswer, selectEvidence, ungovernedHits, unsupportedClaims, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
+import { IDK, RESPONSE_FORMAT, buildAnswerMessages, checkAgainstEvidence, numbersIn, parseModelAnswer, selectEvidence, ungovernedHits, unsupportedClaims, unsupportedNumbers, type Hit, type Message } from "./pipeline.ts";
 
 export type Reason = "no-results" | "ungoverned-results" | "low-relevance" | "model-abstained" | "invalid-model-output" | "unsupported-claims";
 export interface Citation {
@@ -69,4 +69,58 @@ export function azureChat(http: Http, env: Pick<AzureEnv, "openaiEndpoint" | "ch
   // TODO: POST <openaiEndpoint>/openai/v1/chat/completions (audience openai) with model = chatDeployment, messages and RESPONSE_FORMAT;
   // TODO: non-200 → "chat failed: <status> <message>"; return choices[0].message.content, or throw when it is not a string.
   throw new Error("Not implemented: azureChat");
+}
+
+// A bounded critique-and-revise loop (reflection): a deterministic critic finds unsupported claims with step 7.3's rules,
+// a reviser gets one chance to fix them, and a revision that still fails abstains.
+
+/** One claim the critic rejects, with the reason a reviewer (or the reviser) can act on. */
+export interface Finding {
+  claim: string;
+  citations: string[];
+  reason: string;
+}
+
+const STOP = new Set("a an and are as at be by can do does for from has have how i if in into is it its may of on or our so that the their them then there these this to was we were what when which will with you your".split(" "));
+const contentWords = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w) && !/^\d/.test(w));
+
+/** The sentence-level claims of an answer, each with the [S1]-style labels it cites. */
+export function claimsOf(answer: string): { claim: string; citations: string[] }[] {
+  // TODO: split on whitespace after . ! or ?; per sentence the distinct [S<n>] labels, the text without them (trimmed); drop empty ones.
+  throw new Error("Not implemented: claimsOf");
+}
+
+/**
+ * The deterministic critic: step 7.3's claim check (a citation to a source in the prompt, every number present in what it
+ * cites, at least `minOverlap` of its content words present), returning a finding with a reason for every failing claim.
+ */
+export function critique(answer: string, evidence: Record<string, string>, minOverlap = 0.6): Finding[] {
+  // TODO: for each claim, one finding at most, checked in this order (Object.hasOwn for evidence labels):
+  // TODO:   no citation → "uncited: the claim cites no source"
+  // TODO:   labels not in evidence → "unknown citation: <labels> is not a source in the prompt"
+  // TODO:   distinct numbers missing from the cited text → "unsupported: <numbers> is not in <labels>"
+  // TODO:   content-word overlap below minOverlap → "unsupported: <hits> of <n> content words appear in <labels>, below the <pct>% needed"
+  throw new Error("Not implemented: critique");
+}
+
+/** The reviser: a model asked to rewrite the answer so every claim is supported, given the critic's findings. Injected, so tests use fakes. */
+export type Reviser = (input: { question: string; answer: string; findings: Finding[]; evidence: Record<string, string> }) => Promise<string>;
+
+export type CritiqueResult =
+  | { status: "passed"; answer: string; revisions: 0; findings: [] }
+  | { status: "revised"; answer: string; revisions: 1; findings: Finding[] }
+  | { status: "abstained"; answer: typeof IDK; revisions: 0 | 1; findings: Finding[]; reason: "no-claims" | "revision-failed" | "still-unsupported" };
+
+/**
+ * Critique, revise at most once, and abstain rather than loop. An answer with no findings passes through untouched. One
+ * with findings goes to the reviser once; the revision is critiqued with the same rules, and any finding, an empty
+ * revision or a reviser error abstains. Every answer the loop returns has passed the critic, so it never adds an uncited
+ * or unsupported claim.
+ */
+export async function critiqueAndRevise(input: { question: string; answer: string; evidence: Record<string, string> }, revise: Reviser, minOverlap = 0.6): Promise<CritiqueResult> {
+  // TODO: no claims → abstained "no-claims" (revisions 0). No findings → passed, the answer untouched, the reviser never called.
+  // TODO: otherwise call revise once with copies of the findings and evidence. A throw, a non-string or a revision with no
+  // TODO: claims → abstained "revision-failed". Critique the revision with the same rules: any finding → abstained
+  // TODO: "still-unsupported" with the new findings; none → revised, with the original findings. Never revise twice.
+  throw new Error("Not implemented: critiqueAndRevise");
 }

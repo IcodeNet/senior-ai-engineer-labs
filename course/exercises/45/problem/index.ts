@@ -120,6 +120,7 @@ export interface Step {
   uses?: string;
   run?: string;
   with?: Record<string, string>;
+  env?: Record<string, string>;
   "continue-on-error"?: boolean;
 }
 export interface Job {
@@ -134,6 +135,7 @@ export interface Job {
   /** Job-level permissions replace the workflow's for this job. */
   permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
+  env?: Record<string, string>;
   steps: Step[];
 }
 export interface Workflow {
@@ -222,19 +224,30 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   throw new Error("Not implemented: workflowProblems");
 }
 
+/** The only guard promote accepts, after removing ${{ }} and normalising whitespace. */
+export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+
 /**
- * The promote job's rules: it runs after the gate, only for a push to main, through the protected production
- * environment, signs in with OpenID Connect, and deploys exactly the version the gate evaluated. The environment's
- * required reviewers are a repository setting this validator can't see: configure them in GitHub.
+ * The promote job's rules, as an allowlist of its shape: it needs the gate; its if is exactly PROMOTE_GUARD and the
+ * workflow's push trigger lists only main; it deploys through the production environment; it signs in with OpenID
+ * Connect (id-token: write, azure/login with exactly client-id, tenant-id and subscription-id) and reads no other
+ * secret; its steps are checkout, azure/login and one run step that deploys needs.course-gate.outputs.agent and nothing
+ * else, with no rebuild and no continue-on-error. The environment's required reviewers are a repository setting this
+ * validator can't see: configure them in GitHub.
  */
 export function promotionProblems(workflow: Workflow): string[] {
-  // TODO: no promote job → one problem. Otherwise each with a plain reason: needs must include course-gate; if must not use
-  // TODO: always(), failure() or cancelled(), must require github.event_name == 'push' and github.ref == 'refs/heads/main', and
-  // TODO: must not mention pull_request; on.push.branches must include main; environment (string or { name }) production;
-  // TODO: job id-token write; an azure/login step with client-id, tenant-id and subscription-id and no creds or client-secret;
-  // TODO: no step that uses a client secret (AZURE_CREDENTIALS, CLIENT_SECRET), rebuilds (npm run build, docker build,
-  // TODO: az acr build, eval:gate, npm ci, pip install) or hard-codes a name:version; a step that deploys
-  // TODO: ${{ needs.course-gate.outputs.agent }}; and course-gate outputs.agent from one of its own step ids.
+  // TODO: no promote job → one problem. Otherwise each with a plain reason:
+  // TODO:   needs includes course-gate; always()/failure()/cancelled() in if; if mentions pull_request; if (without an
+  // TODO:   outer ${{ }}, whitespace collapsed) not exactly PROMOTE_GUARD; no push trigger, or push.branches not exactly ["main"];
+  // TODO:   environment (string or { name }) not production, case-insensitive; continue-on-error on the job or a step;
+  // TODO:   no job id-token write; no azure/login step, or its with keys (case-insensitive) not exactly client-id,
+  // TODO:   tenant-id, subscription-id; any secrets.X other than AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID (or
+  // TODO:   AZURE_CREDENTIALS, CLIENT_SECRET) in job env, step run, with or env ("uses a client secret");
+  // TODO:   a uses other than actions/checkout@ or azure/login@; more than one run step; a run step with az login,
+  // TODO:   Connect-AzAccount, --service-principal, -p or --password; a rebuild (npm run build, docker build, az acr build,
+  // TODO:   eval:gate, npm ci, pip install, azd deploy/up/package); github.sha, inputs., github.event. or vars.; a literal
+  // TODO:   name:version outside ${{ }}; no run step with ${{ needs.course-gate.outputs.agent }}; course-gate outputs.agent
+  // TODO:   not ${{ steps.<id>.outputs.agent }} of its own step, or that step not writing agent=... >> $GITHUB_OUTPUT.
   throw new Error("Not implemented: promotionProblems");
 }
 

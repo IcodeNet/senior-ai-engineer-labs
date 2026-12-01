@@ -152,6 +152,7 @@ export interface Step {
   uses?: string;
   run?: string;
   with?: Record<string, string>;
+  env?: Record<string, string>;
   "continue-on-error"?: boolean;
 }
 export interface Job {
@@ -166,6 +167,7 @@ export interface Job {
   /** Job-level permissions replace the workflow's for this job. */
   permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
+  env?: Record<string, string>;
   steps: Step[];
 }
 export interface Workflow {
@@ -306,13 +308,24 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
 }
 
 const GATE_OUTPUT = /\$\{\{ needs\.course-gate\.outputs\.agent \}\}/;
-const REBUILD = /\b(npm run build|docker build|az acr build|eval:gate|npm ci|pip install)\b/;
+const REBUILD = /\b(npm run build|docker build|az acr build|eval:gate|npm ci|pip install|azd (deploy|up|package))\b/;
 const SECRET_LOGIN = /AZURE_CREDENTIALS|CLIENT_SECRET|client-secret/i;
+const SCRIPTED_LOGIN = /\baz\s+login\b|Connect-AzAccount|--service-principal|--password|(^|\s)-p(\s|=|$)/im;
+const OTHER_VERSION = /github\.sha|\binputs\.|github\.event\.|\bvars\./;
+const VERSION_LITERAL = /[A-Za-z0-9][A-Za-z0-9_-]*:\d+/;
+/** The only guard promote accepts, after removing ${{ }} and normalising whitespace. */
+export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+/** The secrets the promote job may read: the three OpenID Connect identifiers, which aren't credentials. */
+const OIDC_SECRETS = new Set(["AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"]);
+const LOGIN_INPUTS = ["client-id", "subscription-id", "tenant-id"];
 
 /**
- * The promote job's rules: it runs after the gate, only for a push to main, through the protected production
- * environment, signs in with OpenID Connect, and deploys exactly the version the gate evaluated. The environment's
- * required reviewers are a repository setting this validator can't see: configure them in GitHub.
+ * The promote job's rules, as an allowlist of its shape: it needs the gate; its if is exactly PROMOTE_GUARD and the
+ * workflow's push trigger lists only main; it deploys through the production environment; it signs in with OpenID
+ * Connect (id-token: write, azure/login with exactly client-id, tenant-id and subscription-id) and reads no other
+ * secret; its steps are checkout, azure/login and one run step that deploys needs.course-gate.outputs.agent and nothing
+ * else, with no rebuild and no continue-on-error. The environment's required reviewers are a repository setting this
+ * validator can't see: configure them in GitHub.
  */
 export function promotionProblems(workflow: Workflow): string[] {
   const problems: string[] = [];
@@ -320,35 +333,61 @@ export function promotionProblems(workflow: Workflow): string[] {
   if (!promote) return ["there is no promote job: production should get only what passed the gate, through a job that needs it"];
   const needs = Array.isArray(promote.needs) ? promote.needs : promote.needs ? [promote.needs] : [];
   if (!needs.includes("course-gate")) problems.push("promote: needs course-gate, so it runs only after the gate passes and can read what it evaluated");
-  const guard = promote.if ?? "";
+
+  // When: exactly a push to main.
+  const guard = (promote.if ?? "").trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/\s+/g, " ").trim();
   if (/\b(always|failure|cancelled)\(\)/.test(guard)) problems.push("promote: always(), failure() or cancelled() in if runs it even when the gate fails or is skipped");
-  if (!guard.includes("github.event_name == 'push'") || !guard.includes("github.ref == 'refs/heads/main'")) problems.push("promote: if must allow only a push to main (github.event_name == 'push' && github.ref == 'refs/heads/main')");
   if (/pull_request/.test(guard)) problems.push("promote: must never run for a pull request: an unmerged change isn't reviewed for production");
-  const push = (workflow.on.push ?? undefined) as { branches?: string[] } | undefined;
-  if (!push?.branches?.includes("main")) problems.push("promote: the workflow must run on push to main, or the promote job never runs");
+  if (guard !== PROMOTE_GUARD) problems.push(`promote: if must be exactly ${PROMOTE_GUARD}, so only a push to main promotes`);
+  const push = (workflow.on.push ?? undefined) as { branches?: unknown } | undefined;
+  if (!push) problems.push("promote: the workflow must run on push to main, or the promote job never runs");
+  else if (!Array.isArray(push.branches) || push.branches.length !== 1 || push.branches[0] !== "main") problems.push("promote: the push trigger must list only main, so no other branch reaches the promote job");
+
+  // Where: the production environment.
   const environment = typeof promote.environment === "string" ? promote.environment : promote.environment?.name;
-  if (environment !== "production")
+  if ((environment ?? "").toLowerCase() !== "production")
     problems.push("promote: deploy through the production environment, and give it required reviewers in the repository settings (a setting this validator can't see)");
+  if (promote["continue-on-error"] || promote.steps.some((s) => s["continue-on-error"])) problems.push("promote: continue-on-error hides a failed deployment behind a green run");
+
+  // How it signs in: OpenID Connect, and no secret other than the three identifiers.
   if (promote.permissions?.["id-token"] !== "write") problems.push("promote: needs id-token: write for the OpenID Connect sign-in");
   const login = promote.steps.find((s) => s.uses?.startsWith("azure/login@"));
   if (!login) problems.push("promote: sign in with azure/login and OpenID Connect");
   else {
-    const w = login.with ?? {};
-    for (const key of ["client-id", "tenant-id", "subscription-id"]) if (!w[key]) problems.push(`promote: azure/login needs ${key} for OpenID Connect`);
-    if ("creds" in w || "client-secret" in w) problems.push("promote: azure/login must not take creds or a client secret: OpenID Connect needs no stored secret");
+    const keys = Object.keys(login.with ?? {}).map((k) => k.toLowerCase());
+    for (const key of LOGIN_INPUTS) if (!keys.includes(key)) problems.push(`promote: azure/login needs ${key} for OpenID Connect`);
+    const extra = keys.filter((k) => !LOGIN_INPUTS.includes(k));
+    if (extra.length) problems.push(`promote: azure/login takes only client-id, tenant-id and subscription-id, not ${extra.join(", ")}: OpenID Connect needs no stored secret`);
   }
-  for (const step of promote.steps) {
-    const text = `${step.run ?? ""} ${Object.entries(step.with ?? {}).map(([k, v]) => `${k} ${v}`).join(" ")}`;
-    if (SECRET_LOGIN.test(text) && step !== login) problems.push(`promote: ${step.name ?? step.uses ?? "a step"} uses a client secret: sign in with OpenID Connect instead`);
-    if (REBUILD.test(step.run ?? "")) problems.push(`promote: ${step.name ?? "a step"} rebuilds or re-evaluates: promote the artifact the gate evaluated, don't build a new one`);
-    if (/[A-Za-z0-9][A-Za-z0-9_-]*:\d+/.test(step.run ?? "")) problems.push(`promote: ${step.name ?? "a step"} names a hard-coded version: take it from needs.course-gate.outputs`);
+  const texts: [string, string][] = [["the job's env", Object.values(promote.env ?? {}).join(" ")]];
+  for (const step of promote.steps)
+    texts.push([step.name ?? step.uses ?? "a step", [step.run ?? "", ...Object.values(step.with ?? {}), ...Object.values(step.env ?? {})].join(" ")]);
+  for (const [where, text] of texts) {
+    const secrets = [...text.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]).filter((name) => !OIDC_SECRETS.has(name));
+    if (secrets.length || SECRET_LOGIN.test(text)) problems.push(`promote: ${where} uses a client secret: sign in with OpenID Connect instead (only AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID may be read)`);
   }
-  if (!promote.steps.some((s) => GATE_OUTPUT.test(`${s.run ?? ""} ${Object.values(s.with ?? {}).join(" ")}`)))
-    problems.push("promote: no step deploys needs.course-gate.outputs.agent, so nothing ties production to the evaluated version");
+
+  // What it deploys: checkout, azure/login and one run step, deploying exactly the gate's output.
+  for (const step of promote.steps)
+    if (step.uses && !/^(actions\/checkout|azure\/login)@/.test(step.uses)) problems.push(`promote: ${step.uses.split("@")[0]} isn't allowed here: the promote job only checks out, signs in and deploys`);
+  const runs = promote.steps.filter((s) => s.run !== undefined);
+  if (runs.length > 1) problems.push("promote: use one deploy step, so every command in it deploys the version the gate evaluated");
+  for (const step of runs) {
+    const run = step.run ?? "";
+    const name = step.name ?? "a step";
+    if (SCRIPTED_LOGIN.test(run)) problems.push(`promote: ${name} signs in from a script (az login, Connect-AzAccount, a password): use azure/login with OpenID Connect`);
+    if (REBUILD.test(run)) problems.push(`promote: ${name} rebuilds or re-evaluates: promote the artifact the gate evaluated, don't build a new one`);
+    if (OTHER_VERSION.test(run)) problems.push(`promote: ${name} reads a version from somewhere other than the gate (github.sha, inputs, the event or vars)`);
+    if (VERSION_LITERAL.test(run.replace(/\$\{\{[^}]*\}\}/g, ""))) problems.push(`promote: ${name} names a hard-coded version: take it from needs.course-gate.outputs`);
+  }
+  if (!runs.some((s) => GATE_OUTPUT.test(s.run ?? ""))) problems.push("promote: no step deploys needs.course-gate.outputs.agent, so nothing ties production to the evaluated version");
+
+  // The gate's side: outputs.agent comes from its own step, which writes agent= to $GITHUB_OUTPUT.
   const gate = workflow.jobs["course-gate"];
-  const output = gate?.outputs?.agent ?? "";
-  const m = output.match(/^\$\{\{ steps\.([A-Za-z0-9_-]+)\.outputs\.agent \}\}$/);
-  if (!m || !gate?.steps.some((s) => s.id === m[1])) problems.push("course-gate: outputs.agent must come from one of its own steps, so promote reads the version the gate evaluated");
+  const m = (gate?.outputs?.agent ?? "").match(/^\$\{\{ steps\.([A-Za-z0-9_-]+)\.outputs\.agent \}\}$/);
+  const source = m ? gate?.steps.find((s) => s.id === m[1]) : undefined;
+  if (!source) problems.push("course-gate: outputs.agent must come from one of its own steps, so promote reads the version the gate evaluated");
+  else if (!/agent=\S+.*>>\s*"?\$GITHUB_OUTPUT"?/.test(source.run ?? "")) problems.push(`course-gate: step ${source.id} must write agent=<name:version> to $GITHUB_OUTPUT`);
   return problems;
 }
 

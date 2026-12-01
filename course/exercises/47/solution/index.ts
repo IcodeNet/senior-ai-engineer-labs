@@ -233,7 +233,7 @@ const SKUS: Record<"standard" | "provisioned" | "batch", Record<Residency, Deplo
  */
 export function chooseDeploymentType(workload: Workload): DeploymentChoice {
   const { residency, pattern, lowLatencyVariance = false } = workload;
-  if (!(residency in PROCESSING)) throw new Error(`unknown residency: ${residency}`);
+  if (!Object.hasOwn(PROCESSING, residency)) throw new Error(`unknown residency: ${residency}`);
   let kind: keyof typeof SKUS;
   if (pattern === "async-batch") {
     if (lowLatencyVariance) throw new Error("batch has no real-time SLA, so it cannot promise low latency variance");

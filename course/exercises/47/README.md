@@ -55,7 +55,7 @@ If a model doesn't accept the table's effort, the choice moves up to the next ef
 
 **The cap has to fit the TPM budget.** A deployment gets tokens per minute (TPM) from your quota, and requests per minute (RPM) in proportion. For `gpt-5-mini` on GlobalStandard that's 1 RPM per 1,000 TPM. The course deployment has capacity 10, which is 10,000 TPM and 10 RPM. The TPM limit doesn't wait for the tokens a request uses. When a request arrives, Azure adds an estimate of its maximum to the minute's running count: the prompt plus the whole output cap (and `best_of`, where a model has it). Once the count reaches TPM, further requests get 429 until the minute resets. So (prompt + cap) × requests per minute is exactly what the limit charges, and it must stay within TPM. With 1,500-token prompts at 2 requests a minute, the answer cap can be at most 3,500. A cap of 4,000 charges 11,000 tokens a minute and gets 429 responses, even when every reply is short. The prompt part is itself an estimate, based in part on characters, and it isn't the token count you're billed for, so leave some headroom.
 
-**Choosing a deployment type.** The TPM budget above belongs to one deployment, and its deployment type decides three things: where prompts and responses are processed, how you pay, and how latency behaves ([Deployment types for Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types)). Data stored at rest stays in the resource's Azure geography for every type; the type only changes where inference runs.
+**Choosing a deployment type.** The TPM budget above belongs to one deployment, and its deployment type decides three things: where prompts and responses are processed, how you pay, and how latency behaves ([Deployment types for Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types)). Data stored at rest stays in the resource's Azure geography for every type; the type only changes where inference runs. The table leaves out `DeveloperTier`, which is for fine-tuned model evaluation only.
 
 | Deployment type (SKU) | Inference is processed | Billing and capacity | Latency | Fits |
 | --- | --- | --- | --- | --- |
@@ -78,19 +78,23 @@ Standard quota is granted per subscription, region, model and deployment type, i
 ## Check questions
 
 ```question
-prompt: What distinguishes a RAG Q&A system from an agent?
-answer: A RAG system retrieves evidence and generates an answer from it. An agent can also orchestrate tools, take actions and manage workflows, and those capabilities need explicit authorization and auditability.
-explanation: >-
-  The answer API in this module is RAG: it reads and answers. Module 10 adds tools and actions, with
-  authorization on every call.
-source: handoff
-```
-
-```question
 prompt: The right FAQ chunk is ranked 9th and the prompt takes the top 5. The answer is wrong. Which stage failed, and what do you change?
 answer: Retrieval. The evidence never reached the model, so prompt changes cannot help; improve ranking (hybrid, semantic reranking, chunking) or reconsider k, then re-measure Recall@5.
 explanation: >-
   Logging which chunks went into each prompt is what makes this diagnosis possible.
+```
+
+```question
+prompt: Why label sources [S1], [S2] in the prompt rather than asking the model to cite URLs?
+options:
+  - Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
+  - Models cannot output URLs
+  - URLs make the answer longer, which the judge rewards
+  - Labels hide which documents were used
+answer: Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
+explanation: >-
+  A cited label that was not in the prompt is detectable as fabricated; a hallucinated URL that looks plausible is
+  much harder to catch.
 ```
 
 ```question

@@ -32,5 +32,8 @@ describe("choosing a deployment type", () => {
     assert.throws(() => chooseDeploymentType({ residency: "none", pattern: "async-batch", lowLatencyVariance: true }), /no real-time SLA/);
     assert.throws(() => chooseDeploymentType({ residency: "none", pattern: "spiky" as never }), /unknown traffic pattern/);
     assert.throws(() => chooseDeploymentType({ residency: "moon" as never, pattern: "bursty" }), /unknown residency/);
+    for (const name of ["constructor", "__proto__", "toString"]) {
+      assert.throws(() => chooseDeploymentType({ residency: name as never, pattern: "bursty" }), /unknown residency/, name);
+    }
   });
 });

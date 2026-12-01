@@ -52,6 +52,50 @@ export function citationFidelity(answer: string, passages: Passage[], minOverlap
   throw new Error("Not implemented: citationFidelity");
 }
 
+/** Why one claim passed or failed, for a person to read: the evidence behind the status, not just the status. */
+export interface ClaimExplanation {
+  text: string;
+  citations: string[];
+  status: ClaimStatus;
+  /** The cited passages that share a number or a content word with a supported claim, in citation order; none otherwise. */
+  supportingPassages: string[];
+  /** The claim's numbers found in the cited passages, and those that aren't. */
+  numbers: { matched: string[]; missing: string[] };
+  /** The claim's content words found in the cited passages, and those that aren't; overlap is the share found. */
+  words: { matched: string[]; missing: string[]; overlap: number; needed: number };
+  reason: string;
+}
+
+/**
+ * Explain one claim deterministically, with the same rules as checkClaim: which passages support it (or none), which
+ * numbers matched, which content words matched, and a plain reason. The status is checkClaim's, so the report can't
+ * disagree with the score.
+ */
+export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimExplanation {
+  // TODO: status = checkClaim(...). For uncited and unknown-citation nothing is cited: no numbers or words match, overlap 0.
+  // TODO: Otherwise compare the claim's distinct numbers and content words with the known cited passages' text (overlap =
+  // TODO: hits / words, 1 when the claim has no words). supportingPassages: only for supported claims, the cited passages
+  // TODO: that share a number or a content word with the claim. Reasons, in this order:
+  // TODO:   "uncited: the claim cites no passage, so nothing can support it"
+  // TODO:   "unknown citation: <ids> is not a passage the prompt contained (<all ids>)"
+  // TODO:   "unsupported: <missing numbers> is not in the cited passage <id>" ("the cited passages <ids>" for several)
+  // TODO:   "unsupported: <hits> of <n> content words appear in <where> (<pct>), below the <needed pct> needed; missing: <words>"
+  // TODO:   a supported claim with no numbers and no content words: "supported: no numbers or content words to check against <ids>"
+  // TODO:   a supported claim that shares nothing with any cited passage (minOverlap 0): "supported with no shared evidence: 0 of
+  // TODO:   <n> content words appear in <where>, and the threshold is <needed pct>"
+  // TODO:   otherwise "supported by <supporting ids>: every number matches (<numbers>)" or "no numbers to check", then
+  // TODO:   ", and <hits> of <n> content words appear (<pct>, <needed pct> needed)" or ", and no content words to check".
+  // TODO: Percents are whole numbers, with one decimal when rounding would make an overlap equal its different threshold.
+  // TODO: First of all, a minOverlap outside [0, 1] is a RangeError (checkClaim itself doesn't check it).
+  throw new Error("Not implemented: explainClaim");
+}
+
+/** The per-claim explanation report for an answer, with the same fidelity and grounded verdict as citationFidelity. */
+export function explainAnswer(answer: string, passages: Passage[], minOverlap = 0.6): { claims: ClaimExplanation[]; fidelity: number; grounded: boolean } {
+  // TODO: explainClaim for every claim from splitClaims; fidelity and grounded exactly as in citationFidelity.
+  throw new Error("Not implemented: explainAnswer");
+}
+
 // LLM-as-judge. The model is injected, so the harness is tested with deterministic fakes.
 
 export type Model = (prompt: string) => Promise<string>;

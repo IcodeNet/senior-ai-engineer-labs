@@ -31,6 +31,10 @@ Why a senior engineer cares: users notice irrelevant answers and complain. Ungro
 
 **Citation fidelity, deterministically.** When the answer cites passages by id (`[E1]`), you can check much of it without a model. Split the answer into sentence-level claims. A claim with no citation is *uncited*. A citation to an id the prompt never contained is *unknown*, which is a sure sign of a fabricated citation. Every number in a claim must appear in the cited passage, because "20,000" becoming "25,000" is the error that matters most in finance. Most of the claim's content words must appear there too. This check is cheap, explainable and stable, so it can run on every request in production. It is also crude: it misses paraphrased support and can't see negation flipped ("no fee" and "a fee" share their words), so it is one signal, not the verdict.
 
+**Explain every verdict.** A score without a reason can't be reviewed, appealed or debugged. The explanation report (`explainClaim`, `explainAnswer`) gives each claim its status from the same rules as the check, the passages that support it (or none), the numbers it matched and missed, the content words it matched and missed, and a plain reason such as "unsupported: 25000 is not in the cited passage E2". It is deterministic and offline, so the same answer always gives the same report, and a reviewer can check every line of it against the passages.
+
+**Foundry evaluator reasons.** Foundry's evaluators also return an explanation with each result. Every evaluator's result for one item has a label (pass or fail), a score, a threshold and a reason, and all LLM-judge evaluators output the reason to explain why they gave that score. Some evaluators, such as tool call accuracy, add an optional details field for debugging ([Get evaluation results](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/cloud-evaluation-results#interpret-results)). Groundedness, for example, returns a 1–5 score with a reason such as "The response is well-grounded in the provided context without fabricating content" ([RAG evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators#using-rag-evaluators)). The composite evaluators (preview) return a reason for each component, and the composite's own reason names the components that failed ([Agent evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators#composite-evaluators-preview)). Treat a judge's reason as the model's account of its score, not as proof: store it next to the score and sample it in human review. Use a deterministic report like this one where a rule can decide. This step runs no live Foundry evaluation: the reasons above are what the service documents, and the course reads them only as data, as in `parseSafetyResult`.
+
 **LLM-as-judge.** A model with a tight rubric can grade relevance and paraphrased groundedness at scale, but it is a measuring instrument with known biases:
 
 - **Position bias.** In pairwise comparisons, judges favour whichever answer appears first (or second). Ask in both orders, and count only consistent verdicts. An inconsistent pair is a tie.
@@ -104,14 +108,15 @@ explanation: >-
 Implement in `index.ts`:
 
 - `splitClaims`, `numbersIn`, `contentWords`, `checkClaim` and `citationFidelity`: the deterministic checker, with uncited, unknown-citation, number and word-overlap rules.
+- `explainClaim` and `explainAnswer`: the per-claim explanation report. For each claim it gives the status, the supporting passages (or none), the matched and missing numbers and words, and a plain reason, and it always agrees with `checkClaim` and `citationFidelity`.
 - `judgePrompt`, `parseScore` and `judge`: one rubric per metric, strict JSON, and the pass threshold of 3.
 - `pairwise`: both orders, with a tie when the verdict depends on position.
 - `verbosityProbe`: detect a judge that rewards padding.
 - `bootstrapMeanCI`: a seeded percentile interval. `mulberry32` is provided.
 - `parseSafetyResult`, `defectRate` and `safetyGate`: read risk and safety evaluator results (0–7 severity against a threshold, or pass and fail), recompute pass from the score, and apply the release pass rule. Missing results fail, looser thresholds are rejected, defect rates must be within policy, and threshold scores go to human review.
 
-The tests use fake models: an overlap judge, a judge that always says FIRST, a judge that loves length, and a steady one. They also cover both quadrants of relevant but ungrounded, and grounded but off-topic.
+The tests use fake models: an overlap judge, a judge that always says FIRST, a judge that loves length, and a steady one. They also cover both quadrants of relevant but ungrounded, and grounded but off-topic. `explain.test.ts` checks the report for each status: the exact reasons, the supporting passages when several are cited, and agreement with the score at several overlap thresholds.
 
 ## Recap and next
 
-You can tell groundedness from relevance, check citation fidelity deterministically, use an LLM judge while controlling its position and verbosity biases, and put a confidence interval on a score. **Next:** step 7.4 (Evaluation as a CI quality gate) turns these numbers into a CI quality gate that blocks a regression and doesn't block noise.
+You can tell groundedness from relevance, check citation fidelity deterministically and explain every claim's verdict, use an LLM judge while controlling its position and verbosity biases, and put a confidence interval on a score. **Next:** step 7.4 (Evaluation as a CI quality gate) turns these numbers into a CI quality gate that blocks a regression and doesn't block noise.

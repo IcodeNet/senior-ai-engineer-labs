@@ -113,14 +113,19 @@ export interface PrivatePlan {
  * Review a private-endpoint plan for Azure AI Search. Each finding gives a plain reason. Network isolation is checked
  * together with identity: a private plan still needs keys disabled and every role assigned. Over-privileged roles (an app
  * holding Owner, say) are validateAccessPlan's job; this validator checks the network-specific parts and the roles they need.
- * It reads only the plan's own properties, and a value of the wrong type is a finding, not an exception.
+ * It reads every field as an own property (Object.hasOwn), so a plan made with Object.create counts as empty. A missing
+ * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none; a list that isn't an array, an
+ * element that isn't an object, or a field of the wrong type is an invalid-plan finding, never an exception.
  */
 export function privatePlanProblems(plan: PrivatePlan): Finding[] {
   // TODO: one error Finding per problem, each with a plain reason, using these rules:
-  // TODO:   read only the plan's own properties (Object.hasOwn); a value of the wrong type is a finding, never a throw.
-  // TODO:   tier (sku trimmed and lower-cased): not a string → unknown-tier; free → tier-too-low; serverless → tier-too-low;
-  // TODO:   not in PRIVATE_TIERS → unknown-tier; standard3 with hostingMode highDensity and any outbound need or shared
-  // TODO:   private link → tier-too-low (S3 HD has no outbound shared private links).
+  // TODO:   read every field of the plan, its lists and their elements as own properties (Object.hasOwn), checking types with
+  // TODO:   typeof (never toString). A missing list is empty; a non-array list, a non-object element, or a wrong-typed field
+  // TODO:   (resourceType or groupId not a string, hostingMode not a string, no appPrincipal...) → invalid-plan; never throw.
+  // TODO:   tier (sku trimmed and lower-cased): not a string → unknown-tier; free → tier-too-low; serverless → tier-too-low
+  // TODO:   only with an outbound need or shared private link (it supports inbound private endpoints); not in PRIVATE_TIERS →
+  // TODO:   unknown-tier; highDensity on a tier other than standard3 → invalid-hosting-mode; standard3 + highDensity with
+  // TODO:   an outbound need or shared private link → tier-too-low (S3 HD has no outbound shared private links).
   // TODO:   public-network (publicNetworkAccess not the string "Disabled", trimmed, case-insensitive), keys-enabled
   // TODO:   (disableLocalAuth not true); wrong-group-id (any private endpoint groupId other than "searchService"),
   // TODO:   no-private-endpoint (none with "searchService"); dns-zone-missing (no SEARCH_PRIVATE_DNS_ZONE), and for each
@@ -128,7 +133,7 @@ export function privatePlanProblems(plan: PrivatePlan): Finding[] {
   // TODO:   for each outbound need in OUTBOUND_LINKS: no-shared-private-link (none with that resourceType and groupId),
   // TODO:   shared-private-link-not-approved (status not Approved: the target's owner approves it), no-managed-identity,
   // TODO:   missing-role (principal "search" lacks the link's role on its target); duplicate-shared-private-link (two links
-  // TODO:   with the same resourceId, or resourceType when no id, and groupId); unknown-shared-private-link (a link no
+  // TODO:   with the same resourceId, lower-cased without a trailing slash, or resourceType when no id, and groupId); unknown-shared-private-link (a link no
   // TODO:   outbound need asks for); missing-role (appPrincipal lacks Search Index Data Reader on "search").
   throw new Error("Not implemented: privatePlanProblems");
 }

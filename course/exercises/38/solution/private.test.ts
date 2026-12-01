@@ -102,4 +102,44 @@ describe("the private-endpoint plan validator", () => {
     assert.deepEqual(rules(inherited).slice(0, 3), ["unknown-tier", "public-network", "keys-enabled"], "inherited service settings don't count");
     assert.ok(rules(inherited).includes("unknown-shared-private-link"), "an inherited outbound need doesn't count either");
   });
+
+  test("a malformed plan gives findings and never throws, and an Object.create copy of a good plan doesn't pass", () => {
+    const bad = (change: (p: Record<string, unknown>) => void) => {
+      const p = structuredClone(NORTHBANK_PRIVATE_PLAN) as unknown as Record<string, unknown>;
+      change(p);
+      return rules(p as unknown as PrivatePlan);
+    };
+    const links = (p: Record<string, unknown>) => p.sharedPrivateLinks as Record<string, unknown>[];
+    assert.ok(bad((p) => (p.sharedPrivateLinks = [{ name: "spl-x", groupId: "blob", status: "Approved" }])).includes("invalid-plan"), "neither resourceId nor resourceType");
+    assert.ok(bad((p) => (links(p)[0].resourceType = 5)).includes("invalid-plan"), "resourceType: 5");
+    assert.ok(bad((p) => (links(p)[0].resourceId = 7)).includes("invalid-plan"), "resourceId: 7");
+    assert.ok(bad((p) => (p.sharedPrivateLinks = null)).includes("invalid-plan"), "sharedPrivateLinks: null");
+    assert.ok(bad((p) => (p.privateEndpoints = [null, 3])).includes("invalid-plan"), "elements that aren't objects");
+    assert.ok(bad((p) => ((p.privateEndpoints as Record<string, unknown>[])[0].groupIds = "searchService")).includes("invalid-plan"), "groupIds not a list");
+    assert.ok(bad((p) => delete p.roleAssignments).includes("missing-role"), "missing roleAssignments means none");
+    assert.ok(bad((p) => (p.service = null)).includes("invalid-plan"));
+    assert.ok(bad((p) => delete p.appPrincipal).includes("invalid-plan"));
+    const sneakyMode = { toString: () => { throw new Error("called toString"); } };
+    assert.ok(bad((p) => Object.assign(p.service as object, { hostingMode: sneakyMode })).includes("invalid-plan"), "hostingMode is checked with typeof");
+    const copy = Object.create(NORTHBANK_PRIVATE_PLAN) as PrivatePlan;
+    assert.ok(rules(copy).length > 0, "a plan made with Object.create reads nothing of its own");
+    assert.ok(rules(copy).includes("no-private-endpoint"));
+  });
+
+  test("Serverless passes inbound-only, highDensity needs standard3, and resource ids are compared normalised", () => {
+    const inboundOnly = (p: PrivatePlan) => {
+      p.outbound = {};
+      p.sharedPrivateLinks = [];
+      p.roleAssignments = p.roleAssignments.filter((r) => r.principal !== "search");
+    };
+    assert.deepEqual(rules(plan((p) => (inboundOnly(p), (p.service.sku = "serverless")))), [], "Serverless supports an inbound private endpoint");
+    assert.deepEqual(rules(plan((p) => (p.service.sku = "serverless"))), ["tier-too-low"], "but not outbound shared private links");
+    assert.match(reason(plan((p) => (p.service.hostingMode = "highDensity")), "invalid-hosting-mode"), /highDensity applies only to standard3; basic uses default/);
+    assert.deepEqual(rules(plan((p) => (p.service.hostingMode = "default"))), []);
+    const dup = plan((p) => {
+      p.sharedPrivateLinks[0].resourceId = "/subscriptions/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/northbank";
+      p.sharedPrivateLinks.push({ name: "spl-blob-2", resourceType: "Microsoft.Storage/storageAccounts", resourceId: "/SUBSCRIPTIONS/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/Northbank/", groupId: "blob", status: "Approved" });
+    });
+    assert.ok(rules(dup).includes("duplicate-shared-private-link"), "case and a trailing slash don't make a different resource");
+  });
 });

@@ -114,3 +114,84 @@ export const COURSE_PLAN: AccessPlan = {
     },
   ],
 };
+
+// A private-endpoint plan (theory made checkable). The course never deploys one: Private Link is billed per endpoint-hour.
+
+/** The shared private link each outbound call needs, from Microsoft Learn's supported resource types. */
+export const OUTBOUND_LINKS = {
+  storageBlob: { resourceType: "Microsoft.Storage/storageAccounts", groupId: "blob", target: "storage", role: "Storage Blob Data Reader" },
+  azureOpenAI: { resourceType: "Microsoft.CognitiveServices/accounts", groupId: "openai_account", target: "openai", role: "Cognitive Services OpenAI User" },
+} as const;
+export const SEARCH_PRIVATE_DNS_ZONE = "privatelink.search.windows.net";
+
+export interface PrivatePlan {
+  service: { sku: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
+  privateEndpoints: { name: string; groupIds: string[]; vnet: string; dnsZone?: string }[];
+  privateDnsZones: { name: string; linkedVnets: string[] }[];
+  /** What the search service calls outbound: indexers reading Blob storage, skills and vectorizers calling Azure OpenAI. */
+  outbound: { storageBlob?: boolean; azureOpenAI?: boolean };
+  sharedPrivateLinks: { name: string; resourceType: string; groupId: string; status: "Pending" | "Approved" | "Rejected" | "Disconnected" }[];
+  /** Role assignments; principal "search" is the search service's own managed identity. */
+  roleAssignments: { principal: string; role: string; on: "search" | "storage" | "openai" }[];
+  /** The app identity that queries the index. */
+  appPrincipal: string;
+}
+
+/**
+ * Review a private-endpoint plan for Azure AI Search. Each finding gives a plain reason. Network isolation is checked
+ * together with identity: a private plan still needs keys disabled and every role assigned.
+ */
+export function privatePlanProblems(plan: PrivatePlan): Finding[] {
+  const findings: Finding[] = [];
+  const error = (rule: string, message: string) => findings.push({ rule, severity: "error", message });
+  const s = plan.service;
+  if (s.sku.toLowerCase() === "free") error("tier-too-low", "private endpoints need Basic or higher; the Free tier doesn't support them");
+  if ((s.publicNetworkAccess ?? "").toLowerCase() !== "disabled") error("public-network", 'set publicNetworkAccess to "Disabled": otherwise the public endpoint still admits requests from the internet');
+  if (s.disableLocalAuth !== true) error("keys-enabled", "set disableLocalAuth: true: a private network limits where requests come from, not who sends them, so API keys must still be refused");
+
+  const inbound = plan.privateEndpoints.filter((pe) => pe.groupIds.includes("searchService"));
+  for (const pe of plan.privateEndpoints)
+    for (const g of pe.groupIds) if (g !== "searchService") error("wrong-group-id", `${pe.name} targets "${g}": a search service's private endpoint uses the groupId "searchService"`);
+  if (inbound.length === 0) error("no-private-endpoint", 'add a private endpoint with groupId "searchService", so clients in the virtual network can reach the service once public access is off');
+  const zone = plan.privateDnsZones.find((z) => z.name.toLowerCase() === SEARCH_PRIVATE_DNS_ZONE);
+  if (!zone) error("dns-zone-missing", `add the private DNS zone ${SEARCH_PRIVATE_DNS_ZONE}, so <service>.search.windows.net resolves to the private IP address`);
+  for (const pe of inbound) {
+    if (zone && !zone.linkedVnets.includes(pe.vnet)) error("dns-zone-not-linked", `link ${SEARCH_PRIVATE_DNS_ZONE} to ${pe.vnet}, or clients in that virtual network resolve the public address`);
+    if ((pe.dnsZone ?? "").toLowerCase() !== SEARCH_PRIVATE_DNS_ZONE) error("dns-zone-not-attached", `attach ${SEARCH_PRIVATE_DNS_ZONE} to ${pe.name} with a private DNS zone group, so its A record is registered`);
+  }
+
+  const identity = s.identity ?? "None";
+  for (const [need, link] of Object.entries(OUTBOUND_LINKS) as [keyof typeof OUTBOUND_LINKS, (typeof OUTBOUND_LINKS)[keyof typeof OUTBOUND_LINKS]][]) {
+    if (!plan.outbound[need]) continue;
+    const spl = plan.sharedPrivateLinks.find((l) => l.resourceType.toLowerCase() === link.resourceType.toLowerCase() && l.groupId === link.groupId);
+    if (!spl) error("no-shared-private-link", `${need} calls go outbound: add a shared private link to ${link.resourceType} with groupId "${link.groupId}" (a private endpoint covers inbound traffic only)`);
+    else if (spl.status !== "Approved") error("shared-private-link-not-approved", `${spl.name} is ${spl.status}: the owner of the target ${link.target} resource must approve its private endpoint connection before the search service can use it`);
+    if (identity === "None") error("no-managed-identity", `${need} calls need the search service's managed identity, not stored keys`);
+    if (!plan.roleAssignments.some((r) => r.principal === "search" && r.role === link.role && r.on === link.target)) error("missing-role", `the search service's identity needs ${link.role} on the ${link.target} resource: a shared private link opens the network path, a role grants the access`);
+  }
+  for (const l of plan.sharedPrivateLinks) {
+    const known = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).some((need) => plan.outbound[need] && OUTBOUND_LINKS[need].resourceType.toLowerCase() === l.resourceType.toLowerCase() && OUTBOUND_LINKS[need].groupId === l.groupId);
+    if (!known) error("unknown-shared-private-link", `${l.name} uses groupId "${l.groupId}" for ${l.resourceType}, which this plan's outbound calls don't need`);
+  }
+  if (!plan.roleAssignments.some((r) => r.principal === plan.appPrincipal && r.role === "Search Index Data Reader" && r.on === "search"))
+    error("missing-role", `${plan.appPrincipal} needs Search Index Data Reader on the search service: a caller inside the virtual network still needs a role`);
+  return findings;
+}
+
+/** The plan that private-endpoint.bicep declares. */
+export const NORTHBANK_PRIVATE_PLAN: PrivatePlan = {
+  service: { sku: "basic", publicNetworkAccess: "disabled", disableLocalAuth: true, identity: "SystemAssigned" },
+  privateEndpoints: [{ name: "pe-search", groupIds: ["searchService"], vnet: "vnet-saiel", dnsZone: SEARCH_PRIVATE_DNS_ZONE }],
+  privateDnsZones: [{ name: SEARCH_PRIVATE_DNS_ZONE, linkedVnets: ["vnet-saiel"] }],
+  outbound: { storageBlob: true, azureOpenAI: true },
+  sharedPrivateLinks: [
+    { name: "spl-blob", resourceType: "Microsoft.Storage/storageAccounts", groupId: "blob", status: "Approved" },
+    { name: "spl-openai", resourceType: "Microsoft.CognitiveServices/accounts", groupId: "openai_account", status: "Approved" },
+  ],
+  roleAssignments: [
+    { principal: "faq-api", role: "Search Index Data Reader", on: "search" },
+    { principal: "search", role: "Storage Blob Data Reader", on: "storage" },
+    { principal: "search", role: "Cognitive Services OpenAI User", on: "openai" },
+  ],
+  appPrincipal: "faq-api",
+};

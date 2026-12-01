@@ -83,3 +83,60 @@ export const COURSE_PLAN: AccessPlan = {
     },
   ],
 };
+
+// A private-endpoint plan (theory made checkable). The course never deploys one: Private Link is billed per endpoint-hour.
+
+/** The shared private link each outbound call needs, from Microsoft Learn's supported resource types. */
+export const OUTBOUND_LINKS = {
+  storageBlob: { resourceType: "Microsoft.Storage/storageAccounts", groupId: "blob", target: "storage", role: "Storage Blob Data Reader" },
+  azureOpenAI: { resourceType: "Microsoft.CognitiveServices/accounts", groupId: "openai_account", target: "openai", role: "Cognitive Services OpenAI User" },
+} as const;
+export const SEARCH_PRIVATE_DNS_ZONE = "privatelink.search.windows.net";
+
+export interface PrivatePlan {
+  service: { sku: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
+  privateEndpoints: { name: string; groupIds: string[]; vnet: string; dnsZone?: string }[];
+  privateDnsZones: { name: string; linkedVnets: string[] }[];
+  /** What the search service calls outbound: indexers reading Blob storage, skills and vectorizers calling Azure OpenAI. */
+  outbound: { storageBlob?: boolean; azureOpenAI?: boolean };
+  sharedPrivateLinks: { name: string; resourceType: string; groupId: string; status: "Pending" | "Approved" | "Rejected" | "Disconnected" }[];
+  /** Role assignments; principal "search" is the search service's own managed identity. */
+  roleAssignments: { principal: string; role: string; on: "search" | "storage" | "openai" }[];
+  /** The app identity that queries the index. */
+  appPrincipal: string;
+}
+
+/**
+ * Review a private-endpoint plan for Azure AI Search. Each finding gives a plain reason. Network isolation is checked
+ * together with identity: a private plan still needs keys disabled and every role assigned.
+ */
+export function privatePlanProblems(plan: PrivatePlan): Finding[] {
+  // TODO: one error Finding per problem, each with a plain reason, using these rules:
+  // TODO:   tier-too-low (sku free), public-network (publicNetworkAccess not "Disabled", case-insensitive), keys-enabled
+  // TODO:   (disableLocalAuth not true); wrong-group-id (any private endpoint groupId other than "searchService"),
+  // TODO:   no-private-endpoint (none with "searchService"); dns-zone-missing (no SEARCH_PRIVATE_DNS_ZONE), and for each
+  // TODO:   searchService endpoint dns-zone-not-linked (zone not linked to its vnet) and dns-zone-not-attached (its dnsZone);
+  // TODO:   for each outbound need in OUTBOUND_LINKS: no-shared-private-link (none with that resourceType and groupId),
+  // TODO:   shared-private-link-not-approved (status not Approved: the target's owner approves it), no-managed-identity,
+  // TODO:   missing-role (principal "search" lacks the link's role on its target); unknown-shared-private-link (a link no
+  // TODO:   outbound need asks for); missing-role (appPrincipal lacks Search Index Data Reader on "search").
+  throw new Error("Not implemented: privatePlanProblems");
+}
+
+/** The plan that private-endpoint.bicep declares. */
+export const NORTHBANK_PRIVATE_PLAN: PrivatePlan = {
+  service: { sku: "basic", publicNetworkAccess: "disabled", disableLocalAuth: true, identity: "SystemAssigned" },
+  privateEndpoints: [{ name: "pe-search", groupIds: ["searchService"], vnet: "vnet-saiel", dnsZone: SEARCH_PRIVATE_DNS_ZONE }],
+  privateDnsZones: [{ name: SEARCH_PRIVATE_DNS_ZONE, linkedVnets: ["vnet-saiel"] }],
+  outbound: { storageBlob: true, azureOpenAI: true },
+  sharedPrivateLinks: [
+    { name: "spl-blob", resourceType: "Microsoft.Storage/storageAccounts", groupId: "blob", status: "Approved" },
+    { name: "spl-openai", resourceType: "Microsoft.CognitiveServices/accounts", groupId: "openai_account", status: "Approved" },
+  ],
+  roleAssignments: [
+    { principal: "faq-api", role: "Search Index Data Reader", on: "search" },
+    { principal: "search", role: "Storage Blob Data Reader", on: "storage" },
+    { principal: "search", role: "Cognitive Services OpenAI User", on: "openai" },
+  ],
+  appPrincipal: "faq-api",
+};

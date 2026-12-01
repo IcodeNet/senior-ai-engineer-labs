@@ -45,7 +45,9 @@ jobs:
         continue-on-error: true
         run: npm run azure:prices
       - name: Compile Azure infrastructure (no deployment)
-        run: az bicep build --file azure/main.bicep --stdout > /dev/null
+        run: |
+          az bicep build --file azure/main.bicep --stdout > /dev/null
+          az bicep build --file exercises/38/solution/private-endpoint.bicep --stdout > /dev/null
       - run: npm run validate
       - name: Engine acceptance (starters fail, solutions pass, learner journey)
         run: npm test

@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { NORTHBANK_PRIVATE_PLAN, OUTBOUND_LINKS, SEARCH_PRIVATE_DNS_ZONE, privatePlanProblems, type PrivatePlan } from "./index.ts";
+import { NORTHBANK_PRIVATE_PLAN, OUTBOUND_LINKS, PRIVATE_TIERS, SEARCH_PRIVATE_DNS_ZONE, privatePlanProblems, type PrivatePlan } from "./index.ts";
 
 const plan = (change: (p: PrivatePlan) => void): PrivatePlan => {
   const p = structuredClone(NORTHBANK_PRIVATE_PLAN);
@@ -61,5 +61,45 @@ describe("the private-endpoint plan validator", () => {
     for (const text of ["publicNetworkAccess: 'disabled'", "disableLocalAuth: true", "groupIds: ['searchService']", `name: '${SEARCH_PRIVATE_DNS_ZONE}'`, "virtualNetworkLinks", "privateDnsZoneGroups", "groupId: 'blob'", "groupId: 'openai_account'", "1407120a-92aa-4202-b7e9-c0e197c71c8f"])
       assert.ok(bicep.includes(text), `private-endpoint.bicep declares ${text}`);
     assert.doesNotMatch(bicep, /listKeys\(|apiKey|AccountKey=/);
+  });
+
+  test("only documented dedicated tiers pass: Free, Serverless, S3 HD with outbound links and unknown names are refused", () => {
+    assert.deepEqual(rules(plan((p) => (p.service.sku = "Free "))), ["tier-too-low"]);
+    assert.match(reason(plan((p) => (p.service.sku = "serverless")), "tier-too-low"), /Serverless tier doesn't support outbound shared private links/);
+    assert.match(reason(plan((p) => (p.service.sku = "bogus")), "unknown-tier"), /"bogus" is not a tier name; use one of basic, standard/);
+    const s3hd = plan((p) => Object.assign(p.service, { sku: "standard3", hostingMode: "highDensity" }));
+    assert.match(reason(s3hd, "tier-too-low"), /S3 HD .* doesn't support outbound shared private links/);
+    const s3hdInboundOnly = plan((p) => {
+      Object.assign(p.service, { sku: "standard3", hostingMode: "highDensity" });
+      p.outbound = {};
+      p.sharedPrivateLinks = [];
+      p.roleAssignments = p.roleAssignments.filter((r) => r.principal !== "search");
+    });
+    assert.deepEqual(rules(s3hdInboundOnly), [], "S3 HD still supports an inbound private endpoint");
+    for (const sku of PRIVATE_TIERS) assert.deepEqual(rules(plan((p) => (p.service.sku = sku.toUpperCase()))), [], sku);
+    assert.deepEqual(rules(plan((p) => (p.service.sku = " Standard2 "))), []);
+  });
+
+  test("two shared private links for the same resource and group id are refused, whichever comes first", () => {
+    for (const status of ["Pending", "Approved"] as const) {
+      const dup = plan((p) => p.sharedPrivateLinks.unshift({ name: "spl-blob-2", resourceType: "Microsoft.Storage/storageAccounts", groupId: "blob", status }));
+      assert.match(reason(dup, "duplicate-shared-private-link"), /spl-blob-2 and spl-blob both link to Microsoft\.Storage\/storageAccounts with groupId "blob": .*only one shared private link per resource and subresource/);
+    }
+    const twoAccounts = plan((p) => {
+      p.sharedPrivateLinks[0].resourceId = "/subscriptions/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/a";
+      p.sharedPrivateLinks.push({ name: "spl-blob-b", resourceType: "Microsoft.Storage/storageAccounts", resourceId: "/subscriptions/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/b", groupId: "blob", status: "Approved" });
+    });
+    assert.ok(!rules(twoAccounts).includes("duplicate-shared-private-link"), "different storage accounts are different resources");
+  });
+
+  test("wrong types and inherited properties give findings instead of throwing", () => {
+    const odd = plan((p) => Object.assign(p.service, { sku: 42, publicNetworkAccess: false }));
+    assert.deepEqual(rules(odd), ["unknown-tier", "public-network"]);
+    const inherited = plan((p) => {
+      p.service = Object.create({ publicNetworkAccess: "Disabled", disableLocalAuth: true, sku: "basic", identity: "SystemAssigned" });
+      p.outbound = Object.create({ storageBlob: true });
+    });
+    assert.deepEqual(rules(inherited).slice(0, 3), ["unknown-tier", "public-network", "keys-enabled"], "inherited service settings don't count");
+    assert.ok(rules(inherited).includes("unknown-shared-private-link"), "an inherited outbound need doesn't count either");
   });
 });

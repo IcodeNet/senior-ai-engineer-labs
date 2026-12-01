@@ -123,14 +123,17 @@ export const OUTBOUND_LINKS = {
   azureOpenAI: { resourceType: "Microsoft.CognitiveServices/accounts", groupId: "openai_account", target: "openai", role: "Cognitive Services OpenAI User" },
 } as const;
 export const SEARCH_PRIVATE_DNS_ZONE = "privatelink.search.windows.net";
+/** The dedicated tiers (Bicep sku names) that support private endpoints and outbound shared private links. Free and Serverless don't; S3 HD is standard3 with hostingMode highDensity. */
+export const PRIVATE_TIERS = ["basic", "standard", "standard2", "standard3", "storage_optimized_l1", "storage_optimized_l2"] as const;
 
 export interface PrivatePlan {
-  service: { sku: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
+  service: { sku: string; hostingMode?: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
   privateEndpoints: { name: string; groupIds: string[]; vnet: string; dnsZone?: string }[];
   privateDnsZones: { name: string; linkedVnets: string[] }[];
   /** What the search service calls outbound: indexers reading Blob storage, skills and vectorizers calling Azure OpenAI. */
   outbound: { storageBlob?: boolean; azureOpenAI?: boolean };
-  sharedPrivateLinks: { name: string; resourceType: string; groupId: string; status: "Pending" | "Approved" | "Rejected" | "Disconnected" }[];
+  /** resourceId names the target resource; links to the same resource and groupId are duplicates. */
+  sharedPrivateLinks: { name: string; resourceType: string; resourceId?: string; groupId: string; status: "Pending" | "Approved" | "Rejected" | "Disconnected" }[];
   /** Role assignments; principal "search" is the search service's own managed identity. */
   roleAssignments: { principal: string; role: string; on: "search" | "storage" | "openai" }[];
   /** The app identity that queries the index. */
@@ -139,15 +142,27 @@ export interface PrivatePlan {
 
 /**
  * Review a private-endpoint plan for Azure AI Search. Each finding gives a plain reason. Network isolation is checked
- * together with identity: a private plan still needs keys disabled and every role assigned.
+ * together with identity: a private plan still needs keys disabled and every role assigned. Over-privileged roles (an app
+ * holding Owner, say) are validateAccessPlan's job; this validator checks the network-specific parts and the roles they need.
+ * It reads only the plan's own properties, and a value of the wrong type is a finding, not an exception.
  */
 export function privatePlanProblems(plan: PrivatePlan): Finding[] {
   const findings: Finding[] = [];
   const error = (rule: string, message: string) => findings.push({ rule, severity: "error", message });
+  const own = (o: unknown, key: string): unknown => (o !== null && typeof o === "object" && Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined);
   const s = plan.service;
-  if (s.sku.toLowerCase() === "free") error("tier-too-low", "private endpoints need Basic or higher; the Free tier doesn't support them");
-  if ((s.publicNetworkAccess ?? "").toLowerCase() !== "disabled") error("public-network", 'set publicNetworkAccess to "Disabled": otherwise the public endpoint still admits requests from the internet');
-  if (s.disableLocalAuth !== true) error("keys-enabled", "set disableLocalAuth: true: a private network limits where requests come from, not who sends them, so API keys must still be refused");
+  const outboundNeeded = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).some((need) => own(plan.outbound, need) === true) || plan.sharedPrivateLinks.length > 0;
+  const rawSku = own(s, "sku");
+  const sku = typeof rawSku === "string" ? rawSku.trim().toLowerCase() : undefined;
+  const highDensity = String(own(s, "hostingMode") ?? "").trim().toLowerCase() === "highdensity";
+  if (sku === undefined) error("unknown-tier", "the service's sku must be a tier name such as basic or standard");
+  else if (sku === "free") error("tier-too-low", "private endpoints need Basic or higher; the Free tier doesn't support them");
+  else if (sku === "serverless") error("tier-too-low", "the Serverless tier doesn't support outbound shared private links; use a dedicated tier, Basic or higher");
+  else if (!(PRIVATE_TIERS as readonly string[]).includes(sku)) error("unknown-tier", `"${rawSku}" is not a tier name; use one of ${PRIVATE_TIERS.join(", ")}`);
+  else if (sku === "standard3" && highDensity && outboundNeeded) error("tier-too-low", "S3 HD (standard3 with hostingMode highDensity) doesn't support outbound shared private links; it still supports an inbound private endpoint");
+  const pna = own(s, "publicNetworkAccess");
+  if (typeof pna !== "string" || pna.trim().toLowerCase() !== "disabled") error("public-network", 'set publicNetworkAccess to the string "Disabled": otherwise the public endpoint still admits requests from the internet');
+  if (own(s, "disableLocalAuth") !== true) error("keys-enabled", "set disableLocalAuth: true: a private network limits where requests come from, not who sends them, so API keys must still be refused");
 
   const inbound = plan.privateEndpoints.filter((pe) => pe.groupIds.includes("searchService"));
   for (const pe of plan.privateEndpoints)
@@ -160,17 +175,24 @@ export function privatePlanProblems(plan: PrivatePlan): Finding[] {
     if ((pe.dnsZone ?? "").toLowerCase() !== SEARCH_PRIVATE_DNS_ZONE) error("dns-zone-not-attached", `attach ${SEARCH_PRIVATE_DNS_ZONE} to ${pe.name} with a private DNS zone group, so its A record is registered`);
   }
 
-  const identity = s.identity ?? "None";
+  const identity = own(s, "identity") ?? "None";
   for (const [need, link] of Object.entries(OUTBOUND_LINKS) as [keyof typeof OUTBOUND_LINKS, (typeof OUTBOUND_LINKS)[keyof typeof OUTBOUND_LINKS]][]) {
-    if (!plan.outbound[need]) continue;
+    if (own(plan.outbound, need) !== true) continue;
     const spl = plan.sharedPrivateLinks.find((l) => l.resourceType.toLowerCase() === link.resourceType.toLowerCase() && l.groupId === link.groupId);
     if (!spl) error("no-shared-private-link", `${need} calls go outbound: add a shared private link to ${link.resourceType} with groupId "${link.groupId}" (a private endpoint covers inbound traffic only)`);
     else if (spl.status !== "Approved") error("shared-private-link-not-approved", `${spl.name} is ${spl.status}: the owner of the target ${link.target} resource must approve its private endpoint connection before the search service can use it`);
     if (identity === "None") error("no-managed-identity", `${need} calls need the search service's managed identity, not stored keys`);
     if (!plan.roleAssignments.some((r) => r.principal === "search" && r.role === link.role && r.on === link.target)) error("missing-role", `the search service's identity needs ${link.role} on the ${link.target} resource: a shared private link opens the network path, a role grants the access`);
   }
+  const seen = new Map<string, string>();
   for (const l of plan.sharedPrivateLinks) {
-    const known = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).some((need) => plan.outbound[need] && OUTBOUND_LINKS[need].resourceType.toLowerCase() === l.resourceType.toLowerCase() && OUTBOUND_LINKS[need].groupId === l.groupId);
+    const key = `${(l.resourceId ?? l.resourceType).toLowerCase()}|${l.groupId}`;
+    const first = seen.get(key);
+    if (first) error("duplicate-shared-private-link", `${first} and ${l.name} both link to ${l.resourceId ?? l.resourceType} with groupId "${l.groupId}": a search service allows only one shared private link per resource and subresource`);
+    else seen.set(key, l.name);
+  }
+  for (const l of plan.sharedPrivateLinks) {
+    const known = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).some((need) => own(plan.outbound, need) === true && OUTBOUND_LINKS[need].resourceType.toLowerCase() === l.resourceType.toLowerCase() && OUTBOUND_LINKS[need].groupId === l.groupId);
     if (!known) error("unknown-shared-private-link", `${l.name} uses groupId "${l.groupId}" for ${l.resourceType}, which this plan's outbound calls don't need`);
   }
   if (!plan.roleAssignments.some((r) => r.principal === plan.appPrincipal && r.role === "Search Index Data Reader" && r.on === "search"))

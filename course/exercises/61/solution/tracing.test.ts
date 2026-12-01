@@ -34,6 +34,9 @@ const spans = () => tracer.finished();
 const root = (s: SpanRecord[]) => s.find((x) => x.parentSpanId === undefined)!;
 const tools = (s: SpanRecord[]) => s.filter((x) => x.parentSpanId !== undefined);
 const STAGE_OF = FAILURE_STAGES as Record<string, string>;
+/** Spans from separate tracers, renamed so trace and span ids stay unique when they're analysed together. */
+const prefixed = (prefix: string, records: SpanRecord[]): SpanRecord[] =>
+  records.map((x) => ({ ...x, traceId: `${prefix}-${x.traceId}`, spanId: `${prefix}-${x.spanId}`, ...(x.parentSpanId === undefined ? {} : { parentSpanId: `${prefix}-${x.parentSpanId}` }) }));
 
 /** Every attribute is on the allow-list, and every value is a number, a team name or a fixed word: never content. */
 function assertNoContent(records: SpanRecord[], t: Team) {
@@ -196,7 +199,7 @@ describe("traced turns never record content and never throw", () => {
       const result = tracedTurn(team(), gate, turn as never, models(outputs, outputs), flaky ? () => { throw new Error("flaky"); } : run, tracer);
       turns++;
       if (result.failure !== null) failures++;
-      const s = spans().map((x) => ({ ...x, traceId: `t${i}-${x.traceId}` }));
+      const s = prefixed(`t${i}`, spans());
       assert.equal(s.filter((x) => x.parentSpanId === undefined).length, 1, "one root per turn");
       assert.equal(tools(s).length, result.outcomes.length, "one execute_tool span per outcome");
       assertNoContent(s, team());
@@ -218,7 +221,7 @@ describe("the error-analysis table", () => {
       for (let i = 0; i < n; i++) {
         tracer = newTracer();
         fn();
-        out.push(...spans().map((x) => ({ ...x, traceId: `${out.length}-${x.traceId}` })));
+        out.push(...prefixed(String(out.length), spans()));
       }
     };
     go(() => tracedTurn(team(), gate, turnOf(FAQ_MESSAGE), models([SEARCH]), run, tracer), 5);
@@ -240,6 +243,20 @@ describe("the error-analysis table", () => {
     assert.deepEqual(errorAnalysis([]), { ok: true, turns: 0, failedTurns: 0, rows: [], problems: [] });
   });
 
+  test("an exporter's duplicate span is reported and counted once", () => {
+    tracer = newTracer();
+    tracedTurn(team(), gate, turnOf(FAQ_MESSAGE), models([OPEN, { name: "x", args: {} }, SEARCH]), () => { throw new Error("down"); }, tracer);
+    const once = spans();
+    const toolSpans = once.filter((x) => x.parentSpanId !== undefined);
+    const clean = errorAnalysis(once);
+    assert.equal(clean.ok, true);
+    const doubled = errorAnalysis([...once, ...toolSpans]);
+    assert.equal(doubled.ok, false);
+    assert.equal(doubled.problems.filter((p) => /repeats spanId/.test(p)).length, toolSpans.length);
+    assert.deepEqual(doubled.rows, clean.rows, "the copies aren't counted");
+    for (const row of doubled.rows) assert.equal(row.occurrences, 1, row.reason);
+  });
+
   test("adversarial: hostile span lists give problems, never an exception or a silent row", () => {
     const good = sample();
     const r = (x: unknown) => errorAnalysis(x);
@@ -248,19 +265,30 @@ describe("the error-analysis table", () => {
       assert.equal(t.ok, false);
       assert.deepEqual(t.rows, []);
     }
-    const withRoot = (attributes: Record<string, unknown>) => [{ traceId: "t1", attributes: { "gen_ai.operation.name": "invoke_agent" } }, { traceId: "t1", attributes }];
+    let n = 0;
+    const span = (traceId: string, attributes: Record<string, unknown>, parentSpanId?: string) => ({ traceId, spanId: `x-${++n}`, ...(parentSpanId ? { parentSpanId } : {}), attributes });
+    const rootOf = (traceId: string) => ({ traceId, spanId: `root-${traceId}`, attributes: { "gen_ai.operation.name": "invoke_agent" } });
+    const goodRoot = root(good);
+    const goodTool = good.find((x) => x.parentSpanId !== undefined && x.attributes["northbank.failure_reason"] !== undefined)!;
     const cases: [string, unknown[], RegExp][] = [
-      ["unknown reason", [...good, { traceId: "z", attributes: { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "made-up" } }], /unknown failure reason/],
-      ["inherited reason name", [...good, { traceId: "z", attributes: { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "toString" } }], /unknown failure reason/],
-      ["tool reason on the root", [...good, { traceId: "z", attributes: { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "tool-error" } }], /belongs on an execute_tool/],
-      ["route reason on a tool", withRoot({ "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "clarify-no-match" }), /belongs on the invoke_agent/],
-      ["orphan tool span", [{ traceId: "orphan", attributes: { "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "unknown-tool" } }], /no invoke_agent span/],
-      ["two roots", [...good, root(good)], /more than one invoke_agent/],
-      ["reason on another span", [...good, { traceId: "z", attributes: { "gen_ai.operation.name": "chat", "northbank.failure_reason": "model-error" } }], /neither invoke_agent nor execute_tool/],
-      ["no attributes", [...good, { traceId: "z" }], /can't be read/],
-      ["inherited attributes", [...good, Object.assign(Object.create({ attributes: {} }), { traceId: "z" })], /can't be read/],
-      ["throwing getter", [...good, { traceId: "z", get attributes() { throw new Error("getter"); } }], /can't be read/],
+      ["unknown reason", [...good, span("z", { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "made-up" })], /unknown failure reason/],
+      ["inherited reason name", [...good, span("z", { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "toString" })], /unknown failure reason/],
+      ["tool reason on the root", [...good, span("z", { "gen_ai.operation.name": "invoke_agent", "northbank.failure_reason": "tool-error" })], /belongs on an execute_tool/],
+      ["route reason on a tool", [rootOf("t1"), span("t1", { "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "clarify-no-match" }, "root-t1")], /belongs on the invoke_agent/],
+      ["orphan tool span", [span("orphan", { "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "unknown-tool" }, "root-orphan")], /no invoke_agent span/],
+      ["tool span under another trace's root", [...good, rootOf("t2"), span("t2", { "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "unknown-tool" }, goodRoot.spanId)], /parent isn't its trace's invoke_agent/],
+      ["tool span without a parent", [...good, rootOf("t3"), span("t3", { "gen_ai.operation.name": "execute_tool", "northbank.failure_reason": "unknown-tool" })], /parent isn't its trace's invoke_agent/],
+      ["two roots", [...good, { ...goodRoot, spanId: "another-root" }], /more than one invoke_agent/],
+      ["a root with a parent", [...good, { ...rootOf("t4"), parentSpanId: "p" }], /invoke_agent span with a parent/],
+      ["a repeated span", [...good, goodRoot], /repeats spanId/],
+      ["no spanId", [...good, { traceId: "z", attributes: { "gen_ai.operation.name": "invoke_agent" } }], /no spanId/],
+      ["empty spanId", [...good, { traceId: "z", spanId: "", attributes: {} }], /no spanId/],
+      ["reason on another span", [...good, span("z", { "gen_ai.operation.name": "chat", "northbank.failure_reason": "model-error" })], /neither invoke_agent nor execute_tool/],
+      ["no attributes", [...good, { traceId: "z", spanId: "a1" }], /can't be read/],
+      ["inherited attributes", [...good, Object.assign(Object.create({ attributes: {} }), { traceId: "z", spanId: "a2" })], /can't be read/],
+      ["throwing getter", [...good, { traceId: "z", spanId: "a3", get attributes() { throw new Error("getter"); } }], /can't be read/],
       ["not an object", [...good, 7], /can't be read/],
+      ["duplicated tool span", [...good, goodTool], /repeats spanId/],
     ];
     for (const [name, list, expected] of cases) {
       let t;

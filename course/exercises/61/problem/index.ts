@@ -328,14 +328,17 @@ export const MAX_ANALYSED_SPANS = 100_000;
 
 /**
  * An error-analysis table from finished spans: one row per failure reason, with how many turns it affects, most turns
- * first. A turn is an `invoke_agent` root span. Only own properties are read and every value is checked: an unreadable
- * span, an unknown reason, a reason on the wrong kind of span, a second root in one trace or a tool span without a root
- * is reported in `problems` and makes `ok` false. It never throws.
+ * first. A turn is an `invoke_agent` root span, and each `execute_tool` span must name that root as its parent. Only own
+ * properties are read and every value is checked. Each of these is reported in `problems` and makes `ok` false: an
+ * unreadable span, a missing or repeated span id (a repeat is skipped, so an exporter's duplicate is never counted twice),
+ * an unknown reason, a reason on the wrong kind of span, a second root in one trace, and a tool span whose parent isn't its
+ * trace's root. It never throws.
  */
 export function errorAnalysis(spans: unknown): ErrorAnalysis {
-  // TODO: a list of at most MAX_ANALYSED_SPANS; read only own traceId and attributes, and catch anything unreadable.
+  // TODO: a list of at most MAX_ANALYSED_SPANS; read only own traceId, spanId, parentSpanId and attributes, and catch
+  // TODO:   anything unreadable. A missing spanId is a problem; a repeated one is a problem and the copy is skipped.
   // TODO: invoke_agent spans are turns (one per trace); invoke_agent and execute_tool spans may carry a known reason,
-  // TODO:   route and model reasons on the root and tool and approval reasons on a tool span whose trace has a root.
+  // TODO:   route and model reasons on the root and tool and approval reasons on a tool span whose parent is its trace's root.
   // TODO: rows per reason: stage, occurrences, turns, shareOfTurns (3 decimals), sorted by turns, occurrences, reason.
   // TODO: every problem makes ok false; list at most 20, then "…and N more". Never throw.
   throw new Error("Not implemented: errorAnalysis");

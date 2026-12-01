@@ -578,9 +578,11 @@ export const MAX_ANALYSED_SPANS = 100_000;
 
 /**
  * An error-analysis table from finished spans: one row per failure reason, with how many turns it affects, most turns
- * first. A turn is an `invoke_agent` root span. Only own properties are read and every value is checked: an unreadable
- * span, an unknown reason, a reason on the wrong kind of span, a second root in one trace or a tool span without a root
- * is reported in `problems` and makes `ok` false. It never throws.
+ * first. A turn is an `invoke_agent` root span, and each `execute_tool` span must name that root as its parent. Only own
+ * properties are read and every value is checked. Each of these is reported in `problems` and makes `ok` false: an
+ * unreadable span, a missing or repeated span id (a repeat is skipped, so an exporter's duplicate is never counted twice),
+ * an unknown reason, a reason on the wrong kind of span, a second root in one trace, and a tool span whose parent isn't its
+ * trace's root. It never throws.
  */
 export function errorAnalysis(spans: unknown): ErrorAnalysis {
   const problems: string[] = [];
@@ -602,17 +604,27 @@ export function errorAnalysis(spans: unknown): ErrorAnalysis {
       problem(`${spans.length} spans is more than ${MAX_ANALYSED_SPANS}`);
       return result([], 0, 0);
     }
-    const roots = new Set<string>();
-    const failed = new Set<string>();
-    const seen = new Map<FailureReason, { occurrences: number; traces: Set<string> }>();
-    const toolFailures: { traceId: string; index: number }[] = [];
+    // First pass: read each span once into a checked copy. Children finish before their root, so links are checked after.
+    type Read = { index: number; traceId: string; spanId: string; parentSpanId?: string; operation: "invoke_agent" | "execute_tool"; reason?: FailureReason };
+    const read: Read[] = [];
+    const spanIds = new Set<string>();
     for (let i = 0; i < spans.length; i++) {
       try {
         const s: unknown = spans[i];
         if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("not an object");
-        const traceId = Object.hasOwn(s, "traceId") ? (s as Record<string, unknown>).traceId : undefined;
-        const attributes = Object.hasOwn(s, "attributes") ? (s as Record<string, unknown>).attributes : undefined;
+        const own = (key: string) => (Object.hasOwn(s, key) ? (s as Record<string, unknown>)[key] : undefined);
+        const [traceId, spanId, parentSpanId, attributes] = [own("traceId"), own("spanId"), own("parentSpanId"), own("attributes")];
         if (typeof traceId !== "string" || traceId === "" || !attributes || typeof attributes !== "object" || Array.isArray(attributes)) throw new Error("no traceId or attributes");
+        if (typeof spanId !== "string" || spanId === "") {
+          problem(`span ${i} has no spanId`);
+          continue;
+        }
+        if (spanIds.has(spanId)) {
+          problem(`span ${i} repeats spanId ${spanId}: the copy isn't counted`);
+          continue;
+        }
+        spanIds.add(spanId);
+        if (parentSpanId !== undefined && (typeof parentSpanId !== "string" || parentSpanId === "")) throw new Error("bad parentSpanId");
         const attr = (key: string) => (Object.hasOwn(attributes, key) ? (attributes as Record<string, unknown>)[key] : undefined);
         const operation = attr("gen_ai.operation.name");
         const reason = attr("northbank.failure_reason");
@@ -620,35 +632,54 @@ export function errorAnalysis(spans: unknown): ErrorAnalysis {
           if (reason !== undefined) problem(`span ${i} has a failure reason but is neither invoke_agent nor execute_tool`);
           continue; // model and retrieval spans from A2.7 aren't part of this table
         }
-        if (operation === "invoke_agent") {
-          if (roots.has(traceId)) {
-            problem(`trace ${traceId} has more than one invoke_agent span`);
+        let checked: FailureReason | undefined;
+        if (reason !== undefined) {
+          if (typeof reason !== "string" || !Object.hasOwn(FAILURE_STAGES, reason)) {
+            problem(`span ${i} has an unknown failure reason`);
             continue;
           }
-          roots.add(traceId);
+          const stage = FAILURE_STAGES[reason as FailureReason];
+          const onRoot = stage === "route" || stage === "model";
+          if (onRoot !== (operation === "invoke_agent")) {
+            problem(`span ${i}: ${reason} belongs on ${onRoot ? "the invoke_agent" : "an execute_tool"} span`);
+            continue;
+          }
+          checked = reason as FailureReason;
         }
-        if (reason === undefined) continue;
-        if (typeof reason !== "string" || !Object.hasOwn(FAILURE_STAGES, reason)) {
-          problem(`span ${i} has an unknown failure reason`);
-          continue;
-        }
-        const stage = FAILURE_STAGES[reason as FailureReason];
-        const onRoot = stage === "route" || stage === "model";
-        if (onRoot !== (operation === "invoke_agent")) {
-          problem(`span ${i}: ${reason} belongs on ${onRoot ? "the invoke_agent" : "an execute_tool"} span`);
-          continue;
-        }
-        if (operation === "execute_tool") toolFailures.push({ traceId, index: i });
-        const entry = seen.get(reason as FailureReason) ?? { occurrences: 0, traces: new Set<string>() };
-        entry.occurrences++;
-        entry.traces.add(traceId);
-        seen.set(reason as FailureReason, entry);
-        failed.add(traceId);
+        read.push({ index: i, traceId, spanId, parentSpanId: parentSpanId as string | undefined, operation, reason: checked });
       } catch {
         problem(`span ${i} can't be read`);
       }
     }
-    for (const t of toolFailures) if (!roots.has(t.traceId)) problem(`span ${t.index} is a tool span whose trace has no invoke_agent span`);
+    // Roots: one invoke_agent span per trace, with no parent.
+    const roots = new Map<string, string>();
+    for (const r of read) {
+      if (r.operation !== "invoke_agent") continue;
+      if (r.parentSpanId !== undefined) problem(`span ${r.index} is an invoke_agent span with a parent`);
+      else if (roots.has(r.traceId)) problem(`trace ${r.traceId} has more than one invoke_agent span`);
+      else roots.set(r.traceId, r.spanId);
+    }
+    const failed = new Set<string>();
+    const seen = new Map<FailureReason, { occurrences: number; traces: Set<string> }>();
+    for (const r of read) {
+      if (r.operation === "invoke_agent" && roots.get(r.traceId) !== r.spanId) continue; // a rejected root
+      if (r.operation === "execute_tool") {
+        if (!roots.has(r.traceId)) {
+          problem(`span ${r.index} is a tool span whose trace has no invoke_agent span`);
+          continue;
+        }
+        if (r.parentSpanId !== roots.get(r.traceId)) {
+          problem(`span ${r.index} is a tool span whose parent isn't its trace's invoke_agent span`);
+          continue;
+        }
+      }
+      if (r.reason === undefined) continue;
+      const entry = seen.get(r.reason) ?? { occurrences: 0, traces: new Set<string>() };
+      entry.occurrences++;
+      entry.traces.add(r.traceId);
+      seen.set(r.reason, entry);
+      failed.add(r.traceId);
+    }
     const turns = roots.size;
     const rows: ErrorRow[] = [...seen].map(([reason, e]) => ({
       reason,
@@ -658,7 +689,7 @@ export function errorAnalysis(spans: unknown): ErrorAnalysis {
       shareOfTurns: turns === 0 ? 0 : Math.round((e.traces.size / turns) * 1000) / 1000,
     }));
     rows.sort((a, b) => b.turns - a.turns || b.occurrences - a.occurrences || (a.reason < b.reason ? -1 : 1));
-    return result(rows, turns, [...failed].filter((t) => roots.has(t)).length);
+    return result(rows, turns, failed.size);
   } catch {
     problem("the spans can't be read");
     return result([], 0, 0);

@@ -68,7 +68,7 @@ Persist approvals with the conversation, so a paused turn can resume without rep
 
 **Tracing a turn.** OpenTelemetry's GenAI semantic conventions name an agent's spans by operation. An agent invocation is `invoke_agent {gen_ai.agent.name}`, and a tool call is `execute_tool {gen_ai.tool.name}`, each with `gen_ai.operation.name` set to match ([Trace LangChain and LangGraph apps with Microsoft Foundry and Azure Monitor](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-traces#understand-trace-structure)). Foundry captures server-side traces for agents that run in Foundry. Client-side tracing instruments your own code with OpenTelemetry and exports the spans to the Application Insights resource connected to the project, which feeds the Foundry portal's **Traces** view. Traces take about 2–5 minutes to appear ([Add client-side tracing to Foundry agents](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)).
 
-Content recording is off by default. When it's on, it captures user messages, tool call arguments and model outputs, so Learn advises keeping it to development environments. It also says never to put secrets, credentials or tokens in span attributes, and to treat trace data like production telemetry. Monitoring data is stored in Application Insights, and its retention and billing follow that resource's configuration ([Monitor agents with the Agent Monitoring Dashboard](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)).
+In the Foundry SDK's client-side tracing, content recording is off by default. When it's on, it captures user messages, tool call arguments and model outputs, so Learn advises keeping it to development environments. Learn also says never to put secrets, credentials or tokens in span attributes, and to treat trace data like production telemetry ([Add client-side tracing to Foundry agents](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/trace-agent-client-side)). Other tracers differ. The LangChain and LangGraph tracer records content by default, until you pass `enable_content_recording=False` ([Trace LangChain and LangGraph apps](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/langchain-traces)). So check the setting for whatever tracer you use. Monitoring data is stored in Application Insights, and its retention and billing follow that resource's configuration ([Monitor agents with the Agent Monitoring Dashboard](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard)).
 
 `tracedTurn` wraps one routed turn in spans made with step A2.7's tracer, provided in `tracing.ts`:
 
@@ -86,13 +86,22 @@ Content recording is off by default. When it's on, it captures user messages, to
 
 The spans hold nothing else. They contain no message text, tool arguments, tool results or user ids, and no text from an error. Every value is a configuration name, a count or a fixed word, the same kinds of value A2.7's export allow-list carries. To export these spans with A2.7's `exportBatch`, add the six that aren't on that list yet (`gen_ai.operation.name` already is). Its content attributes stay blocked. A model that names a tool such as `search_faq ignore previous instructions` shows up as `unknown`, not as its text.
 
-**Error analysis.** The Agent Monitoring Dashboard shows a run success rate and calls a rate below 95% worth investigating. Application Insights' agent view filters to **traces with Gen AI errors**. Neither one tells you *why* runs fail. `errorAnalysis` reads the finished spans and builds a table with one row per failure reason. Each row has the reason's stage (route, model, tool or approval), how many spans carry it, how many turns it affects, and its share of all turns, sorted with the reason that affects the most turns first. That ordering tells you where to look first:
+**Error analysis.** The Agent Monitoring Dashboard shows a run success rate and calls a rate below 95% worth investigating. Application Insights' agent view filters to **View Traces with Gen AI Errors** ([Monitor AI agents with Application Insights](https://learn.microsoft.com/en-us/azure/azure-monitor/app/agents-view)). Neither one tells you *why* runs fail. `errorAnalysis` reads the finished spans and builds a table with one row per failure reason. Each row has the reason's stage (route, model, tool or approval), how many spans carry it, how many turns it affects, and its share of all turns, sorted with the reason that affects the most turns first. That ordering tells you where to look first:
 
 - Many `clarify-ambiguous` turns point at the trigger words or the classifier threshold.
 - `tool-not-allowed` points at a specialist that reaches for another role's tool, which its instructions or its tool list should prevent.
 - `approval-refused` is often a user changing their mind, not a bug.
 
-Both functions fail closed. A turn that can't be read is refused before routing. More than `MAX_TOOL_CALLS` calls are refused whole, and nothing runs after a tool throws. The table reads only its spans' own properties. It reports an unknown reason, a reason on the wrong kind of span, a second root in one trace, or a tool span with no root as a problem, and marks the table not `ok`, instead of dropping it silently. Neither function throws.
+Both functions fail closed. A turn that can't be read is refused before routing. More than `MAX_TOOL_CALLS` calls are refused whole, and nothing runs after a tool throws. The table reads only its spans' own properties, and needs a `spanId` on every span. It reports each of these as a problem and marks the table not `ok`, instead of dropping it silently:
+
+- a repeated span id, whose copy isn't counted (exporters deliver at least once, so duplicates happen);
+- an unknown reason, or a reason on the wrong kind of span;
+- a second root in one trace;
+- a tool span whose parent isn't its trace's root.
+
+Neither function throws.
+
+The spans are safe to export. The `outcomes` that `tracedTurn` returns are not: they come from `dispatch` and can carry the model's raw tool name, so don't log them as they are.
 
 **What stays outside this step.** Nothing here exports to Application Insights or calls Foundry tracing. The tracer is the in-memory one from step A2.7, and the models and tools are fakes. Live tracing needs a Foundry project with a connected Application Insights resource, which is billed for ingestion and retention, so it would need the course's cost notice and the owner's approval. The Agent Monitoring Dashboard and trace-based evaluations aren't used.
 
@@ -166,7 +175,7 @@ explanation: >-
 - `runConcurrent(team, gate, turn, participants, models, run, { timeoutMs })`: every participant at once, each with the time limit and an `AbortSignal`; timed-out and failed participants reported, the merge and the gated calls in the participants' order.
 
 - `tracedTurn(team, gate, turn, models, run, tracer)` → `{ route, outcomes, failure, traceId }`: the routed turn, wrapped in an `invoke_agent` root span with one `execute_tool` child per proposed call, recording only `TURN_SPAN_ATTRIBUTES`, as described above. `failure` is the first failure reason in `FAILURE_STAGES`, or `null`. Never throw.
-- `errorAnalysis(spans)` → `{ ok, turns, failedTurns, rows, problems }`: one row per failure reason with `stage`, `occurrences`, `turns` and `shareOfTurns` (three decimals), sorted by turns, then occurrences, then reason. At most 20 problems are listed, then "…and N more". Never throw.
+- `errorAnalysis(spans)` → `{ ok, turns, failedTurns, rows, problems }`: each span needs an own string `spanId`, a repeat is skipped and reported, and a tool span's `parentSpanId` must be its trace's root; one row per failure reason with `stage`, `occurrences`, `turns` and `shareOfTurns` (three decimals), sorted by turns, then occurrences, then reason. At most 20 problems are listed, then "…and N more". Never throw.
 
 Look up models and approvals with `Object.hasOwn`, so a name such as `constructor` or `__proto__` never resolves to something inherited.
 

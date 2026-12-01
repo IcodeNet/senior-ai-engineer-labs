@@ -258,18 +258,28 @@ function participantsFor(team: Team, names: string[], models: Record<string, Sta
   });
 }
 
-/** Why a specialist's result can't be used, or undefined when it has the right shape. Model output is checked before any of it runs. */
-function resultProblem(result: unknown): string | undefined {
-  if (!result || typeof result !== "object") return "the result is not an object";
-  const { calls, output } = result as StageResult;
-  if (typeof output !== "string") return "output is not a string";
-  if (!Array.isArray(calls)) return "calls is not a list";
-  for (const [i, call] of calls.entries()) {
-    if (!call || typeof call !== "object") return `calls[${i}] is not an object`;
-    if (typeof call.name !== "string") return `calls[${i}].name is not a string`;
-    if (!call.args || typeof call.args !== "object" || Array.isArray(call.args)) return `calls[${i}].args is not an object`;
+/**
+ * A specialist's result, checked: `output` and `calls` are read once, the calls list is copied once, and that copy is
+ * what gets checked and then dispatched, so a getter or a later change to the model's object can't add or swap calls
+ * after the check. A result that can't be read or has the wrong shape gives the problem instead.
+ */
+function checkResult(result: unknown): { output: string; calls: ToolCall[] } | { problem: string } {
+  try {
+    if (!result || typeof result !== "object") return { problem: "the result is not an object" };
+    const { calls, output } = result as StageResult;
+    if (typeof output !== "string") return { problem: "output is not a string" };
+    if (!Array.isArray(calls)) return { problem: "calls is not a list" };
+    const snapshot: unknown[] = Array.from(calls);
+    for (const [i, call] of snapshot.entries()) {
+      if (!call || typeof call !== "object") return { problem: `calls[${i}] is not an object` };
+      const { name, args } = call as ToolCall;
+      if (typeof name !== "string") return { problem: `calls[${i}].name is not a string` };
+      if (!args || typeof args !== "object" || Array.isArray(args)) return { problem: `calls[${i}].args is not an object` };
+    }
+    return { output, calls: snapshot as ToolCall[] };
+  } catch {
+    return { problem: "the result can't be read" };
   }
-  return undefined;
 }
 
 const approvalFor = (turn: OrchestrationTurn, specialist: string): string | undefined => (turn.approvals && Object.hasOwn(turn.approvals, specialist) ? turn.approvals[specialist] : undefined);
@@ -304,10 +314,10 @@ export async function runSequential(
   for (const s of participantsFor(team, pipeline, models)) {
     const previous = stages.map((x) => ({ specialist: x.specialist, output: x.output }));
     const result = await models[s.name](s, { message: turn.message, previous }, new AbortController().signal);
-    const problem = resultProblem(result);
-    if (problem) return { status: "stopped", at: s.name, stages, reason: `malformed result: ${problem}` };
-    const outcomes = dispatchAll(team, gate, turn, s.name, result.calls, run);
-    stages.push({ specialist: s.name, output: result.output, outcomes });
+    const checked = checkResult(result);
+    if ("problem" in checked) return { status: "stopped", at: s.name, stages, reason: `malformed result: ${checked.problem}` };
+    const outcomes = dispatchAll(team, gate, turn, s.name, checked.calls, run);
+    stages.push({ specialist: s.name, output: checked.output, outcomes });
     if (outcomes.some((o) => o.outcome === "refused")) return { status: "stopped", at: s.name, stages };
     if (outcomes.some((o) => o.outcome === "needs-approval")) return { status: "paused", at: s.name, stages };
   }
@@ -362,15 +372,16 @@ export async function runConcurrent(
     }),
   );
   // Check every result before dispatching any, so one malformed participant can't leave a half-reported run.
-  const checked = settled.map((r): Settled => {
+  type Checked = { ok: true; output: string; calls: ToolCall[] } | { ok: false; status: "timed-out" | "failed"; reason: string };
+  const checked = settled.map((r): Checked => {
     if (!r.ok) return r;
-    const problem = resultProblem(r.result);
-    return problem ? { ok: false, status: "failed", reason: `malformed result: ${problem}` } : r;
+    const c = checkResult(r.result);
+    return "problem" in c ? { ok: false, status: "failed", reason: `malformed result: ${c.problem}` } : { ok: true, output: c.output, calls: c.calls };
   });
   return members.map((s, i): ConcurrentResult => {
     const r = checked[i];
     if (!r.ok) return { specialist: s.name, status: r.status, reason: r.reason, outcomes: [] };
-    return { specialist: s.name, status: "done", output: r.result.output, outcomes: dispatchAll(team, gate, turn, s.name, r.result.calls, run) };
+    return { specialist: s.name, status: "done", output: r.output, outcomes: dispatchAll(team, gate, turn, s.name, r.calls, run) };
   });
 }
 

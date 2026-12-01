@@ -32,9 +32,11 @@ export function contentWords(text: string): string[] {
 
 /**
  * A deterministic support check for one claim: it must cite known passages, every number in it must appear in them,
- * and at least `minOverlap` of its content words must appear in them.
+ * and at least `minOverlap` of its content words must appear in them. `minOverlap` that isn't a number from 0 to 1 is a RangeError, never converted.
  */
 export function checkClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimStatus {
+  // TODO: minOverlap that isn't typeof "number", or is outside [0, 1] or NaN → RangeError("minOverlap must be a number between 0 and 1"),
+  // TODO:   before anything else and without converting it.
   // TODO: no citations → uncited; an id not in passages → unknown-citation; a number not in the cited text → unsupported;
   // TODO: otherwise supported when at least minOverlap of the claim's content words appear in the cited text (no words: supported).
   throw new Error("Not implemented: checkClaim");
@@ -48,6 +50,7 @@ export interface FidelityResult {
 }
 
 export function citationFidelity(answer: string, passages: Passage[], minOverlap = 0.6): FidelityResult {
+  // TODO: the same RangeError for a minOverlap that isn't a number in [0, 1], even for an empty answer.
   // TODO: status for every claim; fidelity = supported / claims (0 with no claims); grounded = at least one claim and all supported.
   throw new Error("Not implemented: citationFidelity");
 }
@@ -86,13 +89,13 @@ export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6
   // TODO:   otherwise "supported by <supporting ids>: every number matches (<numbers>)" or "no numbers to check", then
   // TODO:   ", and <hits> of <n> content words appear (<pct>, <needed pct> needed)" or ", and no content words to check".
   // TODO: Percents are whole numbers, with one decimal when rounding would make an overlap equal its different threshold.
-  // TODO: First of all, a minOverlap outside [0, 1] is a RangeError (checkClaim itself doesn't check it).
+  // TODO: First of all, a minOverlap that isn't a number in [0, 1] is a RangeError, never converted.
   throw new Error("Not implemented: explainClaim");
 }
 
 /** The per-claim explanation report for an answer, with the same fidelity and grounded verdict as citationFidelity. */
 export function explainAnswer(answer: string, passages: Passage[], minOverlap = 0.6): { claims: ClaimExplanation[]; fidelity: number; grounded: boolean } {
-  // TODO: explainClaim for every claim from splitClaims; fidelity and grounded exactly as in citationFidelity.
+  // TODO: the same RangeError check first; then explainClaim for every claim from splitClaims; fidelity and grounded exactly as in citationFidelity.
   throw new Error("Not implemented: explainAnswer");
 }
 

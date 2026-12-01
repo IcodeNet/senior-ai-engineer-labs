@@ -272,8 +272,8 @@ const OIDC_LOGIN: StepTemplate = {
 
 /**
  * Every job of the workflow has a template, and a workflow's job must match it key by key: the same keys at job and step
- * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in values (never in run, which is
- * compared byte for byte with one trailing newline allowed), the case of action inputs and of the environment name, an
+ * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in exact values (never in run, which is
+ * compared byte for byte with one trailing newline allowed; values checked against a pattern keep their ${{ }}), the case of action inputs and of the environment name, an
  * environment url, a positive integer timeout-minutes and the action's version pin can differ.
  */
 export const COURSE_GATE_JOB: Readonly<JobTemplate> = Object.freeze({
@@ -351,8 +351,9 @@ export function promotionProblems(workflow: Workflow): string[] {
   // TODO:   (secrets['X'], toJSON(secrets), spacing). Then compare the job with PROMOTE_JOB: every extra key ("promote.<key>
   // TODO:   isn't in the promote template"), missing key ("is missing: expected …"), and different value, at job and step
   // TODO:   level, naming the path (timeout-minutes may be a positive integer). The run compares byte for byte with
-  // TODO:   PROMOTE_COMMAND after removing one trailing newline. Other strings compare after removing an outer ${{ }} and
-  // TODO:   collapsing whitespace; with keys
+  // TODO:   PROMOTE_COMMAND after removing one trailing newline. Other exact strings compare after removing an outer ${{ }}
+  // TODO:   and collapsing whitespace; a value checked against a pattern only has its whitespace collapsed, so an expression
+  // TODO:   such as ${{ github.head_ref }} never passes a pattern meant for a literal; with keys
   // TODO:   case-insensitively; environment "production" or { name: "production", url? } case-insensitively; needs "course-gate"
   // TODO:   or ["course-gate"]; uses <action>@v<major> or @<40-hex SHA>. Also: any workflow-level defaults, and workflow-level
   // TODO:   env that mentions secrets, are findings, because GitHub applies them to every job.

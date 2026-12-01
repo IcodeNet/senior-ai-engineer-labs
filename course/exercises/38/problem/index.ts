@@ -117,9 +117,10 @@ export interface PrivatePlan {
  * holding Owner, say) are validateAccessPlan's job; this validator checks the network-specific parts and the roles they need.
  * It reads every field as an own property (Object.hasOwn), so a plan made with Object.create counts as empty. A missing
  * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none, a missing outbound means no
- * outbound calls, and a missing identity means None. A list that isn't an array, an element that isn't an object, a field
- * of the wrong type, an outbound flag that isn't a boolean or an identity type that isn't one of IDENTITY_TYPES is an
- * invalid-plan finding; a malformed outbound is checked as if every outbound call were needed. Input that can't be read at
+ * outbound calls, and a missing identity means None. A list that isn't an array, an element that isn't an object, an
+ * outbound flag that isn't a boolean or an identity type that isn't one of IDENTITY_TYPES is an invalid-plan finding, and
+ * a field of the wrong type is a finding (invalid-plan, or that field's own rule); `name` is display-only and falls back
+ * to the list position. A malformed outbound is checked as if every outbound call were needed. Input that can't be read at
  * all (a throwing getter or Proxy trap) gives a single invalid-plan finding. It never throws.
  */
 export function privatePlanProblems(plan: PrivatePlan): Finding[] {

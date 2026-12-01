@@ -33,10 +33,19 @@ export function contentWords(text: string): string[] {
 }
 
 /**
+ * minOverlap must be a number from 0 to 1. The type is checked first, so null, "0", true, [0.5] or an object with a valueOf
+ * is refused rather than converted (a comparison would convert it, and could turn an unsupported claim into a supported one).
+ */
+function checkMinOverlap(minOverlap: unknown): void {
+  if (typeof minOverlap !== "number" || !(minOverlap >= 0 && minOverlap <= 1)) throw new RangeError("minOverlap must be a number between 0 and 1");
+}
+
+/**
  * A deterministic support check for one claim: it must cite known passages, every number in it must appear in them,
- * and at least `minOverlap` of its content words must appear in them.
+ * and at least `minOverlap` of its content words must appear in them. `minOverlap` that isn't a number from 0 to 1 is a RangeError, never converted.
  */
 export function checkClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimStatus {
+  checkMinOverlap(minOverlap);
   if (claim.citations.length === 0) return "uncited";
   const byId = new Map(passages.map((p) => [p.id, p.text]));
   if (claim.citations.some((id) => !byId.has(id))) return "unknown-citation";
@@ -57,6 +66,7 @@ export interface FidelityResult {
 }
 
 export function citationFidelity(answer: string, passages: Passage[], minOverlap = 0.6): FidelityResult {
+  checkMinOverlap(minOverlap);
   const claims = splitClaims(answer).map((c) => ({ ...c, status: checkClaim(c, passages, minOverlap) }));
   const supported = claims.filter((c) => c.status === "supported").length;
   return { claims, fidelity: claims.length ? supported / claims.length : 0, grounded: claims.length > 0 && supported === claims.length };
@@ -90,7 +100,7 @@ const list = (xs: string[]) => xs.join(", ");
  */
 export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimExplanation {
   // A threshold outside [0, 1] can't be explained honestly ("below the 150% needed"), so the report refuses it.
-  if (!(minOverlap >= 0 && minOverlap <= 1)) throw new RangeError("minOverlap must be between 0 and 1");
+  checkMinOverlap(minOverlap);
   const status = checkClaim(claim, passages, minOverlap);
   const byId = new Map(passages.map((p) => [p.id, p.text]));
   const known = claim.citations.filter((id) => byId.has(id));
@@ -132,6 +142,7 @@ export function explainClaim(claim: Claim, passages: Passage[], minOverlap = 0.6
 
 /** The per-claim explanation report for an answer, with the same fidelity and grounded verdict as citationFidelity. */
 export function explainAnswer(answer: string, passages: Passage[], minOverlap = 0.6): { claims: ClaimExplanation[]; fidelity: number; grounded: boolean } {
+  checkMinOverlap(minOverlap);
   const claims = splitClaims(answer).map((c) => explainClaim(c, passages, minOverlap));
   const supported = claims.filter((c) => c.status === "supported").length;
   return { claims, fidelity: claims.length ? supported / claims.length : 0, grounded: claims.length > 0 && supported === claims.length };

@@ -29,6 +29,28 @@ A candidate that misses any bar is rejected with every reason listed. The surviv
 
 **Embeddings have an extra hard constraint: the index.** A vector field's `dimensions` is fixed when the field is created, and the embedding output must match it. The Northbank field holds `text-embedding-3-small` vectors at 1,536 dimensions. `text-embedding-3-large` produces 3,072 by default, so it doesn't fit as configured. The third-generation models accept a `dimensions` parameter (1–1,536 for small, 1–3,072 for large), so large could be asked for 1,536. Matching dimensions doesn't make two models compatible, though. Vectors from different models live in different embedding spaces, so switching models means re-embedding every document into a new index or a new field, with a rollback path (Learn's embedding migration guide covers the options). The scorecard flags that reindex as a cost of the choice.
 
+**LLMs, small models and code models in Foundry.**
+
+- **Deployment option.** Serverless API is the preferred deployment option in Foundry, and it covers all Azure OpenAI models and selected partner models ([Deployment overview for Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/concepts/deployments-overview)). Its deployment types (Global Standard, Data Zone, provisioned and so on, step 8.1) apply only to serverless API deployments. Open-source and custom models on managed compute don't use them ([Deployment types for Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)).
+- **Models for each role.** The Foundry catalog has general models such as `gpt-5-mini` and `gpt-5-nano` for the answer and rewrite roles. It also has code models such as `gpt-5.1-codex-mini`, which supports the Responses API only, not Chat Completions ([Foundry Models sold by Azure](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure)). So a code model in the flow also means a second API shape to support.
+- **Small models.** Learn describes small language models as having fewer than 10 billion parameters (Phi-4-mini has 3.8 billion). They suit well-defined, narrow tasks, and they are cheaper and faster to run ([Small and large language models](https://learn.microsoft.com/en-us/azure/aks/concepts-ai-ml-language-models)). That is why the rewrite role can go to one.
+
+**The code-model role.** Northbank turns "card or loan answers since 2026" into an OData `$filter`. That is code with a formal grammar, so `routeTask` sends it to the filter role, which only a code model fills, and gives the reason. The scorecard picks the code model on the same quality, P95 and cost terms as every other role. Here quality means the share of generated filters that pass the check and match the expected filter on your labelled set.
+
+Generated code is untrusted output, like a retrieved document. `checkGeneratedFilter` never executes or evaluates it; it only reads it as a string, and it fails closed:
+
+- The output must be text, at most 400 printable ASCII characters. A newline, a control character or a look-alike letter is refused.
+- It must pass step 2.3's `validateFilter` against the index schema. So `or true`, `search.ismatch(...)`, comments, `;`, code fences, unbalanced quotes and an unknown field are all refused.
+- It may use only the fields the user may filter on. The approval and expiry fields are the server's to enforce, so the generated filter can't use them.
+- Whatever passes is and-ed behind step 2.3's governance filter. A generated filter can only narrow the governed set, never widen it. Any failure means no filter and no query, never a query without the user's filter.
+
+`odata.ts`, `schema.ts` and `filter.ts` are copies of step 2.3's tokenizer, index model and filter checker.
+
+**What stays outside this step.**
+
+- **No live deployment is called.** The code model is a deterministic fake that returns recorded outputs, so the step costs nothing. Consuming a second live deployment would bill tokens per request, and it would need the course's cost notice and the owner's approval.
+- **Multimodal models are out of scope for this course.**
+
 **In production.** Replace point estimates with ranges (best/worst case per value), compute the weight at which the winner flips exactly, and record the scorecard as an ADR in `docs/architecture/`.
 
 <!-- learn:start (generated from lab.json by npm run learn:write) -->
@@ -103,8 +125,11 @@ Implement in `index.ts`:
 - `sensitivity(options, criteria, change = 0.2)` → `{ baseWinner, robust, flips }`: for each criterion in order, multiply its weight by `1 + change` (`"increase"`) then `1 − change` (`"decrease"`), re-score, and record each changed winner. Throw `RangeError` unless `0 < change < 1`.
 - `embeddingFit(candidate, field)` → `{ fits, reindex, reasons }`: the candidate's dimensions must equal the vector field's; a different model at the same dimensions fits but needs a reindex.
 - `thresholdFailures(candidate, threshold, field)` → every miss: a model kind that can't fill the role, quality below the bar, P95 or cost above it, and for embeddings the dimension check.
-- `northbankScorecard(candidates, field?, thresholds?)` → per role (`answer`, `rewrite`, `embed`): `{ winner, ranking, rejected, reindex }`. Reject on thresholds, then score the rest on quality, P95 and cost with `scoreOptions`.
+- `northbankScorecard(candidates, field?, thresholds?)` → per role (`answer`, `rewrite`, `embed`, `filter`): `{ winner, ranking, rejected, reindex }`. Reject on thresholds, then score the rest on quality, P95 and cost with `scoreOptions`.
+- `routeTask(task)` → `{ role, kinds, reason }` for `answer-question`, `rewrite-query`, `embed-text` and `generate-filter`. Read only an own string `type`. Anything else gets `role: null` and an "unknown task" reason, never a guess.
+- `checkGeneratedFilter(output, policy)` → `{ ok, filter, problems }`, as described above. Never throw, never execute the output, and check the length before parsing.
+- `generateFilter(model, request, policy)`: route to the filter role, call the model inside a `try`, and check its output. A model that throws gives no filter.
 
 ## Recap and next
 
-You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity, choose a model per role in the Northbank flow against quality, latency and cost thresholds, check that an embedding model fits the index, and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.
+You can gate on non-negotiables, build an auditable weighted scorecard, test its sensitivity, choose a model per role in the Northbank flow against quality, latency and cost thresholds, check that an embedding model fits the index, route a code task to a code model and check its output fail-closed before any query uses it, and frame build-or-buy with an exit plan. **Next:** step A3.8 (Design review) reviews a full design for missing controls.

@@ -132,13 +132,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          body=$(node -e '
-            const r = require("./links-report.json");
-            const dead = r.results.filter((x) => ["dead", "moved", "anchor-missing"].includes(x.status) && !r.proposals.some((p) => p.from === x.url && p.to));
-            const manual = r.manual ?? [];
-            if (!dead.length && !manual.length) process.exit(0);
-            const lines = [...dead.map((x) => `- ${x.status}: ${x.url} (${x.file}:${x.line}, under "${x.heading}")${x.title && x.status === "moved" ? ` — now "${x.title}"` : ""}`), ...manual.map((m) => `- not rewritten: ${m.from} → ${m.to} (${m.file}:${m.line}); ${m.reason ?? "choose the current page by hand"}`)];
-            console.log("The nightly link sweep found links it could not repair with confidence:\n\n" + lines.join("\n"));
+          # The body is built and tested in scripts/check-links.mjs (issueBody): dead, moved and anchor-missing links with no
+          # confident replacement, links that now redirect to a sign-in page, and redirects left for a person.
+          body=$(node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { issueBody } from "./scripts/check-links.mjs";
+            process.stdout.write(issueBody(JSON.parse(readFileSync("links-report.json", "utf8"))));
           ')
           if [ -z "$body" ]; then echo "No unrepaired dead links."; exit 0; fi
           title="Links: dead or moved pages need a replacement"

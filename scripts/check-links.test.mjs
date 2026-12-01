@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILING, OPEN_GATE, isClassic, isSignIn, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, isSignIn, issueBody, KNOWN_SIGN_IN, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -375,3 +375,54 @@ test("a page retired in place is moved; a page about retiring something else is 
   assert.equal(retiredNotice("# Retirement\n\nModels can be retired after a notice period.\n"), null);
 });
 
+
+test("the nightly issue lists sign-in redirects next to dead links, and nothing when nothing needs a person", () => {
+  const at = (status, url, extra = {}) => ({ status, url, file: "course/exercises/41/README.md", line: 73, heading: "Further reading", ...extra });
+  const report = {
+    results: [
+      at("ok", "https://learn.microsoft.com/a"),
+      at("dead", "https://learn.microsoft.com/gone"),
+      at("dead", "https://learn.microsoft.com/replaced"),
+      at("moved", "https://learn.microsoft.com/old", { title: "New title" }),
+      at("anchor-missing", "https://learn.microsoft.com/page#x"),
+      at("sign-in", "https://github.com/IcodeNet/x/issues/new", { detail: "redirects to a sign-in page (github.com/login); check by hand" }),
+      at("redirect", "https://example.com/a", { canonical: "https://example.com/b" }),
+      at("error", "https://example.com/flaky"),
+    ],
+    proposals: [{ from: "https://learn.microsoft.com/replaced", to: "https://learn.microsoft.com/new" }],
+    manual: [{ file: "README.md", line: 9, from: "https://learn.microsoft.com/c", to: "https://learn.microsoft.com/foundry-classic/c", reason: "redirects to the classic documentation; choose the current page by hand" }],
+  };
+  assert.equal(
+    issueBody(report),
+    [
+      "The nightly link sweep found links it could not repair with confidence:",
+      "",
+      '- dead: https://learn.microsoft.com/gone (course/exercises/41/README.md:73, under "Further reading")',
+      '- moved: https://learn.microsoft.com/old (course/exercises/41/README.md:73, under "Further reading") — now "New title"',
+      '- anchor-missing: https://learn.microsoft.com/page#x (course/exercises/41/README.md:73, under "Further reading")',
+      '- sign-in: https://github.com/IcodeNet/x/issues/new (course/exercises/41/README.md:73, under "Further reading"); redirects to a sign-in page (github.com/login); check by hand',
+      "- not rewritten: https://learn.microsoft.com/c → https://learn.microsoft.com/foundry-classic/c (README.md:9); redirects to the classic documentation; choose the current page by hand",
+    ].join("\n"),
+  );
+  // A sign-in redirect alone is enough to open the issue.
+  assert.match(issueBody({ results: [at("sign-in", "https://portal.example.com/")], proposals: [], manual: [] }), /^- sign-in: https:\/\/portal\.example\.com\/ /m);
+  assert.equal(issueBody({ results: [at("ok", "https://a.example/"), at("redirect", "https://b.example/")], proposals: [], manual: [] }), "");
+  assert.equal(issueBody({}), "", "a report without results or manual entries has nothing to say");
+});
+
+test("a known sign-in link stays out of the nightly issue; any other sign-in result still opens it", () => {
+  const chooser = "https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose";
+  assert.ok(KNOWN_SIGN_IN.has(chooser), "README's Report a problem link is expected to ask for sign-in");
+  for (const url of KNOWN_SIGN_IN) assert.equal(new URL(url).href, url, "entries are exact, normalised URLs");
+  const signIn = (url, line) => ({ status: "sign-in", url, file: "README.md", line, heading: "Report a problem", detail: "redirects to a sign-in page (github.com/login)" });
+  // The nightly run: only the expected sign-in redirect, so no issue and no comment.
+  assert.equal(issueBody({ results: [signIn(chooser, 73)], proposals: [], manual: [] }), "");
+  // The match is exact: the same page with a query, or another repository's chooser, is still reported.
+  for (const url of [chooser + "?template=bug.md", "https://github.com/IcodeNet/other/issues/new/choose"])
+    assert.match(issueBody({ results: [signIn(url, 9)], proposals: [], manual: [] }), new RegExp("^- sign-in: " + url.replace(/[.?]/g, "\\$&") + " ", "m"));
+  // A known URL is only skipped as a sign-in: if it goes dead, the issue lists it.
+  assert.match(issueBody({ results: [{ ...signIn(chooser, 73), status: "dead" }], proposals: [], manual: [] }), /^- dead: https:\/\/github\.com\/IcodeNet\/senior-ai-engineer-labs\/issues\/new\/choose /m);
+  // Next to a real finding, the expected one is still left out.
+  const body = issueBody({ results: [signIn(chooser, 73), signIn("https://portal.example.com/", 12)], proposals: [], manual: [] });
+  assert.ok(body.includes("- sign-in: https://portal.example.com/ ") && !body.includes(chooser), body);
+});

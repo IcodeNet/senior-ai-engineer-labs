@@ -463,6 +463,39 @@ export function rewriteLink(path, from, to) {
   return count;
 }
 
+/** Statuses the nightly issue lists: links that need a person, because --fix couldn't (or mustn't) repair them. */
+export const ISSUE_STATUSES = new Set(["dead", "moved", "anchor-missing", "sign-in"]);
+
+/**
+ * Exact URLs that are meant to ask a reader to sign in, so a sign-in redirect for them is expected. They stay in the run
+ * log, but they don't open or comment on the nightly issue. Every other sign-in result still does.
+ */
+export const KNOWN_SIGN_IN = new Set([
+  // README.md: "Report a problem" opens GitHub's new-issue chooser, which needs a GitHub account.
+  "https://github.com/IcodeNet/senior-ai-engineer-labs/issues/new/choose",
+]);
+
+/**
+ * The nightly issue's body for a --fix report, or "" when nothing needs a person. It lists dead, moved and
+ * anchor-missing links with no confident replacement, links that now redirect to a sign-in page (which --fix never
+ * rewrites, and which may have stopped being public) unless KNOWN_SIGN_IN expects it, and the redirects --fix left for a
+ * person (`manual`).
+ */
+export function issueBody(report) {
+  const proposals = report.proposals ?? [];
+  const expected = (x) => x.status === "sign-in" && KNOWN_SIGN_IN.has(x.url);
+  const open = (report.results ?? []).filter((x) => ISSUE_STATUSES.has(x.status) && !expected(x) && !proposals.some((p) => p.from === x.url && p.to));
+  const manual = report.manual ?? [];
+  if (!open.length && !manual.length) return "";
+  const line = (x) => {
+    const where = `${x.file}:${x.line}, under "${x.heading}"`;
+    if (x.status === "sign-in") return `- sign-in: ${x.url} (${where}); ${x.detail ?? "redirects to a sign-in page; check by hand that it should not be public"}`;
+    return `- ${x.status}: ${x.url} (${where})${x.title && x.status === "moved" ? ` — now "${x.title}"` : ""}`;
+  };
+  const lines = [...open.map(line), ...manual.map((m) => `- not rewritten: ${m.from} → ${m.to} (${m.file}:${m.line}); ${m.reason ?? "choose the current page by hand"}`)];
+  return "The nightly link sweep found links it could not repair with confidence:\n\n" + lines.join("\n");
+}
+
 export function summary(results) {
   const counts = {};
   for (const r of results) counts[r.status] = (counts[r.status] ?? 0) + 1;

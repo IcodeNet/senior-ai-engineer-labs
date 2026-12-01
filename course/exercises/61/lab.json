@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "Multi-agent router with a shared approval gate",
-  "description": "Route each message to one of two specialist agents, keep each role's tools to itself, and send every side effect through one approval gate that a route, a handoff or memory text can't bypass; offline with fakes.",
+  "description": "Route each message to one of two specialist agents, or run them as a sequential pipeline or a concurrent fan-out, keep each role's tools to itself, and send every side effect through one approval gate that a route, a handoff, an earlier stage or memory text can't bypass; offline with fakes.",
   "cost": {
     "kind": "paid-optional",
     "note": "This step runs offline and costs nothing, but the course's Azure resources bill hourly while they exist; shut them down when you finish.",
@@ -21,6 +21,14 @@
       "minutes": 50,
       "relation": "alongside",
       "why": "Concurrent, sequential, group chat, handoff and Magentic orchestration, with an exercise that builds a multi-agent solution."
+    },
+    {
+      "title": "Microsoft Agent Framework workflow orchestrations",
+      "url": "https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/",
+      "type": "doc",
+      "minutes": 30,
+      "relation": "deeper",
+      "why": "The five built-in orchestrations, with the sequential and concurrent pages showing tool approval, aggregation and intermediate outputs."
     }
   ]
 }

@@ -210,3 +210,129 @@ export function handleTurn(
   const outcomes = model(specialist, turn.message).map((call) => dispatch(team, gate, { userId: turn.userId, specialist: specialist.name, call, approvalId: turn.approvalId }, run));
   return { route: r, outcomes };
 }
+
+/* Orchestrations over the same team and the same gate: a fixed pipeline (sequential) and a fan-out with a merge (concurrent). */
+
+/** What one specialist produces in an orchestration: the tool calls it proposes and the text it passes on. */
+export interface StageResult {
+  calls: ToolCall[];
+  output: string;
+}
+/** The input a specialist sees: the user's message and, in a pipeline, the earlier specialists' outputs as data. */
+export interface StageInput {
+  message: string;
+  previous: { specialist: string; output: string }[];
+}
+export type StageModel = (specialist: Specialist, input: StageInput, signal: AbortSignal) => StageResult | Promise<StageResult>;
+export interface OrchestrationTurn {
+  userId: string;
+  message: string;
+  /** Approval ids the user's UI sent back, one per specialist. Text from a model never fills this. */
+  approvals?: Record<string, string>;
+}
+
+/** Check a list of participants: known, unique, each with its own model. Lookups use Object.hasOwn, so "__proto__" or "constructor" never resolve. */
+function participantsFor(team: Team, names: string[], models: Record<string, StageModel>): Specialist[] {
+  if (names.length === 0) throw new Error("an orchestration needs at least one specialist");
+  const seen = new Set<string>();
+  return names.map((name) => {
+    if (seen.has(name)) throw new Error(`specialist ${name} is listed twice`);
+    seen.add(name);
+    const s = team.specialists.find((x) => x.name === name);
+    if (!s) throw new Error(`unknown specialist ${name}`);
+    if (!Object.hasOwn(models, name) || typeof models[name] !== "function") throw new Error(`no model for ${name}`);
+    return s;
+  });
+}
+
+const approvalFor = (turn: OrchestrationTurn, specialist: string): string | undefined => (turn.approvals && Object.hasOwn(turn.approvals, specialist) ? turn.approvals[specialist] : undefined);
+
+/** Dispatch one specialist's calls, in order, through the shared gate. */
+function dispatchAll(team: Team, gate: ApprovalGate, turn: OrchestrationTurn, specialist: string, calls: ToolCall[], run: (call: ToolCall) => unknown): Outcome[] {
+  return calls.map((call) => dispatch(team, gate, { userId: turn.userId, specialist, call, approvalId: approvalFor(turn, specialist) }, run));
+}
+
+export interface SequentialStage {
+  specialist: string;
+  output: string;
+  outcomes: Outcome[];
+}
+export type SequentialResult = { status: "done"; stages: SequentialStage[] } | { status: "paused" | "stopped"; at: string; stages: SequentialStage[] };
+
+/**
+ * Sequential orchestration: run the specialists in the pipeline's order, each seeing the message and the earlier outputs.
+ * Every call goes through dispatch and the shared gate. A side effect that waits for approval pauses the pipeline, and a
+ * refused call stops it, so no later stage builds on an incomplete step.
+ */
+export async function runSequential(
+  team: Team,
+  gate: ApprovalGate,
+  turn: OrchestrationTurn,
+  pipeline: string[],
+  models: Record<string, StageModel>,
+  run: (call: ToolCall) => unknown,
+): Promise<SequentialResult> {
+  const stages: SequentialStage[] = [];
+  for (const s of participantsFor(team, pipeline, models)) {
+    const previous = stages.map((x) => ({ specialist: x.specialist, output: x.output }));
+    const result = await models[s.name](s, { message: turn.message, previous }, new AbortController().signal);
+    const outcomes = dispatchAll(team, gate, turn, s.name, result.calls, run);
+    stages.push({ specialist: s.name, output: result.output, outcomes });
+    if (outcomes.some((o) => o.outcome === "refused")) return { status: "stopped", at: s.name, stages };
+    if (outcomes.some((o) => o.outcome === "needs-approval")) return { status: "paused", at: s.name, stages };
+  }
+  return { status: "done", stages };
+}
+
+export type ConcurrentResult =
+  | { specialist: string; status: "done"; output: string; outcomes: Outcome[] }
+  | { specialist: string; status: "timed-out" | "failed"; reason: string; outcomes: [] };
+
+/**
+ * Concurrent orchestration: every participant works on the same message at once, without seeing the others. Each one has
+ * the same time limit; a participant that misses it is aborted and its calls are never dispatched, and one that throws is
+ * reported as failed while the others continue. The merge is in the participants' order, not the order they finish, and
+ * the calls are dispatched through the shared gate in that same order, so ids, side effects and results are reproducible.
+ */
+export async function runConcurrent(
+  team: Team,
+  gate: ApprovalGate,
+  turn: OrchestrationTurn,
+  participants: string[],
+  models: Record<string, StageModel>,
+  run: (call: ToolCall) => unknown,
+  options: { timeoutMs: number },
+): Promise<ConcurrentResult[]> {
+  if (!(Number.isInteger(options.timeoutMs) && options.timeoutMs > 0)) throw new RangeError("timeoutMs must be a positive integer");
+  const members = participantsFor(team, participants, models);
+  type Settled = { ok: true; result: StageResult } | { ok: false; status: "timed-out" | "failed"; reason: string };
+  const settled = await Promise.all(
+    members.map(async (s): Promise<Settled> => {
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<Settled>((resolve) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          resolve({ ok: false, status: "timed-out", reason: `no answer within ${options.timeoutMs} ms` });
+        }, options.timeoutMs);
+      });
+      const work = (async (): Promise<Settled> => {
+        try {
+          return { ok: true, result: await models[s.name](s, { message: turn.message, previous: [] }, controller.signal) };
+        } catch (error) {
+          return { ok: false, status: "failed", reason: error instanceof Error ? error.message : String(error) };
+        }
+      })();
+      try {
+        return await Promise.race([work, timeout]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }),
+  );
+  return members.map((s, i): ConcurrentResult => {
+    const r = settled[i];
+    if (!r.ok) return { specialist: s.name, status: r.status, reason: r.reason, outcomes: [] };
+    return { specialist: s.name, status: "done", output: r.result.output, outcomes: dispatchAll(team, gate, turn, s.name, r.result.calls, run) };
+  });
+}

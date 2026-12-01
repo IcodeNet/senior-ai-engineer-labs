@@ -244,7 +244,7 @@ async function showPrices() {
   for (const model of [config.chatModel, config.embeddingModel]) {
     const meters = await tokenPrices(model, region, options);
     console.log(`\n${model.name} (${model.sku}) per-token meters:`);
-    if (!meters.length) console.log("  not found; see https://azure.microsoft.com/pricing/details/cognitive-services/openai-service/");
+    if (!meters.length) console.log("  not found; see https://azure.microsoft.com/en-us/pricing/details/azure-openai/");
     for (const m of meters) console.log(`  • ${m.meter} [${m.region || "global"}]: ${m.price} ${m.currency} per ${m.unit}`);
   }
   console.log("\nList prices exclude taxes and your agreement's discounts. Run `npm run azure:plan` after `az login` to check models in your subscription.");

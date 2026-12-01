@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { FOUNDRY_SCOPE, USER_TOKEN_INPUT, agentResponseRequest, createAgentRequest, failureForStatus, readAnswer, restAgentClient, type AgentClient, type Fetch, type TokenProvider } from "./index.ts";
-import { sdkAgentClient } from "./sdk.ts";
+import { FOUNDRY_SCOPE, USER_TOKEN_INPUT, agentResponseRequest, createAgentRequest, failureForStatus, readAnswer, restAgentClient, sdkAgentClient, type AgentClient, type Fetch, type TokenProvider } from "./index.ts";
 
 // Every test runs offline: requests go to an injected fetch, and the global fetch throws if anything tries to reach the network.
 const PROJECT = "https://northbank-ai.services.ai.azure.com/api/projects/faq";

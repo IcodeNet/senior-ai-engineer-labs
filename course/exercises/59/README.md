@@ -79,7 +79,7 @@ The library uses version `v1` of the Foundry data-plane REST APIs ([Azure AI Pro
 
 Learn's TypeScript samples pass `agent_reference` and `structured_inputs` in `responses.create`'s second argument, as `{ body: { … } }` ([Use structured inputs with MCP servers](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/structured-inputs?pivots=typescript)). The project client merges that into the request body.
 
-`sdkAgentClient` in `sdk.ts` is an optional adapter behind the same `AgentClient` interface as `restAgentClient`. The REST adapter stays the default, because the raw requests are what this step teaches. The SDK adapter:
+`sdkAgentClient` is an optional adapter behind the same `AgentClient` interface as `restAgentClient`. The REST adapter stays the default, because the raw requests are what this step teaches. The SDK adapter:
 
 - builds its bodies with `createAgentRequest` and `agentResponseRequest`, and puts `agent_reference` and `structured_inputs` in the body directly, so it sends the same JSON body: the same fields and values, though the SDK's serializer can order the agent definition's keys differently;
 - authenticates with the injected credential's bearer token, never a key;
@@ -170,7 +170,7 @@ For the client adapters (`sdk.test.ts`):
 
 - `failureForStatus(status)`, `readAgentVersion(body)`, `readAnswer(body)` and `foundryToken(credential)`: the shared mapping. `readAnswer` reads only the `output_text` parts of the output messages, not the SDK's `output_text` helper.
 - `restAgentClient(projectEndpoint, { credential, fetch })`: `createAgent` and `ask` over the REST requests. Invalid input sends nothing; no token gives `unauthorized`; a failed transport gives `transport-error`; an error status gives `failureForStatus`; a body that doesn't read gives `malformed-response`. Never throw.
-- `sdkAgentClient(projectEndpoint, { credential, fetch })` in `sdk.ts`: the same results through `@azure/ai-projects`, with the project client's `httpClient` and the OpenAI client's `fetch` both sending through the injected `fetch`.
+- `sdkAgentClient(projectEndpoint, { credential, fetch })`: the same results through `@azure/ai-projects`, with the project client's `httpClient` and the OpenAI client's `fetch` both sending through the injected `fetch`.
 
 The tests assert the exact requests the SDK sends: the method, path, `api-version`, a bearer-only `authorization` header and the REST body. They check that each SDK error maps to the REST adapter's result, and that both adapters give identical results and send identical requests for the same fixtures. The global `fetch` throws during these tests, so a request that bypassed the injected transport would fail.
 

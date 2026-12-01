@@ -72,7 +72,7 @@ function gitFailure(action, error) {
     why = "untracked files in the engine folder are in the way (git lists them above); move them out of the engine folder";
   else if (/could not resolve host|unable to access|failed to connect|could not connect|connection (refused|timed out|reset)|network is unreachable|proxy/i.test(text))
     why = "the engine repository cannot be reached (offline, or a network or proxy problem)";
-  else if (/not our ref|couldn't find remote ref|no such remote ref|does not appear to be a git repository|repository .*not found|reference is not a tree/i.test(text))
+  else if (/not our ref|couldn't find remote ref|no such remote ref|does not appear to be a git repository|repository .*(not found|does not exist)|reference is not a tree/i.test(text))
     why = "the pinned commit or the engine repository cannot be found";
   else why = (error.stderr ?? "").trim().split("\n").filter(Boolean).pop() || error.message;
   return new Error(`${action} failed: ${why}`);
@@ -86,9 +86,15 @@ function gitStep(action, step) {
   }
 }
 
-/** Clones the engine when it is missing, then checks out the pinned commit, fetching it only when it is not local. */
-export function checkoutPin(engine, pin, root, exec = runGit) {
+export const FIRST_CLONE = "Fetching the Icode engine (first run)…";
+
+/**
+ * Clones the engine when it is missing, with one line saying so, then checks out the pinned commit, fetching it only
+ * when it is not local.
+ */
+export function checkoutPin(engine, pin, root, exec = runGit, log = console.error) {
   if (!existsSync(join(engine, ".git"))) {
+    log(FIRST_CLONE);
     mkdirSync(dirname(engine), { recursive: true });
     gitStep("Cloning the engine", () => exec("git", ["clone", "--no-checkout", pin.repository, engine], root));
   }
@@ -127,9 +133,41 @@ export function installPinned(engine, pin, external = false, install = installEn
 }
 
 /** The steps `npm run setup` runs to put the engine on the pin. */
-export function syncEngine(engine, pin, root) {
-  checkoutPin(engine, pin, root);
+export function syncEngine(engine, pin, root, log = console.error) {
+  checkoutPin(engine, pin, root, runGit, log);
   installPinned(engine, pin);
+}
+
+// The next thing to try after a failed setup, from the failing step's message.
+function nextStep(message) {
+  if (message.includes(GIT_MISSING)) return "Install git, then run `npm run setup` again.";
+  if (/cannot be reached/.test(message)) return "Check your network connection or proxy settings, then run `npm run setup` again.";
+  if (/untracked files in the engine folder/.test(message)) return "Move the files git lists out of the engine folder, then run `npm run setup` again.";
+  if (/cannot be found/.test(message)) return 'Check "repository" and "commit" in icode/engine.json, then run `npm run setup` again.';
+  if (/^Installing the engine's dependencies failed/.test(message))
+    return "Check that Node.js can reach the npm registry (through your proxy, if you use one), then run `npm run setup` again.";
+  return "Fix the cause above, then run `npm run setup` again.";
+}
+
+/** A failed setup as plain text: the failing step and its cause, then the next thing to try. Never a stack trace. */
+export function setupFailure(error) {
+  const message = String((error && typeof error.message === "string" ? error.message : error) ?? "unknown error").trim().replace(/\.$/, "");
+  return `Setup failed. ${message}.\nNext: ${nextStep(message)}`;
+}
+
+/**
+ * Runs `npm run setup`'s engine steps: the pinned checkout and install, or only the install for an ICODE_ENGINE_DIR
+ * checkout. Returns the exit code: 0, or 1 after printing setupFailure's message.
+ */
+export function setupEngine({ engine, pin, root, external = false, log = console.error, sync = syncEngine, install = installPinned }) {
+  try {
+    if (external) install(engine, pin, true);
+    else sync(engine, pin, root, log);
+    return 0;
+  } catch (error) {
+    log(setupFailure(error));
+    return 1;
+  }
 }
 
 /**
@@ -152,7 +190,7 @@ export function ensureEnginePinned({ engine, pin, env = process.env, log = conso
     }
     throw new Error(`${GIT_MISSING}, so the engine in ${engine} cannot be checked against or moved to ${short} (pinned in icode/engine.json). Install git, then run \`npm run setup\`, or set ICODE_SKIP_ENGINE_CHECK=1 to run the engine you have.`);
   }
-  const found = onPin ? `is on ${short} without its dependencies installed` : head ? `is on ${head.slice(0, 7)}, not ${short},` : `is missing, not on ${short},`;
+  const found = onPin ? `is on ${short} without its dependencies installed` : head ? `is on ${head.slice(0, 7)}, not ${short}` : `is missing, not on ${short}`;
   if (skip) {
     log(`Warning: the engine in ${engine} ${found} (pinned in icode/engine.json). ICODE_SKIP_ENGINE_CHECK=1 is set, so it runs as it is; \`npm run setup\` moves it to the pin.`);
     return "skipped";

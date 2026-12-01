@@ -55,11 +55,24 @@ If a model doesn't accept the table's effort, the choice moves up to the next ef
 
 **The cap has to fit the TPM budget.** A deployment gets tokens per minute (TPM) from your quota, and requests per minute (RPM) in proportion. For `gpt-5-mini` on GlobalStandard that's 1 RPM per 1,000 TPM. The course deployment has capacity 10, which is 10,000 TPM and 10 RPM. The TPM limit doesn't wait for the tokens a request uses. When a request arrives, Azure adds an estimate of its maximum to the minute's running count: the prompt plus the whole output cap (and `best_of`, where a model has it). Once the count reaches TPM, further requests get 429 until the minute resets. So (prompt + cap) × requests per minute is exactly what the limit charges, and it must stay within TPM. With 1,500-token prompts at 2 requests a minute, the answer cap can be at most 3,500. A cap of 4,000 charges 11,000 tokens a minute and gets 429 responses, even when every reply is short. The prompt part is itself an estimate, based in part on characters, and it isn't the token count you're billed for, so leave some headroom.
 
+**Choosing a deployment type.** The TPM budget above belongs to one deployment, and its deployment type decides three things: where prompts and responses are processed, how you pay, and how latency behaves ([Deployment types for Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types)). Data stored at rest stays in the resource's Azure geography for every type; the type only changes where inference runs.
+
+| Deployment type (SKU) | Inference is processed | Billing and capacity | Latency | Fits |
+| --- | --- | --- | --- | --- |
+| `GlobalStandard` (the course's) | In any Azure region | Pay-per-token; TPM quota, the highest default quota | Best effort; high consistent volume can see more latency variation | The default: newest models first, lowest price, broadest regions |
+| `DataZoneStandard` | Within the Microsoft data zone (US, EU or APAC) | Pay-per-token; higher default quota than geography types | As Global Standard | Data zone residency with variable traffic |
+| `Standard` | Within the resource's Azure geography | Pay-per-token; models and throughput per region can be limited | As Global Standard | Geography residency, low-to-medium bursty volume |
+| `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged` | Any region, the data zone, or the geography | Reserved PTUs, billed per PTU per hour whether or not requests arrive | Lower and more consistent | Steady high volume, or low latency variance |
+| `GlobalBatch`, `DataZoneBatch` | Any region, or the data zone | 50% less than Global Standard, separate enqueued-token quota | No real-time SLA; 24-hour target | Large asynchronous jobs |
+
+Standard quota is granted per subscription, region, model and deployment type, in TPM, and each deployment takes a share of it ([Manage Azure OpenAI quota](https://learn.microsoft.com/azure/foundry/openai/how-to/quota)). Provisioned capacity is bought as provisioned throughput units (PTUs): the meter runs from creation to deletion at an hourly rate per deployed PTU, Azure Reservations discount that rate for 1-month or 1-year terms, and a fully used deployment returns 429 instead of queuing, optionally spilling over to a standard deployment ([What is provisioned throughput for Foundry Models?](https://learn.microsoft.com/azure/foundry/openai/concepts/provisioned-throughput), [Provisioned throughput billing and cost management](https://learn.microsoft.com/azure/foundry/openai/concepts/provisioned-throughput-billing)). So provisioned pays off only when traffic is steady enough to keep the PTUs busy; bursty traffic that is hard to size stays on pay-per-token. Residency picks the row family first, traffic picks the billing second, and not every model offers every type in every region, so check model availability before you commit. This course doesn't state prices or PTU minimums: they vary by model and region, so read them from the [Azure OpenAI pricing page](https://azure.microsoft.com/pricing/details/cognitive-services/openai-service/) for your subscription.
+
 <!-- learn:start (generated from lab.json by npm run learn:write) -->
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
 >
 > - [Optimize generative AI model performance with Microsoft Foundry](https://learn.microsoft.com/en-us/training/modules/optimize-generative-ai-model-performance/) · module · about 60 min · alongside this step. Compares prompt engineering, RAG grounding and fine-tuning, with model parameters, in a Foundry exercise.
+> - [Deployment types for Microsoft Foundry Models](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types) · doc · about 15 min · alongside this step. Compares Global, Data Zone and geography processing with standard, provisioned and batch billing, and recommends a type per workload.
 <!-- learn:end -->
 
 ## Check questions
@@ -107,6 +120,14 @@ explanation: >-
   The TPM limit counts the cap in full at request time, not the tokens a reply uses, so short replies don't help.
 ```
 
+```question
+prompt: A Dutch council's FAQ assistant must keep inference inside the EU data zone, and its traffic is bursty and hard to size. A second workload re-summarises every policy document overnight. Which deployment types fit, and why not provisioned for the first?
+answer: DataZoneStandard for the assistant, and DataZoneBatch for the overnight job. Provisioned bills every deployed PTU by the hour whether or not requests arrive, so it pays off only for steady high volume or a low-latency-variance requirement; bursty traffic stays on pay-per-token, and the batch job takes the batch discount because it can wait.
+explanation: >-
+  Residency picks the family (global, data zone or geography); the traffic pattern picks the billing (pay-per-token,
+  PTU or batch).
+```
+
 ## Hands-on
 
 Implement in `index.ts`:
@@ -117,7 +138,8 @@ Implement in `index.ts`:
 - `failedStage({ relevant, inPrompt, cited, answerCorrect })`: retrieval, generation or ok.
 - `chooseParams`, `validateParams` and `chatRequestFields`: read the parameter choice table for a task and model, reject invalid combinations (a temperature on a reasoning model, an effort the model doesn't accept, a cap above the model's limit), and build the Chat Completions fields.
 - `fitsTpmBudget` and `maxOutputForBudget`: check the charge at request time against the deployment's TPM, RPM and context window, and find the largest cap that fits.
+- `chooseDeploymentType({ residency, pattern, lowLatencyVariance })`: pick a standard, provisioned or batch SKU in the required processing location, and refuse combinations no type offers (`deployment.test.ts`).
 
 ## Recap and next
 
-You can separate retrieval failures from generation failures, select evidence within a budget, write an evidence prompt whose citations can be resolved and checked, and choose generation parameters that the model accepts and the deployment's TPM can carry. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.
+You can separate retrieval failures from generation failures, select evidence within a budget, write an evidence prompt whose citations can be resolved and checked, choose generation parameters that the model accepts and the deployment's TPM can carry, and pick the deployment type that fits a workload's residency and traffic. **Next:** step 8.2 (Empty results and "I don't know") decides when not to answer at all.

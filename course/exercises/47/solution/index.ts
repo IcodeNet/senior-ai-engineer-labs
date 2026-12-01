@@ -191,3 +191,58 @@ export function maxOutputForBudget(promptTokens: number, requestsPerMinute: numb
   if (!(promptTokens > 0 && requestsPerMinute > 0)) throw new RangeError("promptTokens and requestsPerMinute must be positive");
   return Math.max(0, Math.min(Math.floor(deployment.tpm / requestsPerMinute) - promptTokens, deployment.model.maxOutputTokens));
 }
+
+/* ── Deployment types: where prompts are processed, how capacity is billed, how latency behaves ── */
+
+/** The Foundry deployment types (the SKU names used in code) for the online and batch inference this course uses. */
+export type DeploymentType =
+  | "GlobalStandard"
+  | "DataZoneStandard"
+  | "Standard"
+  | "GlobalProvisionedManaged"
+  | "DataZoneProvisionedManaged"
+  | "ProvisionedManaged"
+  | "GlobalBatch"
+  | "DataZoneBatch";
+/** Where prompts and responses may be processed: anywhere, within a Microsoft data zone (US, EU, APAC), or within one Azure geography. */
+export type Residency = "none" | "dataZone" | "geography";
+/** The traffic shape: bursty (hard to size in advance), steady high volume, or asynchronous jobs that can wait up to 24 hours. */
+export type TrafficPattern = "bursty" | "steady-high-volume" | "async-batch";
+export interface Workload {
+  residency: Residency;
+  pattern: TrafficPattern;
+  /** The users or downstream systems need consistently low latency, not just low average latency. */
+  lowLatencyVariance?: boolean;
+}
+export interface DeploymentChoice {
+  sku: DeploymentType;
+  billing: "pay-per-token" | "PTU per hour" | "batch discount";
+  processing: "any Azure region" | "within the data zone" | "within the Azure geography";
+}
+
+const PROCESSING: Record<Residency, DeploymentChoice["processing"]> = { none: "any Azure region", dataZone: "within the data zone", geography: "within the Azure geography" };
+const SKUS: Record<"standard" | "provisioned" | "batch", Record<Residency, DeploymentType | undefined>> = {
+  standard: { none: "GlobalStandard", dataZone: "DataZoneStandard", geography: "Standard" },
+  provisioned: { none: "GlobalProvisionedManaged", dataZone: "DataZoneProvisionedManaged", geography: "ProvisionedManaged" },
+  batch: { none: "GlobalBatch", dataZone: "DataZoneBatch", geography: undefined },
+};
+
+/**
+ * Pick a deployment type. Residency decides the processing location; the traffic decides the billing: batch for
+ * asynchronous jobs, provisioned (PTU) for steady high volume or low latency variance, pay-per-token standard otherwise.
+ */
+export function chooseDeploymentType(workload: Workload): DeploymentChoice {
+  const { residency, pattern, lowLatencyVariance = false } = workload;
+  if (!(residency in PROCESSING)) throw new Error(`unknown residency: ${residency}`);
+  let kind: keyof typeof SKUS;
+  if (pattern === "async-batch") {
+    if (lowLatencyVariance) throw new Error("batch has no real-time SLA, so it cannot promise low latency variance");
+    kind = "batch";
+  } else if (pattern === "steady-high-volume" || (pattern === "bursty" && lowLatencyVariance)) kind = "provisioned";
+  else if (pattern === "bursty") kind = "standard";
+  else throw new Error(`unknown traffic pattern: ${pattern}`);
+  const sku = SKUS[kind][residency];
+  if (!sku) throw new Error("batch deployments have no single-geography option: use a data zone or global batch, or online Standard");
+  const billing = kind === "standard" ? "pay-per-token" : kind === "provisioned" ? "PTU per hour" : "batch discount";
+  return { sku, billing, processing: PROCESSING[residency] };
+}

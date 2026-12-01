@@ -51,6 +51,36 @@ Why a senior engineer cares: the tier decides features, limits and the bill, and
 
 **When not to do this.** If you only need to try queries once, the Azure portal's import wizard is faster. Use Bicep when the environment must be reviewed, repeated and torn down with confidence.
 
+**A Foundry project in Bicep.** `azure/main.bicep` has no Foundry resources. Step 10.3 (Foundry IQ knowledge bases and agentic retrieval) builds its agent on a project you create yourself. `foundry-project.bicep` in this step declares that project's infrastructure, so you can review it the same way. A Foundry project is a child resource of a Foundry resource ([Quickstart: Deploy a Microsoft Foundry resource by using a Bicep file](https://learn.microsoft.com/en-us/azure/foundry/how-to/create-resource-template)):
+
+- **The Foundry resource** is `Microsoft.CognitiveServices/accounts@2025-06-01`, with kind `AIServices` and sku `S0` ([Create a project for Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/create-projects)).
+  - `allowProjectManagement: true` lets it hold projects, and it can't be changed after the resource is created.
+  - It needs a managed identity, because project creation fails without one.
+  - `customSubDomainName` is the subdomain that token-based authentication uses ([accounts template reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/2025-06-01/accounts?pivots=deployment-language-bicep)).
+  - `disableLocalAuth: true` refuses API keys, as on the search service.
+- **The project** is `Microsoft.CognitiveServices/accounts/projects@2025-06-01`, with a system-assigned identity ([projects template reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/accounts/projects?pivots=deployment-language-bicep)).
+- **The knowledge-base connection** is `Microsoft.CognitiveServices/accounts/projects/connections@2025-10-01-preview`, the API version of Learn's example ([Connect a Foundry IQ knowledge base to Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect)).
+  - It is a `RemoteTool` connection *(preview)* with `authType: ProjectManagedIdentity` and `audience: https://search.azure.com/`.
+  - Its `target` is the knowledge base's MCP endpoint, `https://<service>.search.windows.net/knowledgebases/<knowledge base>/mcp?api-version=2026-11-01-preview`. It stores no credentials, because the agent reaches Foundry IQ as the project's managed identity.
+  - The connections template reference for this API version doesn't list `ProjectManagedIdentity` ([connections template reference](https://learn.microsoft.com/en-us/azure/templates/microsoft.cognitiveservices/2025-10-01-preview/accounts/projects/connections?pivots=deployment-language-bicep)). So the file switches off Bicep's type check (BCP036) for that one line, with a comment that says why.
+- **Two role assignments**, and no others:
+  - The project identity gets **Search Index Data Reader** (`1407120a-92aa-4202-b7e9-c0e197c71c8f`) on the search service, the role Learn's connection page requires for retrieval ([Connect to Foundry IQ using roles](https://learn.microsoft.com/en-us/azure/search/search-security-rbac)).
+  - The person who builds the agent gets **Foundry User** (`53ca6127-db72-4b80-b1b0-d745d6d5456d`) on the Foundry resource. It is the least-privilege role for building and testing agents ([Role-based access control for Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/concepts/rbac-foundry), [AI + machine learning built-in roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/ai-machine-learning)).
+
+The agent itself isn't in the Bicep file. Learn's walkthrough creates the agent version through the project endpoint once the connection exists, and step 10.3 builds that request.
+
+`foundryPlanProblems` reviews the same plan before anything is deployed, in the style of step 6.3's private-endpoint validator. Every rule is an exact match rather than a list of bad values:
+
+- An unknown field is a finding, as is a misspelt one.
+- Any `authType` other than `ProjectManagedIdentity` is a finding.
+- A `credentials` field is a finding, even an empty one.
+- A connection URL with an extra query parameter, a port, user information or a different host is a finding.
+- Any role beyond the two above is a finding.
+
+The validator reads only the plan's own properties, checks every type, and never throws.
+
+**What stays outside this course.** The file is compiled with `bicep build` in CI and is never deployed. A deployment creates billable Azure resources, which needs the course's cost notice and the owner's approval. Step 10.3 already works with a project you create and pay for yourself, so the course doesn't create a second one. CI compiles the file without Azure credentials, so a compile proves the syntax and the types the Bicep CLI knows. It doesn't prove that a deployment succeeds in your subscription: region, quota and the preview connection type are checked only when you deploy.
+
 <!-- learn:start (generated from lab.json by npm run learn:write) -->
 > [!TIP]
 > **Learn alongside.** Microsoft Learn material for this step:
@@ -110,6 +140,7 @@ Implement in `index.ts`, offline first:
 - `serviceCost(spec, unitHourPrice)`: `{ units, hourly, thirtyDays }`, rounded to the cent. The tests use illustrative prices.
 - `reviewSearchService(spec)`: one finding per broken rule: `free-tier`, `local-auth`, `identity`, `semantic-billing`, `tags` (course, owner, expiresAt) and `capacity` (more than one unit).
 - `serviceUsage(http, endpoint)`: `GET /servicestats` with audience `search`; map `indexesCount`, `indexersCount`, `dataSourcesCount`, `storageSize` and `vectorIndexSize` to `{ used, quota }`; throw `service statistics failed: <status> <message>` or on a missing counter.
+- `foundryPlanProblems(plan)`: the Foundry project plan validator, with rules `wrong-kind`, `wrong-sku`, `no-project-management`, `no-account-identity`, `no-custom-subdomain`, `keys-enabled`, `invalid-name`, `no-project-identity`, `no-kb-connection`, `unexpected-connection`, `wrong-auth-type`, `stored-credential`, `wrong-audience`, `wrong-target`, `duplicate-connection`, `missing-role`, `excess-role`, `duplicate-role`, `unknown-field` and `invalid-plan`. `NORTHBANK_FOUNDRY_PLAN` mirrors `foundry-project.bicep`. The tests in `foundry.test.ts` check that the plan passes, that the Bicep declares the same values, and that hostile input gives findings instead of exceptions.
 
 `azure.ts` provides the keyless HTTP transport, a fake for tests, and `live`, which is set only when `course/.azure/env.json` exists. Then read `azure/main.bicep`: your `reviewSearchService` rules are what it declares.
 
@@ -119,4 +150,4 @@ When your offline tests pass, follow the runbook in [Set up Azure](../../azure-s
 
 ## Recap and next
 
-You know what a search unit is and that it bills by the hour, why Basic is the floor for keyless indexers, how the semantic ranker plans fail or bill, and how `main.bicep` creates everything with no keys. You can set up, check status, shut down and verify from the Actions tab. **Next:** step 3.2 (Create the Northbank index on Azure) creates the Northbank index on the live service and learns which schema changes Azure can apply in place and which need a rebuild.
+You know what a search unit is and that it bills by the hour, why Basic is the floor for keyless indexers, how the semantic ranker plans fail or bill, and how `main.bicep` creates everything with no keys. You can also review a Foundry resource, project and knowledge-base connection in Bicep, with no keys and only two roles, before anything is deployed. You can set up, check status, shut down and verify from the Actions tab. **Next:** step 3.2 (Create the Northbank index on Azure) creates the Northbank index on the live service and learns which schema changes Azure can apply in place and which need a rebuild.

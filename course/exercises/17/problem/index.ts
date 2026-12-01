@@ -56,3 +56,74 @@ export async function serviceUsage(http: Http, endpoint: string): Promise<Servic
   // TODO: GET /servicestats with audience search; map the counters to { used, quota }; throw on a non-200 or a missing counter.
   throw new Error("Not implemented: serviceUsage");
 }
+
+// A Foundry project plan (the infrastructure behind step 10.3's agent, made checkable). The course never deploys it.
+
+/** The values Microsoft Learn documents for the Foundry resource, the project and the knowledge-base connection. */
+export const FOUNDRY = {
+  accountKind: "AIServices",
+  accountSku: "S0",
+  connectionCategory: "RemoteTool",
+  connectionAuthType: "ProjectManagedIdentity",
+  searchAudience: "https://search.azure.com/",
+  knowledgeBaseMcpApiVersion: "2026-11-01-preview",
+} as const;
+/** The ARM identity types, exactly as written. */
+export const FOUNDRY_IDENTITY_TYPES = ["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"] as const;
+/** The role assignments the plan needs, and the only ones it may hold: the project identity reads the knowledge base, the builder uses the project. */
+export const FOUNDRY_ROLES = [
+  { principal: "project", role: "Search Index Data Reader", on: "search" },
+  { principal: "builder", role: "Foundry User", on: "account" },
+] as const;
+
+export interface FoundryPlan {
+  account: { kind: string; sku: string; identity?: string; allowProjectManagement?: boolean; customSubDomainName?: string; disableLocalAuth?: boolean };
+  project: { name: string; identity?: string };
+  connections: { name: string; category: string; authType: string; target: string; audience?: string; isSharedToAll?: boolean; credentials?: unknown }[];
+  roleAssignments: { principal: string; role: string; on: string }[];
+}
+export interface FoundryFinding {
+  rule: string;
+  severity: "error";
+  message: string;
+}
+
+/**
+ * Review a Foundry project plan before any deployment. It checks the Foundry resource (kind AIServices, sku S0, project management,
+ * a managed identity, a custom subdomain, keys off), the project's system-assigned identity, exactly one RemoteTool connection to a
+ * knowledge base's MCP endpoint that authenticates as the project identity with no stored credentials, and exactly the two role
+ * assignments in FOUNDRY_ROLES. Every rule is an exact match: an unknown field, value or role is a finding. Only own string-keyed
+ * properties are read, and every value is type-checked. It never throws: input that can't be read gives one invalid-plan finding.
+ */
+export function foundryPlanProblems(plan: FoundryPlan): FoundryFinding[] {
+  // TODO: never throw: wrap the checks in try/catch; an exception → one invalid-plan finding "plan could not be read: <message>".
+  // TODO: read only own properties, check every type, and report any field not in the plan's shape as unknown-field.
+  // TODO: account: wrong-kind (not AIServices), wrong-sku (not S0), no-project-management, no-account-identity, no-custom-subdomain
+  // TODO:   (2 to 64 lowercase letters, numbers and hyphens), keys-enabled (disableLocalAuth not true).
+  // TODO: project: invalid-name (2 to 64 characters, ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$), no-project-identity (not system-assigned).
+  // TODO: connections: invalid-name, duplicate-connection, unexpected-connection (category not RemoteTool), wrong-auth-type
+  // TODO:   (not ProjectManagedIdentity), stored-credential, wrong-audience, wrong-target (exactly the knowledge base MCP URL
+  // TODO:   with the documented api-version and nothing else), no-kb-connection when there is none.
+  // TODO: roleAssignments: exactly FOUNDRY_ROLES: excess-role, duplicate-role, missing-role.
+  throw new Error("Not implemented: foundryPlanProblems");
+}
+
+/** The plan that foundry-project.bicep declares. */
+export const NORTHBANK_FOUNDRY_PLAN: FoundryPlan = {
+  account: { kind: "AIServices", sku: "S0", identity: "SystemAssigned", allowProjectManagement: true, customSubDomainName: "aif-saiel-northbank", disableLocalAuth: true },
+  project: { name: "northbank", identity: "SystemAssigned" },
+  connections: [
+    {
+      name: "northbank-kb-mcp",
+      category: "RemoteTool",
+      authType: "ProjectManagedIdentity",
+      target: "https://srch-saiel.search.windows.net/knowledgebases/northbank-kb/mcp?api-version=2026-11-01-preview",
+      audience: "https://search.azure.com/",
+      isSharedToAll: true,
+    },
+  ],
+  roleAssignments: [
+    { principal: "project", role: "Search Index Data Reader", on: "search" },
+    { principal: "builder", role: "Foundry User", on: "account" },
+  ],
+};

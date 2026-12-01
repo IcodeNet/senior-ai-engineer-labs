@@ -146,6 +146,8 @@ export interface WorkflowOptions {
   deployment: string;
 }
 export interface Step {
+  /** Lets later steps and the job's outputs read this step's outputs. */
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -156,8 +158,11 @@ export interface Job {
   name: string;
   "runs-on": string;
   if?: string;
-  needs?: string;
-  environment?: string;
+  needs?: string | string[];
+  /** A GitHub environment, by name or as { name, url }. Its protection rules (required reviewers) live in the repository settings. */
+  environment?: string | { name: string; url?: string };
+  /** Values later jobs read as needs.<job>.outputs.<name>. */
+  outputs?: Record<string, string>;
   /** Job-level permissions replace the workflow's for this job. */
   permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
@@ -234,17 +239,20 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
   const verify: Step = { name: "Verify the pinned dataset", run: `echo "${o.datasetSha256}  ${o.dataPath}" | sha256sum -c -` };
   return {
     name: "Northbank quality gate",
-    on: { pull_request: { paths: ["api/**", "eval/**", "prompts/**"] }, workflow_dispatch: {} },
+    on: { pull_request: { paths: ["api/**", "eval/**", "prompts/**"] }, push: { branches: ["main"] }, workflow_dispatch: {} },
     permissions: { contents: "read" },
     jobs: {
       "course-gate": {
         name: "Course gate (paired bootstrap)",
         "runs-on": "ubuntu-latest",
+        // What the gate evaluated, for the promote job to deploy unchanged.
+        outputs: { agent: "${{ steps.evaluated.outputs.agent }}", "dataset-sha256": "${{ steps.evaluated.outputs.dataset-sha256 }}" },
         steps: [
           { uses: `actions/checkout@${o.pins.checkout}` },
           { uses: `actions/setup-node@${o.pins.setupNode}`, with: { "node-version": "22" } },
           verify,
           { name: "Gate the candidate against the baseline", run: "npm ci\nnpm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json\n" },
+          { id: "evaluated", name: "Record what was evaluated", run: `echo "agent=${o.candidateAgent}" >> "$GITHUB_OUTPUT"\necho "dataset-sha256=${o.datasetSha256}" >> "$GITHUB_OUTPUT"\n` },
         ],
       },
       "foundry-eval": {
@@ -276,8 +284,72 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
           },
         ],
       },
+      promote: {
+        name: "Promote the evaluated agent version to production",
+        "runs-on": "ubuntu-latest",
+        needs: "course-gate",
+        if: "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        environment: "production",
+        permissions: { contents: "read", "id-token": "write" },
+        steps: [
+          { uses: `actions/checkout@${o.pins.checkout}` },
+          {
+            name: "Azure login (OpenID Connect)",
+            uses: `azure/login@${o.pins.azureLogin}`,
+            with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
+          },
+          { name: "Promote the evaluated version", run: './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"\n' },
+        ],
+      },
     },
   };
+}
+
+const GATE_OUTPUT = /\$\{\{ needs\.course-gate\.outputs\.agent \}\}/;
+const REBUILD = /\b(npm run build|docker build|az acr build|eval:gate|npm ci|pip install)\b/;
+const SECRET_LOGIN = /AZURE_CREDENTIALS|CLIENT_SECRET|client-secret/i;
+
+/**
+ * The promote job's rules: it runs after the gate, only for a push to main, through the protected production
+ * environment, signs in with OpenID Connect, and deploys exactly the version the gate evaluated. The environment's
+ * required reviewers are a repository setting this validator can't see: configure them in GitHub.
+ */
+export function promotionProblems(workflow: Workflow): string[] {
+  const problems: string[] = [];
+  const promote = workflow.jobs.promote;
+  if (!promote) return ["there is no promote job: production should get only what passed the gate, through a job that needs it"];
+  const needs = Array.isArray(promote.needs) ? promote.needs : promote.needs ? [promote.needs] : [];
+  if (!needs.includes("course-gate")) problems.push("promote: needs course-gate, so it runs only after the gate passes and can read what it evaluated");
+  const guard = promote.if ?? "";
+  if (/\b(always|failure|cancelled)\(\)/.test(guard)) problems.push("promote: always(), failure() or cancelled() in if runs it even when the gate fails or is skipped");
+  if (!guard.includes("github.event_name == 'push'") || !guard.includes("github.ref == 'refs/heads/main'")) problems.push("promote: if must allow only a push to main (github.event_name == 'push' && github.ref == 'refs/heads/main')");
+  if (/pull_request/.test(guard)) problems.push("promote: must never run for a pull request: an unmerged change isn't reviewed for production");
+  const push = (workflow.on.push ?? undefined) as { branches?: string[] } | undefined;
+  if (!push?.branches?.includes("main")) problems.push("promote: the workflow must run on push to main, or the promote job never runs");
+  const environment = typeof promote.environment === "string" ? promote.environment : promote.environment?.name;
+  if (environment !== "production")
+    problems.push("promote: deploy through the production environment, and give it required reviewers in the repository settings (a setting this validator can't see)");
+  if (promote.permissions?.["id-token"] !== "write") problems.push("promote: needs id-token: write for the OpenID Connect sign-in");
+  const login = promote.steps.find((s) => s.uses?.startsWith("azure/login@"));
+  if (!login) problems.push("promote: sign in with azure/login and OpenID Connect");
+  else {
+    const w = login.with ?? {};
+    for (const key of ["client-id", "tenant-id", "subscription-id"]) if (!w[key]) problems.push(`promote: azure/login needs ${key} for OpenID Connect`);
+    if ("creds" in w || "client-secret" in w) problems.push("promote: azure/login must not take creds or a client secret: OpenID Connect needs no stored secret");
+  }
+  for (const step of promote.steps) {
+    const text = `${step.run ?? ""} ${Object.entries(step.with ?? {}).map(([k, v]) => `${k} ${v}`).join(" ")}`;
+    if (SECRET_LOGIN.test(text) && step !== login) problems.push(`promote: ${step.name ?? step.uses ?? "a step"} uses a client secret: sign in with OpenID Connect instead`);
+    if (REBUILD.test(step.run ?? "")) problems.push(`promote: ${step.name ?? "a step"} rebuilds or re-evaluates: promote the artifact the gate evaluated, don't build a new one`);
+    if (/[A-Za-z0-9][A-Za-z0-9_-]*:\d+/.test(step.run ?? "")) problems.push(`promote: ${step.name ?? "a step"} names a hard-coded version: take it from needs.course-gate.outputs`);
+  }
+  if (!promote.steps.some((s) => GATE_OUTPUT.test(`${s.run ?? ""} ${Object.values(s.with ?? {}).join(" ")}`)))
+    problems.push("promote: no step deploys needs.course-gate.outputs.agent, so nothing ties production to the evaluated version");
+  const gate = workflow.jobs["course-gate"];
+  const output = gate?.outputs?.agent ?? "";
+  const m = output.match(/^\$\{\{ steps\.([A-Za-z0-9_-]+)\.outputs\.agent \}\}$/);
+  if (!m || !gate?.steps.some((s) => s.id === m[1])) problems.push("course-gate: outputs.agent must come from one of its own steps, so promote reads the version the gate evaluated");
+  return problems;
 }
 
 /** Everything wrong with a quality-gate workflow, for review before it reaches main. */
@@ -287,11 +359,11 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   if (!("pull_request" in workflow.on)) problems.push("the gate must run on pull_request");
   if (workflow.permissions.contents !== "read") problems.push("contents permission must be read");
   for (const [scope, level] of Object.entries(workflow.permissions))
-    if (level === "write") problems.push(scope === "id-token" ? "id-token: write belongs on the foundry-eval job only, not the whole workflow" : `${scope} must not be write`);
+    if (level === "write") problems.push(scope === "id-token" ? "id-token: write belongs on the foundry-eval job only (and the promote job), not the whole workflow" : `${scope} must not be write`);
   for (const [id, job] of Object.entries(workflow.jobs)) {
     if (!job.permissions) continue;
     if (job.permissions.contents !== "read") problems.push(`${id}: contents permission must be read`);
-    for (const [scope, level] of Object.entries(job.permissions)) if (level === "write" && !(scope === "id-token" && id === "foundry-eval")) problems.push(`${id}: ${scope} must not be write`);
+    for (const [scope, level] of Object.entries(job.permissions)) if (level === "write" && !(scope === "id-token" && (id === "foundry-eval" || id === "promote"))) problems.push(`${id}: ${scope} must not be write`);
   }
   for (const [id, job] of Object.entries(workflow.jobs))
     for (const step of job.steps) {
@@ -339,6 +411,7 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
     if (!foundry.environment) problems.push("foundry-eval: run in a protected environment");
     if (foundry.permissions?.["id-token"] !== "write") problems.push("foundry-eval: needs id-token: write for the OpenID Connect sign-in");
   }
+  problems.push(...promotionProblems(workflow));
   if (dataset.evaluators.length === 0) problems.push("the dataset lists no evaluators");
   if (verified(gateJob ?? ({ steps: [] } as unknown as Job))?.sha !== datasetFile(dataset).sha256) problems.push("the verified sha256 is not the dataset's: re-pin it in a reviewed commit");
   return problems;

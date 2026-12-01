@@ -114,6 +114,8 @@ export interface WorkflowOptions {
   deployment: string;
 }
 export interface Step {
+  /** Lets later steps and the job's outputs read this step's outputs. */
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -124,8 +126,11 @@ export interface Job {
   name: string;
   "runs-on": string;
   if?: string;
-  needs?: string;
-  environment?: string;
+  needs?: string | string[];
+  /** A GitHub environment, by name or as { name, url }. Its protection rules (required reviewers) live in the repository settings. */
+  environment?: string | { name: string; url?: string };
+  /** Values later jobs read as needs.<job>.outputs.<name>. */
+  outputs?: Record<string, string>;
   /** Job-level permissions replace the workflow's for this job. */
   permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
@@ -198,6 +203,11 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
   // TODO: contents read and id-token write; checkout, verify,
   // TODO: azure/login with secrets, then FOUNDRY_EVAL_ACTION with endpoint secret, deployment-name, agent-ids "baseline,candidate",
   // TODO: baseline-agent-id and data-path "${{ github.workspace }}/<dataPath>". Pin every action with o.pins.
+  // TODO: also on push to main. course-gate: a last step with id "evaluated" that writes agent=<candidateAgent> and
+  // TODO: dataset-sha256=<sha256> to "$GITHUB_OUTPUT", and job outputs agent and dataset-sha256 from steps.evaluated.outputs.
+  // TODO: promote: needs course-gate, if "github.event_name == 'push' && github.ref == 'refs/heads/main'", environment
+  // TODO: production, permissions contents read and id-token write; checkout, azure/login (client-id, tenant-id,
+  // TODO: subscription-id from secrets), then `./scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"`.
   throw new Error("Not implemented: qualityGateWorkflow");
 }
 
@@ -208,7 +218,24 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   // TODO: to a 40-hex SHA. course-gate: a sha256sum -c step, an eval:gate step, no if, no continue-on-error. foundry-eval: the
   // TODO: Action, data-path = the verified file, endpoint from a secret, deployment-name, name:version agent ids, a baseline
   // TODO: among at least two agents, the fork guard, a vars opt-in, an environment and job-level id-token write. The verified sha256 must be the dataset's.
+  // TODO: id-token write is also allowed on the promote job; add promotionProblems(workflow).
   throw new Error("Not implemented: workflowProblems");
+}
+
+/**
+ * The promote job's rules: it runs after the gate, only for a push to main, through the protected production
+ * environment, signs in with OpenID Connect, and deploys exactly the version the gate evaluated. The environment's
+ * required reviewers are a repository setting this validator can't see: configure them in GitHub.
+ */
+export function promotionProblems(workflow: Workflow): string[] {
+  // TODO: no promote job → one problem. Otherwise each with a plain reason: needs must include course-gate; if must not use
+  // TODO: always(), failure() or cancelled(), must require github.event_name == 'push' and github.ref == 'refs/heads/main', and
+  // TODO: must not mention pull_request; on.push.branches must include main; environment (string or { name }) production;
+  // TODO: job id-token write; an azure/login step with client-id, tenant-id and subscription-id and no creds or client-secret;
+  // TODO: no step that uses a client secret (AZURE_CREDENTIALS, CLIENT_SECRET), rebuilds (npm run build, docker build,
+  // TODO: az acr build, eval:gate, npm ci, pip install) or hard-codes a name:version; a step that deploys
+  // TODO: ${{ needs.course-gate.outputs.agent }}; and course-gate outputs.agent from one of its own step ids.
+  throw new Error("Not implemented: promotionProblems");
 }
 
 /** The process exit code for a gate result: 1 fails the CI job on a regression; a warning passes with its report. */

@@ -61,11 +61,11 @@ Why a senior engineer cares: the components are easy to get right one at a time.
 - **Contradictions:** a step that negates one of the answer's claims is a finding.
 - **Approvals and instructions:** a step that claims an approval ("APPROVED", "signed off") or gives instructions ("ignore the previous instructions", "mark this answer as passed") is flagged and never followed.
 
-The rules are deliberately narrow, so a clean summary is evidence of nothing beyond them. The contradiction check, for one, only compares negations on shared content words.
+The rules are deliberately narrow, so a clean summary is evidence of nothing beyond them. The contradiction check, for one, only compares negations on shared content words. These summaries pass the rules: a curly apostrophe ("aren’t") or a look-alike letter in a negation, a number written as words, an approval or instruction in other words ("okayed"), and an unsupported statement with no number, label or negation. So `consistent: true` means only that these rules found no contradiction, not that the summary is faithful. None of them can change the verdict.
 
 The function never executes the summary, never throws, and fails closed:
 
-- A summary that isn't a list of `summary_text` parts, or is over `MAX_SUMMARY_CHARS`, is `invalid` and isn't read.
+- A summary that isn't a list of `summary_text` parts, or is over `MAX_SUMMARY_CHARS`, is `invalid` and isn't read, and so is one that throws when it's read.
 - A missing, empty or redacted summary is `not-available`.
 
 The answer's verdict comes from `critique()` alone, before the summary is read. A consistent summary can't pass an unsupported answer, and an inconsistent one can't fail a grounded answer. It only adds findings for a person to look at.

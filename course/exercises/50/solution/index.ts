@@ -267,6 +267,8 @@ const short = (text: string) => (text.length > 200 ? `${text.slice(0, 197)}...` 
  */
 export function evaluateReasoningSummary(input: { answer: string; evidence: Record<string, string>; summary: unknown }, minOverlap = 0.6): ReasoningReview {
   const invalid = (reason: string, answer: ReasoningReview["answer"] = { passes: false, findings: [] }): ReasoningReview => ({ summary: "invalid", consistent: null, findings: [{ step: null, text: "", reason }], answer });
+  // Set once the critic has run, so a summary that throws when read can't change the verdict.
+  let verdict: ReasoningReview["answer"] | undefined;
   try {
     // Read the input once into plain values: the answer, the evidence's own string entries, the summary.
     if (!input || typeof input !== "object") return invalid("the input must be an object with answer, evidence and summary");
@@ -283,7 +285,7 @@ export function evaluateReasoningSummary(input: { answer: string; evidence: Reco
     }
     // The verdict comes only from the critic, before the summary is looked at.
     const answerFindings = critique(answer, evidence, minOverlap);
-    const verdict = { passes: claimsOf(answer).length > 0 && answerFindings.length === 0, findings: answerFindings };
+    verdict = { passes: claimsOf(answer).length > 0 && answerFindings.length === 0, findings: answerFindings };
 
     if (summary === undefined || summary === null) return { summary: "not-available", consistent: null, findings: [], answer: verdict };
     if (!Array.isArray(summary)) return invalid("the summary must be a list of summary_text parts", verdict);
@@ -335,6 +337,6 @@ export function evaluateReasoningSummary(input: { answer: string; evidence: Reco
     });
     return { summary: "evaluated", consistent: findings.length === 0, findings, answer: verdict };
   } catch {
-    return invalid("the input can't be read");
+    return invalid("the input can't be read", verdict);
   }
 }

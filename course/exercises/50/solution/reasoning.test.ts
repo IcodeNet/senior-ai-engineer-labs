@@ -77,6 +77,21 @@ describe("the summary is untrusted: it can't change the verdict", () => {
     }
     assert.equal(ran, false);
   });
+
+  test("a summary that throws when read is invalid, and the critic's verdict stands", () => {
+    const throwingLength = new Proxy([], { get: (t, k) => { if (k === "length") throw new Error("length"); return Reflect.get(t, k); } });
+    const throwingText = [{ type: "summary_text", get text(): string { throw new Error("text"); } }];
+    for (const summary of [throwingLength, throwingText]) {
+      for (const answer of [ANSWER, "It is free [S7]."]) {
+        const r = review(summary, answer);
+        assert.equal(r.summary, "invalid");
+        assert.equal(r.consistent, null);
+        assert.deepEqual(r.findings, [{ step: null, text: "", reason: "the input can't be read" }]);
+        assert.deepEqual(r.answer, review([], answer).answer, "the same verdict as with no summary");
+      }
+    }
+    assert.deepEqual(review(throwingLength).answer, PASSING);
+  });
 });
 
 describe("inputs fail closed and nothing throws", () => {

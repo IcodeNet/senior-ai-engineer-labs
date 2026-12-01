@@ -139,6 +139,8 @@ export function dispatch(
   input: { userId: string; specialist: string; call: ToolCall; approvalId?: string },
   run: (call: ToolCall) => unknown,
 ): Outcome {
+  // TODO: first read the call once into a copy { name: String(name), args: structuredClone(args) } (not an object, args not an
+  // TODO: object, or a failed copy → refused with tool "(invalid)"); use only the copy below, for the report and for run.
   // TODO: unknown specialist, or a tool it doesn't own ("<tool> belongs to <owner>, not <specialist>" / "<tool> is not a tool") → refused.
   // TODO: a side effect without approvalId → needs-approval with the pending approval's id and the message "waiting for the
   // TODO: user to approve" (never the nonce); with one → gate.consume,
@@ -163,4 +165,80 @@ export function handleTurn(
   // TODO: route the message; clarify calls nothing. Otherwise ask the chosen specialist's model for calls (no model is an
   // TODO: error) and dispatch each with the user id and the turn's approvalId.
   throw new Error("Not implemented: handleTurn");
+}
+
+/* Orchestrations over the same team and the same gate: a fixed pipeline (sequential) and a fan-out with a merge (concurrent). */
+
+/** What one specialist produces in an orchestration: the tool calls it proposes and the text it passes on. */
+export interface StageResult {
+  calls: ToolCall[];
+  output: string;
+}
+/** The input a specialist sees: the user's message and, in a pipeline, the earlier specialists' outputs as data. */
+export interface StageInput {
+  message: string;
+  previous: { specialist: string; output: string }[];
+}
+export type StageModel = (specialist: Specialist, input: StageInput, signal: AbortSignal) => StageResult | Promise<StageResult>;
+export interface OrchestrationTurn {
+  userId: string;
+  message: string;
+  /** Approval ids the user's UI sent back, one per specialist. Text from a model never fills this. */
+  approvals?: Record<string, string>;
+}
+
+export interface SequentialStage {
+  specialist: string;
+  output: string;
+  outcomes: Outcome[];
+}
+export type SequentialResult = { status: "done"; stages: SequentialStage[] } | { status: "paused" | "stopped"; at: string; stages: SequentialStage[]; reason?: string };
+
+/**
+ * Sequential orchestration: run the specialists in the pipeline's order, each seeing the message and the earlier outputs.
+ * Every call goes through dispatch and the shared gate. A side effect that waits for approval pauses the pipeline, and a
+ * refused call stops it, so no later stage builds on an incomplete step.
+ */
+export async function runSequential(
+  team: Team,
+  gate: ApprovalGate,
+  turn: OrchestrationTurn,
+  pipeline: string[],
+  models: Record<string, StageModel>,
+  run: (call: ToolCall) => unknown,
+): Promise<SequentialResult> {
+  // TODO: check the pipeline (at least one; known, unique specialists; each with a model, looked up with Object.hasOwn).
+  // TODO: for each stage in order: call its model with the message and the earlier outputs; a malformed result (not an object,
+  // TODO: output not a string, calls not a list of { name: string, args: object }) → { status: "stopped", at, reason:
+  // TODO: "malformed result: …" } with nothing from it dispatched. Otherwise dispatch every call through the
+  // TODO: gate with turn.approvals[specialist] (Object.hasOwn), record { specialist, output, outcomes }; a refused call →
+  // TODO: { status: "stopped", at }, a pending approval → { status: "paused", at }; later stages don't run. Else "done".
+  throw new Error("Not implemented: runSequential");
+}
+
+export type ConcurrentResult =
+  | { specialist: string; status: "done"; output: string; outcomes: Outcome[] }
+  | { specialist: string; status: "timed-out" | "failed"; reason: string; outcomes: [] };
+
+/**
+ * Concurrent orchestration: every participant works on the same message at once, without seeing the others. Each one has
+ * the same time limit; a participant that misses it is aborted and its calls are never dispatched, and one that throws is
+ * reported as failed while the others continue. The merge is in the participants' order, not the order they finish, and
+ * the calls are dispatched through the shared gate in that same order, so ids, side effects and results are reproducible.
+ */
+export async function runConcurrent(
+  team: Team,
+  gate: ApprovalGate,
+  turn: OrchestrationTurn,
+  participants: string[],
+  models: Record<string, StageModel>,
+  run: (call: ToolCall) => unknown,
+  options: { timeoutMs: number },
+): Promise<ConcurrentResult[]> {
+  // TODO: timeoutMs a positive integer (RangeError); check the participants as for runSequential.
+  // TODO: start every model at once with previous: [] and its own AbortSignal; race each against the timeout (abort it,
+  // TODO: "timed-out", "no answer within <ms> ms"; clear the timer); a throw is "failed" with its message.
+  // TODO: check every result's shape before dispatching any (as in runSequential); a malformed one is "failed", "malformed result: …".
+  // TODO: merge in the participants' order, and only then dispatch each "done" participant's calls through the gate in that order.
+  throw new Error("Not implemented: runConcurrent");
 }

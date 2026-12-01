@@ -33,8 +33,8 @@ There is no hands-on in this step. `notes.md` is yours to fill in: for each step
 ### 10.5 · Multi-agent router with a shared approval gate
 
 - **The problem.** Splitting an agent into roles is only safer if the split holds: if tools leak between roles, or a route, a handoff or a sentence in memory can stand in for the user's approval, the system has more parts and the same risks.
-- **Our approach.** A router in front of specialists (a confident classifier, then trigger words, then a clarifying question), a frozen team in which no tool is shared, and one approval gate for every side effect: per call, by fingerprint, once, by the same user with the prompt's nonce, and not transferable between specialists.
-- **In production?** Yes. Frameworks such as Microsoft Agent Framework provide handoff orchestration and human-in-the-loop approval, but the guarantees here (tools per role, approval bound to the exact call and user) are yours to configure and test. Keep the approval gate in one service that every role calls, and add the bypass attempts (a forged route, a handoff, memory text claiming approval) to the injection suite in CI (A1.8).
+- **Our approach.** A router in front of specialists (a confident classifier, then trigger words, then a clarifying question), a frozen team in which no tool is shared, and one approval gate for every side effect: per call, by fingerprint, once, by the same user with the prompt's nonce, and not transferable between specialists. The same team and gate run as a sequential pipeline (a pending side effect pauses it) and as a concurrent fan-out (a time limit per participant, and a merge in a fixed order).
+- **In production?** Yes. Frameworks such as Microsoft Agent Framework provide sequential, concurrent and handoff orchestration and human-in-the-loop approval, but the guarantees here (tools per role, approval bound to the exact call and user) are yours to configure and test. Keep the approval gate in one service that every role calls, and add the bypass attempts (a forged route, a handoff, memory text claiming approval) to the injection suite in CI (A1.8).
 
 ## Check questions
 

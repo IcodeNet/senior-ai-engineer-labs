@@ -11,7 +11,7 @@ The repository contains two things:
 
 ## The course
 
-Runs on your own machine (laptop or desktop). Modules 0–2, 7, 9 and 11 and the advanced modules cost nothing: no cloud account or API key. Modules 3–6, 8 and 10 add live Azure tests, paid while their resources exist.
+Runs on your own machine (laptop or desktop), or in a GitHub codespace (see below). Modules 0–2, 7, 9 and 11 and the advanced modules cost nothing: no cloud account or API key. Modules 3–6, 8 and 10 add live Azure tests, paid while their resources exist.
 
 **Prerequisites:** Node.js 22.13 or later, Git, and for the .NET track only the [.NET 10 SDK](https://dotnet.microsoft.com/download) or later (on an Apple Silicon Mac, use the Arm64 installer).
 
@@ -24,6 +24,16 @@ npm start       # opens the workshop at http://127.0.0.1:5173
 To update, run `git pull && npm start` in `course/`. `npm start` checks the engine checkout against the pin in `course/icode/engine.json` and moves it there first when they differ.
 
 Pick a lesson, edit **Your code**, then **Run tests**. Your work and progress are saved locally; **Reset your code to the starter** restores the starter.
+
+### Run it in the cloud (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/IcodeNet/senior-ai-engineer-labs)
+
+The repository has a dev container, so the course can also run in a GitHub codespace instead of on your machine. It comes with Node.js 22, Git, the .NET 10 SDK and the Azure CLI. When the codespace is created, it runs `cd course && npm run setup`. Then run `npm start` in `course/`, and the workshop opens in a browser tab (port 5173, labelled **Workshop**). The engine works out the codespace's forwarded addresses for itself, so there is nothing to configure. Keep the forwarded ports private, the default.
+
+- **It runs under your own GitHub account.** Its usage counts against your account's free monthly allowance. At the time of writing, a personal account includes **120 core hours and 15 GB-month of storage on GitHub Free**, and **180 core hours and 20 GB-month on GitHub Pro**. A 2-core machine uses 2 core hours per hour. Without a payment method, usage is blocked when the allowance runs out. These figures can change, so check [How use of GitHub Codespaces is measured](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [Product usage included](https://docs.github.com/en/billing/reference/product-usage-included).
+- **Stop the codespace when you take a break, and delete it when you're done.** A running codespace uses compute. A stopped one uses only storage. By default, a codespace times out after 30 minutes of inactivity, and a stopped codespace is deleted after 30 days. Push your work first, because deleting removes it ([Understanding the codespace lifecycle](https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle)). Your progress in `course/.workshop/` lives in the codespace, not in git.
+- **The live Azure modules still need you to sign in to Azure inside the codespace.** Run `az login --use-device-code` in the codespace's terminal ([Sign into Azure interactively](https://learn.microsoft.com/en-us/cli/azure/authenticate-azure-cli-interactively)). The same cost notice applies: the Azure resources are billed to your Azure subscription while they exist, wherever the course runs. Shut them down and verify with `npm run azure:down` and `npm run azure:verify`.
 
 | Module | Steps | Status |
 |---|---|---|

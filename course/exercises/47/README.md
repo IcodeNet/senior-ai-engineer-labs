@@ -94,19 +94,6 @@ explanation: >-
 ```
 
 ```question
-prompt: Why label sources [S1], [S2] in the prompt rather than asking the model to cite URLs?
-options:
-  - Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
-  - Models cannot output URLs
-  - URLs make the answer longer, which the judge rewards
-  - Labels hide which documents were used
-answer: Short labels are cheap to emit and easy to check against the prompt, and the API maps them back to real URIs
-explanation: >-
-  A cited label that was not in the prompt is detectable as fabricated; a hallucinated URL that looks plausible is
-  much harder to catch.
-```
-
-```question
 prompt: You move the FAQ answer from a non-reasoning deployment to gpt-5-mini and keep temperature 0.2 and max_tokens 600. What happens, and what do you send instead?
 answer: The request is rejected, because reasoning models accept neither temperature nor max_tokens. Send reasoning_effort (low for the FAQ answer) and max_completion_tokens, with a higher cap, because reasoning tokens count against it.
 explanation: >-
@@ -121,11 +108,17 @@ explanation: >-
 ```
 
 ```question
-prompt: A Dutch council's FAQ assistant must keep inference inside the EU data zone, and its traffic is bursty and hard to size. A second workload re-summarises every policy document overnight. Which deployment types fit, and why not provisioned for the first?
-answer: DataZoneStandard for the assistant, and DataZoneBatch for the overnight job. Provisioned bills every deployed PTU by the hour whether or not requests arrive, so it pays off only for steady high volume or a low-latency-variance requirement; bursty traffic stays on pay-per-token, and the batch job takes the batch discount because it can wait.
+prompt: A Dutch council's FAQ assistant must keep inference inside the EU data zone, and its traffic is bursty and hard to size. Which deployment type fits?
+options:
+  - DataZoneStandard, because it processes within the data zone and bills per token, so idle minutes cost nothing
+  - DataZoneProvisionedManaged, because provisioned is always faster
+  - GlobalStandard, because it has the highest default quota
+  - Standard, because data at rest otherwise leaves the geography
+answer: DataZoneStandard, because it processes within the data zone and bills per token, so idle minutes cost nothing
 explanation: >-
-  Residency picks the family (global, data zone or geography); the traffic pattern picks the billing (pay-per-token,
-  PTU or batch).
+  Residency picks the family: GlobalStandard may process in any region. The traffic picks the billing: provisioned bills
+  every deployed PTU by the hour whether or not requests arrive, so it pays off for steady high volume or a
+  low-latency-variance requirement, not for bursty traffic. Data at rest stays in the resource's geography for every type.
 ```
 
 ## Hands-on

@@ -300,7 +300,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
             uses: `azure/login@${o.pins.azureLogin}`,
             with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
           },
-          { name: "Promote the evaluated version", run: './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"\n' },
+          { name: "Promote the evaluated version", run: `${PROMOTE_COMMAND}\n` },
         ],
       },
     },
@@ -319,8 +319,86 @@ export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs
 const OIDC_SECRETS = new Set(["AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"]);
 const LOGIN_INPUTS = ["client-id", "subscription-id", "tenant-id"];
 
+/** The only deploy command promote accepts, after collapsing whitespace. */
+export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
 /**
- * The promote job's rules, as an allowlist of its shape: it needs the gate; its if is exactly PROMOTE_GUARD and the
+ * The promote job, exactly. promotionProblems compares a workflow's promote job with it key by key. Action refs are
+ * written without a version here: a workflow's may be pinned to @v<major> or a 40-hex commit SHA (workflowProblems
+ * still requires the SHA).
+ */
+export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
+  name: "Promote the evaluated agent version to production",
+  "runs-on": "ubuntu-latest",
+  needs: "course-gate",
+  if: PROMOTE_GUARD,
+  environment: "production",
+  permissions: { contents: "read", "id-token": "write" },
+  steps: [
+    { uses: "actions/checkout" },
+    {
+      name: "Azure login (OpenID Connect)",
+      uses: "azure/login",
+      with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
+    },
+    { name: "Promote the evaluated version", run: PROMOTE_COMMAND },
+  ],
+});
+
+/** A string as the template compares it: an outer ${{ }} removed, whitespace collapsed. */
+const norm = (v: unknown): unknown => (typeof v === "string" ? v.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/\s+/g, " ").trim() : v);
+const show = (v: unknown) => JSON.stringify(v);
+
+/** Every difference between a promote job and PROMOTE_JOB, each naming the path and the expected value. */
+function templateProblems(job: Job): string[] {
+  const out: string[] = [];
+  const t = PROMOTE_JOB as Job;
+  const jobKeys = Object.keys(t);
+  for (const key of Object.keys(job)) if (!jobKeys.includes(key)) out.push(`promote.${key} isn't in the promote template: remove it`);
+  for (const key of jobKeys) if (!(key in job)) out.push(`promote.${key} is missing: expected ${show(t[key as keyof Job])}`);
+  for (const key of ["name", "runs-on", "if"] as const) if (key in job && norm(job[key]) !== norm(t[key])) out.push(`promote.${key} must be ${show(t[key])}`);
+  if ("needs" in job) {
+    const needs = Array.isArray(job.needs) ? job.needs : [job.needs];
+    if (needs.length !== 1 || needs[0] !== "course-gate") out.push('promote.needs must be "course-gate"');
+  }
+  if ("environment" in job) {
+    const env = job.environment;
+    const ok = (typeof env === "string" && env.toLowerCase() === "production") || (env !== null && typeof env === "object" && Object.keys(env).length === 1 && typeof env.name === "string" && env.name.toLowerCase() === "production");
+    if (!ok) out.push('promote.environment must be "production" (or { name: "production" })');
+  }
+  if ("permissions" in job) {
+    const p = job.permissions ?? {};
+    if (Object.keys(p).length !== 2 || p.contents !== "read" || p["id-token"] !== "write") out.push(`promote.permissions must be ${show(t.permissions)}`);
+  }
+  if (!Array.isArray(job.steps)) return out;
+  if (job.steps.length !== t.steps.length) out.push(`promote.steps has ${job.steps.length} steps: expected ${t.steps.length} (checkout, azure/login, the deploy command)`);
+  t.steps.forEach((want, i) => {
+    const got = job.steps[i] as Step | undefined;
+    const at = `promote.steps[${i}]`;
+    if (!got) return;
+    for (const key of Object.keys(got)) if (!(key in want)) out.push(`${at}.${key} isn't in the promote template: remove it`);
+    for (const key of Object.keys(want)) if (!(key in got)) out.push(`${at}.${key} is missing: expected ${show(want[key as keyof Step])}`);
+    if (want.uses !== undefined && typeof got.uses === "string") {
+      const [action, ref = ""] = got.uses.split("@");
+      if (action !== want.uses || !/^(v\d+|[0-9a-f]{40})$/.test(ref)) out.push(`${at}.uses must be ${want.uses}@<v-major or commit SHA>`);
+    }
+    if (want.name !== undefined && "name" in got && norm(got.name) !== norm(want.name)) out.push(`${at}.name must be ${show(want.name)}`);
+    if (want.run !== undefined && "run" in got && norm(got.run) !== norm(want.run)) out.push(`${at}.run must be exactly ${show(want.run)}`);
+    if (want.with !== undefined && got.with !== undefined) {
+      const lower = Object.fromEntries(Object.entries(got.with).map(([k, v]) => [k.toLowerCase(), v]));
+      const keys = Object.keys(want.with);
+      if (Object.keys(lower).length !== keys.length || keys.some((k) => norm(lower[k]) !== norm(want.with![k]))) out.push(`${at}.with must be exactly ${show(want.with)}`);
+    }
+  });
+  return out;
+}
+
+/** Every string in a value, so a secrets reference can't hide in a key or a nested object. */
+const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [k, ...strings(x)]) : []);
+const ALLOWED_SECRET = /\bsecrets\.AZURE_(CLIENT|TENANT|SUBSCRIPTION)_ID\b/g;
+
+/**
+ * The promote job's rules. The job must match PROMOTE_JOB exactly; the checks before that comparison explain the
+ * common mistakes in plain words: it needs the gate; its if is exactly PROMOTE_GUARD and the
  * workflow's push trigger lists only main; it deploys through the production environment; it signs in with OpenID
  * Connect (id-token: write, azure/login with exactly client-id, tenant-id and subscription-id) and reads no other
  * secret; its steps are checkout, azure/login and one run step that deploys needs.course-gate.outputs.agent and nothing
@@ -388,6 +466,12 @@ export function promotionProblems(workflow: Workflow): string[] {
   const source = m ? gate?.steps.find((s) => s.id === m[1]) : undefined;
   if (!source) problems.push("course-gate: outputs.agent must come from one of its own steps, so promote reads the version the gate evaluated");
   else if (!/agent=\S+.*>>\s*"?\$GITHUB_OUTPUT"?/.test(source.run ?? "")) problems.push(`course-gate: step ${source.id} must write agent=<name:version> to $GITHUB_OUTPUT`);
+
+  // Any secrets reference other than the three identifiers, in any form (secrets['X'], toJSON(secrets), spacing).
+  if (strings(promote).some((text) => /\bsecrets\b/.test(text.replace(ALLOWED_SECRET, ""))))
+    problems.push("promote: reads secrets other than secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID and secrets.AZURE_SUBSCRIPTION_ID");
+  // The template: the promote job must match PROMOTE_JOB exactly.
+  problems.push(...templateProblems(promote));
   return problems;
 }
 

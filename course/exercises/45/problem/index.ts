@@ -209,7 +209,7 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
   // TODO: dataset-sha256=<sha256> to "$GITHUB_OUTPUT", and job outputs agent and dataset-sha256 from steps.evaluated.outputs.
   // TODO: promote: needs course-gate, if "github.event_name == 'push' && github.ref == 'refs/heads/main'", environment
   // TODO: production, permissions contents read and id-token write; checkout, azure/login (client-id, tenant-id,
-  // TODO: subscription-id from secrets), then `./scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"`.
+  // TODO: subscription-id from secrets), then PROMOTE_COMMAND: PROMOTE_JOB with the pins added.
   throw new Error("Not implemented: qualityGateWorkflow");
 }
 
@@ -227,8 +227,34 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
 /** The only guard promote accepts, after removing ${{ }} and normalising whitespace. */
 export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
 
+/** The only deploy command promote accepts, after collapsing whitespace. */
+export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
 /**
- * The promote job's rules, as an allowlist of its shape: it needs the gate; its if is exactly PROMOTE_GUARD and the
+ * The promote job, exactly. promotionProblems compares a workflow's promote job with it key by key. Action refs are
+ * written without a version here: a workflow's may be pinned to @v<major> or a 40-hex commit SHA (workflowProblems
+ * still requires the SHA).
+ */
+export const PROMOTE_JOB: Readonly<Job> = Object.freeze({
+  name: "Promote the evaluated agent version to production",
+  "runs-on": "ubuntu-latest",
+  needs: "course-gate",
+  if: PROMOTE_GUARD,
+  environment: "production",
+  permissions: { contents: "read", "id-token": "write" },
+  steps: [
+    { uses: "actions/checkout" },
+    {
+      name: "Azure login (OpenID Connect)",
+      uses: "azure/login",
+      with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
+    },
+    { name: "Promote the evaluated version", run: PROMOTE_COMMAND },
+  ],
+});
+
+/**
+ * The promote job's rules. The job must match PROMOTE_JOB exactly; the checks before that comparison explain the
+ * common mistakes in plain words: it needs the gate; its if is exactly PROMOTE_GUARD and the
  * workflow's push trigger lists only main; it deploys through the production environment; it signs in with OpenID
  * Connect (id-token: write, azure/login with exactly client-id, tenant-id and subscription-id) and reads no other
  * secret; its steps are checkout, azure/login and one run step that deploys needs.course-gate.outputs.agent and nothing
@@ -248,6 +274,12 @@ export function promotionProblems(workflow: Workflow): string[] {
   // TODO:   eval:gate, npm ci, pip install, azd deploy/up/package); github.sha, inputs., github.event. or vars.; a literal
   // TODO:   name:version outside ${{ }}; no run step with ${{ needs.course-gate.outputs.agent }}; course-gate outputs.agent
   // TODO:   not ${{ steps.<id>.outputs.agent }} of its own step, or that step not writing agent=... >> $GITHUB_OUTPUT.
+  // TODO:   any secrets reference other than exactly secrets.AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID, in any string of the job
+  // TODO:   (secrets['X'], toJSON(secrets), spacing). Then compare the job with PROMOTE_JOB: every extra key ("promote.<key>
+  // TODO:   isn't in the promote template"), missing key ("is missing: expected …"), and different value, at job and step
+  // TODO:   level, naming the path. Strings compare after removing an outer ${{ }} and collapsing whitespace; with keys
+  // TODO:   case-insensitively; environment "production" or { name: "production" } case-insensitively; needs "course-gate"
+  // TODO:   or ["course-gate"]; uses <action>@v<major> or @<40-hex SHA>; the run exactly PROMOTE_COMMAND.
   throw new Error("Not implemented: promotionProblems");
 }
 

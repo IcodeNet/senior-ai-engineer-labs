@@ -39,6 +39,8 @@ The tests are practice feedback, not grading. You can read them, and you should:
 
 **Check questions.** Every step has 3–5 interview-style questions. Each one is interactive in the workshop: you answer first, then see the answer and an explanation of *why*.
 
+**AI-103.** The course home page (press `g h`) has "Your Microsoft Learn path". Its AI-103 coverage table lists each study guide objective about search, RAG and agents, and the plan, manage and secure objectives that go with them, rated covered or partial, with links to the steps that teach it. Vision, speech, text analysis and Content Understanding are outside this course.
+
 **Failure modes this course is designed against:** treating "the model said so" as evidence; filtering in the prompt instead of the server; believing a green schema check means a true answer; and leaving a billable service running over a weekend.
 
 <!-- learn:start (generated from lab.json by npm run learn:write) -->

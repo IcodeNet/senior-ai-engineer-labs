@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FAILING, OPEN_GATE, isClassic, isSignIn, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
+import { FAILING, OPEN_GATE, isClassic, isSignIn, issueBody, planFixes, retiredNotice, anchorsOf, checkAll, checkHttp, checkLearn, createGate, learnSection, pageTitle, titleFits, titleWords, extractLinks, learnMcp, proposeReplacement, retryAfterMs, rewriteLink, samePage, slug, withRetry } from "./check-links.mjs";
 
 const noWait = (fn) => withRetry(fn, { attempts: 3, wait: async () => {} });
 const response = (status, { headers = {}, body = "", url = "" } = {}) => ({
@@ -375,3 +375,37 @@ test("a page retired in place is moved; a page about retiring something else is 
   assert.equal(retiredNotice("# Retirement\n\nModels can be retired after a notice period.\n"), null);
 });
 
+
+test("the nightly issue lists sign-in redirects next to dead links, and nothing when nothing needs a person", () => {
+  const at = (status, url, extra = {}) => ({ status, url, file: "course/exercises/41/README.md", line: 73, heading: "Further reading", ...extra });
+  const report = {
+    results: [
+      at("ok", "https://learn.microsoft.com/a"),
+      at("dead", "https://learn.microsoft.com/gone"),
+      at("dead", "https://learn.microsoft.com/replaced"),
+      at("moved", "https://learn.microsoft.com/old", { title: "New title" }),
+      at("anchor-missing", "https://learn.microsoft.com/page#x"),
+      at("sign-in", "https://github.com/IcodeNet/x/issues/new", { detail: "redirects to a sign-in page (github.com/login); check by hand" }),
+      at("redirect", "https://example.com/a", { canonical: "https://example.com/b" }),
+      at("error", "https://example.com/flaky"),
+    ],
+    proposals: [{ from: "https://learn.microsoft.com/replaced", to: "https://learn.microsoft.com/new" }],
+    manual: [{ file: "README.md", line: 9, from: "https://learn.microsoft.com/c", to: "https://learn.microsoft.com/foundry-classic/c", reason: "redirects to the classic documentation; choose the current page by hand" }],
+  };
+  assert.equal(
+    issueBody(report),
+    [
+      "The nightly link sweep found links it could not repair with confidence:",
+      "",
+      '- dead: https://learn.microsoft.com/gone (course/exercises/41/README.md:73, under "Further reading")',
+      '- moved: https://learn.microsoft.com/old (course/exercises/41/README.md:73, under "Further reading") — now "New title"',
+      '- anchor-missing: https://learn.microsoft.com/page#x (course/exercises/41/README.md:73, under "Further reading")',
+      '- sign-in: https://github.com/IcodeNet/x/issues/new (course/exercises/41/README.md:73, under "Further reading"); redirects to a sign-in page (github.com/login); check by hand',
+      "- not rewritten: https://learn.microsoft.com/c → https://learn.microsoft.com/foundry-classic/c (README.md:9); redirects to the classic documentation; choose the current page by hand",
+    ].join("\n"),
+  );
+  // A sign-in redirect alone is enough to open the issue.
+  assert.match(issueBody({ results: [at("sign-in", "https://portal.example.com/")], proposals: [], manual: [] }), /^- sign-in: https:\/\/portal\.example\.com\/ /m);
+  assert.equal(issueBody({ results: [at("ok", "https://a.example/"), at("redirect", "https://b.example/")], proposals: [], manual: [] }), "");
+  assert.equal(issueBody({}), "", "a report without results or manual entries has nothing to say");
+});

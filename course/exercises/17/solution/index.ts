@@ -138,7 +138,11 @@ const FIELDS = {
  */
 export function foundryPlanProblems(plan: FoundryPlan): FoundryFinding[] {
   try {
-    return checkFoundryPlan(plan);
+    // Check a snapshot, not the input: every own property is read exactly once, so a getter can't show the checks one
+    // value and the deployment another, and keys that a plain JSON plan can't have (symbol or non-enumerable) are findings.
+    const hidden: string[] = [];
+    const copy = snapshotPlan(plan, "plan", hidden, new Set(), 0);
+    return [...hidden.map((path) => ({ rule: "unknown-field", severity: "error" as const, message: `${path} has a symbol or non-enumerable key: a plan is plain data, so every field must be an ordinary one` })), ...checkFoundryPlan(copy)];
   } catch (e) {
     // Exotic input (a getter or a Proxy trap that throws): one finding, never an exception.
     let detail = "an unreadable value";
@@ -149,6 +153,37 @@ export function foundryPlanProblems(plan: FoundryPlan): FoundryFinding[] {
     }
     return [{ rule: "invalid-plan", severity: "error", message: `plan could not be read: ${detail}` }];
   }
+}
+
+/**
+ * A plain copy of the plan: each own enumerable string-keyed property read once, arrays copied index by index (a hole
+ * becomes undefined, which the checks then refuse), and primitives and functions kept as they are, so a wrong type still
+ * gives its finding. Symbol and non-enumerable keys are recorded in `hidden`. A cycle or a very deep plan is refused.
+ */
+function snapshotPlan(value: unknown, path: string, hidden: string[], seen: Set<object>, depth: number): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value) || depth > 16) throw new Error("the plan refers to itself or is nested too deeply");
+  seen.add(value);
+  let copy: unknown;
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (let i = 0; i < value.length; i++) out.push(Object.hasOwn(value, i) ? snapshotPlan(value[i], `${path}[${i}]`, hidden, seen, depth + 1) : undefined);
+    for (const key of Reflect.ownKeys(value)) if (typeof key === "symbol" || (key !== "length" && !/^\d+$/.test(key))) hidden.push(`${path}`);
+    copy = out;
+  } else {
+    const out: Record<string, unknown> = {};
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (typeof key === "symbol" || !descriptor?.enumerable) {
+        hidden.push(`${path}`);
+        continue;
+      }
+      out[key] = snapshotPlan((value as Record<string, unknown>)[key], `${path}.${key}`, hidden, seen, depth + 1);
+    }
+    copy = out;
+  }
+  seen.delete(value);
+  return copy;
 }
 
 function checkFoundryPlan(plan: unknown): FoundryFinding[] {
@@ -269,8 +304,8 @@ function isKnowledgeBaseMcpUrl(target: string): boolean {
   if (u.protocol !== "https:" || u.username !== "" || u.password !== "" || u.port !== "" || u.hash !== "") return false;
   if (!/^[a-z0-9][a-z0-9-]{0,58}[a-z0-9]\.search\.windows\.net$/.test(u.hostname)) return false;
   if (!/^\/knowledgebases\/[A-Za-z0-9][A-Za-z0-9_-]*\/mcp$/.test(u.pathname)) return false;
-  const params = [...u.searchParams];
-  return params.length === 1 && params[0][0] === "api-version" && params[0][1] === FOUNDRY.knowledgeBaseMcpApiVersion && target === u.href;
+  // The query as written, not as URLSearchParams decodes it, so ?api%2Dversion=… isn't taken for ?api-version=….
+  return u.search === `?api-version=${FOUNDRY.knowledgeBaseMcpApiVersion}` && target === u.href;
 }
 
 /** The plan that foundry-project.bicep declares. */

@@ -94,9 +94,11 @@ export const OUTBOUND_LINKS = {
 export const SEARCH_PRIVATE_DNS_ZONE = "privatelink.search.windows.net";
 /** The dedicated tiers (Bicep sku names) that support private endpoints and outbound shared private links. Free and Serverless don't; S3 HD is standard3 with hostingMode highDensity. */
 export const PRIVATE_TIERS = ["basic", "standard", "standard2", "standard3", "storage_optimized_l1", "storage_optimized_l2"] as const;
+/** The search service's identity types, as the ARM reference writes them. */
+export const IDENTITY_TYPES = ["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"] as const;
 
 export interface PrivatePlan {
-  service: { sku: string; hostingMode?: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
+  service: { sku: string; hostingMode?: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: (typeof IDENTITY_TYPES)[number] };
   privateEndpoints: { name: string; groupIds: string[]; vnet: string; dnsZone?: string }[];
   privateDnsZones: { name: string; linkedVnets: string[] }[];
   /** What the search service calls outbound: indexers reading Blob storage, skills and vectorizers calling Azure OpenAI. */
@@ -114,14 +116,20 @@ export interface PrivatePlan {
  * together with identity: a private plan still needs keys disabled and every role assigned. Over-privileged roles (an app
  * holding Owner, say) are validateAccessPlan's job; this validator checks the network-specific parts and the roles they need.
  * It reads every field as an own property (Object.hasOwn), so a plan made with Object.create counts as empty. A missing
- * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none; a list that isn't an array, an
- * element that isn't an object, or a field of the wrong type is an invalid-plan finding, never an exception.
+ * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none, a missing outbound means no
+ * outbound calls, and a missing identity means None. A list that isn't an array, an element that isn't an object, a field
+ * of the wrong type, an outbound flag that isn't a boolean or an identity type that isn't one of IDENTITY_TYPES is an
+ * invalid-plan finding; a malformed outbound is checked as if every outbound call were needed. Input that can't be read at
+ * all (a throwing getter or Proxy trap) gives a single invalid-plan finding. It never throws.
  */
 export function privatePlanProblems(plan: PrivatePlan): Finding[] {
   // TODO: one error Finding per problem, each with a plain reason, using these rules:
   // TODO:   read every field of the plan, its lists and their elements as own properties (Object.hasOwn), checking types with
   // TODO:   typeof (never toString). A missing list is empty; a non-array list, a non-object element, or a wrong-typed field
   // TODO:   (resourceType or groupId not a string, hostingMode not a string, no appPrincipal...) → invalid-plan; never throw.
+  // TODO:   outbound present but not an object, or a flag that isn't a boolean → invalid-plan, and treat those calls as needed;
+  // TODO:   identity not one of IDENTITY_TYPES (exact) → invalid-plan. Wrap everything in try/catch: an exception becomes the
+  // TODO:   single finding { rule: "invalid-plan", message: "plan could not be read: <error message>" }.
   // TODO:   tier (sku trimmed and lower-cased): not a string → unknown-tier; free → tier-too-low; serverless → tier-too-low
   // TODO:   only with an outbound need or shared private link (it supports inbound private endpoints); not in PRIVATE_TIERS →
   // TODO:   unknown-tier; highDensity on a tier other than standard3 → invalid-hosting-mode; standard3 + highDensity with

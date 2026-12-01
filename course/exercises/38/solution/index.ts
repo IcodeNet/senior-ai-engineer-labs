@@ -125,9 +125,11 @@ export const OUTBOUND_LINKS = {
 export const SEARCH_PRIVATE_DNS_ZONE = "privatelink.search.windows.net";
 /** The dedicated tiers (Bicep sku names) that support private endpoints and outbound shared private links. Free and Serverless don't; S3 HD is standard3 with hostingMode highDensity. */
 export const PRIVATE_TIERS = ["basic", "standard", "standard2", "standard3", "storage_optimized_l1", "storage_optimized_l2"] as const;
+/** The search service's identity types, as the ARM reference writes them. */
+export const IDENTITY_TYPES = ["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"] as const;
 
 export interface PrivatePlan {
-  service: { sku: string; hostingMode?: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: "SystemAssigned" | "UserAssigned" | "None" };
+  service: { sku: string; hostingMode?: string; publicNetworkAccess?: string; disableLocalAuth?: boolean; identity?: (typeof IDENTITY_TYPES)[number] };
   privateEndpoints: { name: string; groupIds: string[]; vnet: string; dnsZone?: string }[];
   privateDnsZones: { name: string; linkedVnets: string[] }[];
   /** What the search service calls outbound: indexers reading Blob storage, skills and vectorizers calling Azure OpenAI. */
@@ -145,10 +147,28 @@ export interface PrivatePlan {
  * together with identity: a private plan still needs keys disabled and every role assigned. Over-privileged roles (an app
  * holding Owner, say) are validateAccessPlan's job; this validator checks the network-specific parts and the roles they need.
  * It reads every field as an own property (Object.hasOwn), so a plan made with Object.create counts as empty. A missing
- * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none; a list that isn't an array, an
- * element that isn't an object, or a field of the wrong type is an invalid-plan finding, never an exception.
+ * list (privateEndpoints, privateDnsZones, sharedPrivateLinks, roleAssignments) means none, a missing outbound means no
+ * outbound calls, and a missing identity means None. A list that isn't an array, an element that isn't an object, a field
+ * of the wrong type, an outbound flag that isn't a boolean or an identity type that isn't one of IDENTITY_TYPES is an
+ * invalid-plan finding; a malformed outbound is checked as if every outbound call were needed. Input that can't be read at
+ * all (a throwing getter or Proxy trap) gives a single invalid-plan finding. It never throws.
  */
 export function privatePlanProblems(plan: PrivatePlan): Finding[] {
+  try {
+    return checkPrivatePlan(plan);
+  } catch (e) {
+    // Exotic input (a getter or a Proxy trap that throws): one finding, never an exception.
+    let detail = "an unreadable value";
+    try {
+      if (e instanceof Error && typeof e.message === "string") detail = e.message;
+    } catch {
+      // keep the generic detail
+    }
+    return [{ rule: "invalid-plan", severity: "error", message: `plan could not be read: ${detail}` }];
+  }
+}
+
+function checkPrivatePlan(plan: PrivatePlan): Finding[] {
   const findings: Finding[] = [];
   const error = (rule: string, message: string) => findings.push({ rule, severity: "error", message });
   const own = (o: unknown, key: string): unknown => (o !== null && typeof o === "object" && Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined);
@@ -174,8 +194,18 @@ export function privatePlanProblems(plan: PrivatePlan): Finding[] {
 
   const s = own(plan, "service");
   if (!isObject(s)) error("invalid-plan", "service must be an object with the search service's settings");
+  // outbound: missing means no outbound calls. A malformed value is never read as "none": it is a finding, and the
+  // calls it might describe are checked as if they were needed.
   const outbound = own(plan, "outbound");
-  const needs = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).filter((need) => own(outbound, need) === true);
+  const outboundOk = outbound === undefined || isObject(outbound);
+  if (!outboundOk) error("invalid-plan", "outbound must be an object of true or false flags, such as { storageBlob: true }");
+  const needs = (Object.keys(OUTBOUND_LINKS) as (keyof typeof OUTBOUND_LINKS)[]).filter((need) => {
+    if (!outboundOk) return true;
+    const flag = own(outbound, need);
+    if (flag === undefined || flag === false) return false;
+    if (flag !== true) error("invalid-plan", `outbound.${need} must be true or false`);
+    return true;
+  });
   const endpoints = list("privateEndpoints");
   const zones = list("privateDnsZones");
   const links = list("sharedPrivateLinks");
@@ -229,7 +259,11 @@ export function privatePlanProblems(plan: PrivatePlan): Finding[] {
     else validLinks.push({ name: linkName, resourceType, resourceId, groupId, status: str(l, "status") });
   });
   const matches = (l: (typeof validLinks)[number], link: (typeof OUTBOUND_LINKS)[keyof typeof OUTBOUND_LINKS]) => l.resourceType.toLowerCase() === link.resourceType.toLowerCase() && l.groupId === link.groupId;
-  const identity = own(s, "identity") ?? "None";
+  // identity: missing means None; otherwise one of the ARM identity types, exactly as written.
+  const rawIdentity = own(s, "identity");
+  const identityOk = rawIdentity === undefined || (typeof rawIdentity === "string" && (IDENTITY_TYPES as readonly string[]).includes(rawIdentity));
+  if (!identityOk) error("invalid-plan", `identity must be one of ${IDENTITY_TYPES.join("; ")}`);
+  const identity = identityOk ? (rawIdentity ?? "None") : "None";
   const hasRole = (principal: string, role: string, on: string) => roles.some((r) => own(r, "principal") === principal && own(r, "role") === role && own(r, "on") === on);
   for (const need of needs) {
     const link = OUTBOUND_LINKS[need];

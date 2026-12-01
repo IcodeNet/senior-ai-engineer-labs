@@ -1,7 +1,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { NORTHBANK_PRIVATE_PLAN, OUTBOUND_LINKS, PRIVATE_TIERS, SEARCH_PRIVATE_DNS_ZONE, privatePlanProblems, type PrivatePlan } from "./index.ts";
+import { IDENTITY_TYPES, NORTHBANK_PRIVATE_PLAN, OUTBOUND_LINKS, PRIVATE_TIERS, SEARCH_PRIVATE_DNS_ZONE, privatePlanProblems, type PrivatePlan } from "./index.ts";
 
 const plan = (change: (p: PrivatePlan) => void): PrivatePlan => {
   const p = structuredClone(NORTHBANK_PRIVATE_PLAN);
@@ -141,5 +141,32 @@ describe("the private-endpoint plan validator", () => {
       p.sharedPrivateLinks.push({ name: "spl-blob-2", resourceType: "Microsoft.Storage/storageAccounts", resourceId: "/SUBSCRIPTIONS/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/Northbank/", groupId: "blob", status: "Approved" });
     });
     assert.ok(rules(dup).includes("duplicate-shared-private-link"), "case and a trailing slash don't make a different resource");
+  });
+
+  test("a malformed outbound is never read as no outbound calls, and identity must be a documented type", () => {
+    const noLinks = (p: PrivatePlan) => {
+      p.sharedPrivateLinks = [];
+      p.roleAssignments = p.roleAssignments.filter((r) => r.principal !== "search");
+    };
+    const yes = rules(plan((p) => (noLinks(p), ((p as unknown as Record<string, unknown>).outbound = "yes"))));
+    assert.ok(yes.includes("invalid-plan") && yes.includes("no-shared-private-link"), "outbound: \"yes\"");
+    const flags = rules(plan((p) => (noLinks(p), ((p as unknown as Record<string, unknown>).outbound = { storageBlob: "true", azureOpenAI: 1 }))));
+    assert.equal(flags.filter((r) => r === "invalid-plan").length, 2, "both flags are flagged");
+    assert.equal(flags.filter((r) => r === "no-shared-private-link").length, 2, "and both calls are still checked");
+    assert.ok(rules(plan((p) => ((p as unknown as Record<string, unknown>).outbound = []))).includes("invalid-plan"), "an array isn't an outbound object");
+    for (const identity of [5, "Bogus", "none", "systemassigned"]) {
+      const r = rules(plan((p) => ((p.service as Record<string, unknown>).identity = identity)));
+      assert.ok(r.includes("invalid-plan") && r.includes("no-managed-identity"), `identity ${String(identity)}`);
+    }
+    for (const identity of IDENTITY_TYPES.filter((t) => t !== "None")) assert.deepEqual(rules(plan((p) => (p.service.identity = identity))), [], identity);
+  });
+
+  test("input that can't be read at all gives one invalid-plan finding instead of throwing", () => {
+    const getter = plan(() => undefined);
+    Object.defineProperty(getter.service, "sku", { get: () => { throw new Error("boom"); }, enumerable: true });
+    assert.deepEqual(privatePlanProblems(getter), [{ rule: "invalid-plan", severity: "error", message: "plan could not be read: boom" }]);
+    const trap = new Proxy(structuredClone(NORTHBANK_PRIVATE_PLAN), { getOwnPropertyDescriptor: () => { throw new Error("trap"); } });
+    assert.deepEqual(privatePlanProblems(trap), [{ rule: "invalid-plan", severity: "error", message: "plan could not be read: trap" }]);
+    assert.deepEqual(privatePlanProblems(new Proxy(structuredClone(NORTHBANK_PRIVATE_PLAN), {})), [], "a transparent Proxy reads normally");
   });
 });

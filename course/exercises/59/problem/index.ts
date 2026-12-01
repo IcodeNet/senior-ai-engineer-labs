@@ -1,3 +1,4 @@
+import { AIProjectClient } from "@azure/ai-projects";
 import { governanceFilter } from "./northbank.ts";
 
 /** Stable data-plane API for knowledge sources, knowledge bases and retrieve (checked on Microsoft Learn 2026-11-29). */
@@ -213,4 +214,91 @@ export function agentResponseRequest(projectEndpoint: string, input: { agentName
   // TODO: check the endpoint, require the user's search token and a question. POST <endpoint>/openai/v1/responses with conversation,
   // TODO: input, agent_reference { type: "agent_reference", name } and structured_inputs { search_auth_token: <token> }.
   throw new Error("Not implemented: agentResponseRequest");
+}
+
+/* ── One client for the agent: the REST path above, or the Foundry SDK in sdk.ts, behind the same interface ── */
+
+/** What both adapters need to get a Microsoft Entra ID token: the shape of a TokenCredential, injected so tests never sign in. */
+export interface TokenProvider {
+  getToken(scopes: string | string[]): Promise<{ token: string; expiresOnTimestamp: number } | null>;
+}
+/** Why a call didn't produce a result. Both adapters map every error to one of these, and never throw. */
+export type AgentFailure = "invalid-input" | "unauthorized" | "forbidden" | "not-found" | "throttled" | "service-error" | "rejected" | "transport-error" | "malformed-response";
+export type AgentResult<T> = { ok: true; value: T } | { ok: false; failure: AgentFailure; status: number | null };
+export interface AgentVersionRef {
+  name: string;
+  version: string;
+}
+export interface AgentAnswer {
+  responseId: string;
+  text: string;
+}
+export interface AgentClient {
+  createAgent(options: { agentName: string; model: string; connection: string; mcpUrl: string }): Promise<AgentResult<AgentVersionRef>>;
+  ask(input: { agentName: string; conversationId: string; question: string; userSearchToken?: string }): Promise<AgentResult<AgentAnswer>>;
+}
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** The failure for an HTTP status that isn't a success. */
+export function failureForStatus(status: number): AgentFailure {
+  // TODO: 401 unauthorized, 403 forbidden, 404 not-found, 429 throttled, 5xx service-error, anything else rejected.
+  throw new Error("Not implemented: failureForStatus");
+}
+
+
+/** The created agent version, or null when the body isn't one. */
+export function readAgentVersion(body: unknown): AgentVersionRef | null {
+  // TODO: own, non-empty string name and version (at most 256 characters) and an own definition that is an object
+  // TODO:   (not null, not a list), else null.
+  throw new Error("Not implemented: readAgentVersion");
+}
+
+/**
+ * The agent's answer: the text of every output_text part of every message in `output`, in order. A response that isn't
+ * completed, has no id or has no text gives null. The SDK's own `output_text` convenience isn't read, so both adapters
+ * read the same fields.
+ */
+export function readAnswer(body: unknown): AgentAnswer | null {
+  // TODO: an own string id, status "completed", and the output_text parts of every message in output, joined; no text → null.
+  throw new Error("Not implemented: readAnswer");
+}
+
+/** Get a token for the project endpoint, or null when the credential fails or returns nothing. */
+export async function foundryToken(credential: TokenProvider): Promise<string | null> {
+  // TODO: credential.getToken(FOUNDRY_SCOPE); a throw, null or an empty token gives null.
+  throw new Error("Not implemented: foundryToken");
+}
+
+/**
+ * The REST adapter, and the default: createAgentRequest and agentResponseRequest sent with `fetch`, a bearer token from the
+ * credential and no key. Invalid input sends nothing; every error becomes a failure, never an exception.
+ */
+export function restAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
+  // TODO: read the input's own fields once into a snapshot (unreadable → invalid-input), and build from that snapshot, the
+  // TODO:   second build inside a try too. Only status 200 succeeds; another 2xx is malformed-response with its status.
+  // TODO: createAgent and ask build their call with createAgentRequest and agentResponseRequest. Invalid input gives
+  // TODO:   invalid-input before any token or request; no token gives unauthorized; a fetch that throws gives
+  // TODO:   transport-error; a non-2xx status gives failureForStatus(status); a body that isn't JSON or doesn't read
+  // TODO:   (readAgentVersion, readAnswer) gives malformed-response. Never throw.
+  throw new Error("Not implemented: restAgentClient");
+}
+
+/* ── The Foundry SDK adapter: the same AgentClient through @azure/ai-projects and its OpenAI client ── */
+
+/**
+ * The SDK adapter. It builds the same request bodies with createAgentRequest and agentResponseRequest, then sends them
+ * with `project.agents.createVersion` and the project's OpenAI client (`getOpenAIClient().responses.create`). Both clients
+ * go through one `fetch` (injected in tests) and authenticate with the credential's bearer token, never a key. Retries
+ * are off, as on the REST path, and every SDK error maps to the same failures as the REST adapter. It never throws.
+ */
+export function sdkAgentClient(projectEndpoint: string, options: { credential: TokenProvider; fetch?: Fetch }): AgentClient {
+  // TODO: snapshot the input as restAgentClient does, then validate with createAgentRequest / agentResponseRequest first:
+  // TODO:   invalid input → invalid-input, nothing sent. Read the result from the response bytes the transport saw (status
+  // TODO:   200 only) with readAgentVersion / readAnswer, not from the SDK's object, and report the real status.
+  // TODO: new AIProjectClient(endpoint, credential, { httpClient, retryOptions: { maxRetries: 0 } }), where httpClient sends
+  // TODO:   through the injected fetch; ask uses getOpenAIClient().withOptions({ fetch, maxRetries: 0 }).responses.create(body).
+  // TODO: map errors as the REST adapter does: no token → unauthorized, fetch threw → transport-error, statusCode (RestError)
+  // TODO:   or status (APIError) → failureForStatus, anything else → malformed-response.
+  void AIProjectClient;
+  throw new Error("Not implemented: sdkAgentClient");
 }

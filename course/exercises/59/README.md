@@ -1,6 +1,6 @@
 # Foundry IQ knowledge bases and agentic retrieval
 
-> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 11.3, Shut down, verify and capstone). The agent tests build the Foundry requests offline. Their optional live test runs only if you also set `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_KB_CONNECTION` and `FOUNDRY_MODEL` for a Foundry project you created yourself, because the course's Bicep doesn't create one. It creates the agent and deletes it without invoking it, so no model tokens are billed. Asking the agent questions bills the model's tokens, and the semantic ranker's allowance, per question.
+> **Cost notice.** The offline tests cost nothing. The live test runs only when `.azure/env.json` exists (after **Set up Azure**). It creates a knowledge source and a model-free knowledge base on the course's search service, makes one retrieve call, and deletes both. Retrieval uses the semantic ranker, which runs on the service's free plan: a monthly allowance, after which requests fail instead of billing. The search service itself bills by the hour until you shut down and verify (step 11.3, Shut down, verify and capstone). The agent tests build the Foundry requests offline. Their optional live test runs only if you also set `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_KB_CONNECTION` and `FOUNDRY_MODEL` for a Foundry project you created yourself, because the course's Bicep doesn't create one. It creates the agent and deletes it without invoking it, so no model tokens are billed. Asking the agent questions bills the model's tokens, and the semantic ranker's allowance, per question. The SDK adapter's tests are offline. Nothing in this step calls a live Foundry project through the SDK: that would need the same Foundry project and model tokens, so it would be paid and gated in the same way.
 
 ## Concept
 
@@ -69,6 +69,25 @@ Checked on Microsoft Learn on 2026-11-29. Features marked *(preview)* are under 
 3. **A question.** `POST {project endpoint}/openai/v1/responses` with `agent_reference` and a `conversation` id.
 
 The user's token still has to reach the knowledge base. When the caller is the user, Agent Service can set `x-ms-query-source-authorization` from that user's context. When the application calls on the user's behalf, the tool's header is a placeholder such as `{{search_auth_token}}`, declared as a required **structured input**, and each request supplies the user's token in `structured_inputs`. Without the token, Learn's retrieve page ("Enforce permissions at query time") says a search index with native permission filtering keeps only public `all` grants: it doesn't return unfiltered results. The user sees only public content, and their own documents are silently missing, which looks like a retrieval bug rather than an error. The Foundry IQ connection pages word this differently and say permission-enabled sources return results unfiltered, so the application doesn't depend on either: it refuses to ask without the token. Learn's structured-inputs page warns that logs or traces can capture structured input values, and recommends against passing credentials that way. Treat the token as sensitive in your traces, keep its lifetime short, and prefer the service setting it from the user's context, or OAuth identity passthrough, where that fits.
+
+**The Foundry SDK.** The same requests can go through the Foundry SDK. For JavaScript that's `@azure/ai-projects`, which needs Node.js 22 or later ([Microsoft Foundry SDKs and endpoints](https://learn.microsoft.com/en-us/azure/foundry/how-to/develop/sdk-overview?pivots=programming-language-javascript)). It gives you two clients on one project endpoint:
+
+- **The project client** (`AIProjectClient`) handles Foundry-native operations. `project.agents.createVersion(name, definition)` creates an agent version, and `project.connections` enumerates the Azure resources connected to the project. In this step, "connectors" means those project connections, such as the `RemoteTool` connection to the knowledge base.
+- **The OpenAI-compatible client** (`project.getOpenAIClient()`) handles OpenAI-style operations. Its `responses.create` runs the agent through the project endpoint's `/openai` route.
+
+The library uses version `v1` of the Foundry data-plane REST APIs ([Azure AI Projects client library for JavaScript](https://learn.microsoft.com/en-us/javascript/api/overview/azure/ai-projects-readme?view=azure-node-latest)). So the SDK sends the same calls this step builds: `POST {project}/agents/{name}/versions?api-version=v1` and `POST {project}/openai/v1/responses`.
+
+Learn's TypeScript samples pass `agent_reference` and `structured_inputs` in `responses.create`'s second argument, as `{ body: { … } }` ([Use structured inputs with MCP servers](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/structured-inputs?pivots=typescript)). The project client merges that into the request body.
+
+`sdkAgentClient` is an optional adapter behind the same `AgentClient` interface as `restAgentClient`. The REST adapter stays the default, because the raw requests are what this step teaches. The SDK adapter:
+
+- builds its bodies with `createAgentRequest` and `agentResponseRequest`, and puts `agent_reference` and `structured_inputs` in the body directly, so it sends the same JSON body: the same fields and values, though the SDK's serializer can order the agent definition's keys differently;
+- authenticates with the injected credential's bearer token, never a key;
+- turns retries off, as on the REST path;
+- reads the result from the response bytes it received, with the same readers as the REST adapter, so both judge the same response: only a 200 succeeds, and an agent version needs its `definition`;
+- maps every SDK error to the same fail-closed result. An HTTP status on the error (`statusCode` on Azure core's `RestError`, `status` on the OpenAI client's `APIError`) maps through `failureForStatus`; a failed credential, a failed transport and a malformed body map to their own results. It never throws.
+
+Both of its clients send through one `fetch`, which the tests inject, so no test reaches Azure.
 
 **Failure modes.** Watch for vectors listed as citation fields, a planning effort with no model configured, an agent tool with an empty or wide `allowed_tools`, a user token stored in the agent definition instead of a placeholder, governance left to the agent's prompt instead of `filterAddOn`, a missing user token on a protected source, a `206` treated as a complete answer, and a synthesized answer accepted without checking its citations.
 
@@ -148,10 +167,19 @@ For the agent (`agent.test.ts`):
 - `agentDefinitionProblems(body)`: extra tools, wide or empty `allowed_tools`, a missing connection or server, and a missing, stored or undeclared user token.
 - `agentResponseRequest(projectEndpoint, input)`: a question through the Responses endpoint that carries the user's token, refused without it.
 
+For the client adapters (`sdk.test.ts`):
+
+- `failureForStatus(status)`, `readAgentVersion(body)`, `readAnswer(body)` and `foundryToken(credential)`: the shared mapping. `readAnswer` reads only the `output_text` parts of the output messages, not the SDK's `output_text` helper.
+- `restAgentClient(projectEndpoint, { credential, fetch })`: `createAgent` and `ask` over the REST requests, built from one snapshot of the input's own fields, so a getter that changes between reads can't make it throw. Only a 200 succeeds. Invalid input sends nothing; no token gives `unauthorized`; a failed transport gives `transport-error`; an error status gives `failureForStatus`; a body that doesn't read gives `malformed-response`. Never throw.
+- `sdkAgentClient(projectEndpoint, { credential, fetch })`: the same results through `@azure/ai-projects`, with the project client's `httpClient` and the OpenAI client's `fetch` both sending through the injected `fetch`.
+
+The tests assert the exact requests the SDK sends: the method, path, `api-version`, a bearer-only `authorization` header and the REST body. They check that each SDK error maps to the REST adapter's result, and that both adapters give identical results and send identical requests for the same fixtures. The global `fetch` throws during these tests, so a request that bypassed the injected transport would fail.
+
+
 The **live test** (skipped without `.azure/env.json`) needs the Northbank index with its semantic configuration and documents: run the live tests of steps 3.2, 5.3 and 6.1 first. It creates `northbank-ks` and `northbank-kb`, retrieves a query aimed at draft and future content, checks that no ungoverned source is cited, and deletes both objects, even if an assertion fails. Then shut down and verify (step 11.3, Shut down, verify and capstone).
 
 ## Recap and next
 
 > **Before you stop.** If you set up Azure, run **Shut down Azure** and then **Verify cost is zero** in the Actions tab whenever you stop working: the search service bills every hour it exists. Keep the resources only if you continue straight to the next live step.
 
-You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, create a Foundry agent with that tool through the project endpoint with the user's token per request, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.
+You can describe knowledge sources and knowledge bases, choose reasoning effort and output mode, build a governed retrieve call with per-user authorization, configure the `knowledge_base_retrieve` MCP tool with least privilege, create a Foundry agent with that tool through the project endpoint with the user's token per request, send the same requests through the Foundry SDK behind one client interface, and read partial results honestly. **Next:** step 10.4 (Conversation memory and threads) gives the agent memory: per-user threads, a budgeted history window and summary, follow-up questions rewritten for retrieval, and memory text that can't call tools.

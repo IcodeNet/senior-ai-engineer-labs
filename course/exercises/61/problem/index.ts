@@ -211,7 +211,8 @@ export async function runSequential(
   // TODO: check the pipeline (at least one; known, unique specialists; each with a model, looked up with Object.hasOwn).
   // TODO: for each stage in order: call its model with the message and the earlier outputs; a malformed result (not an object,
   // TODO: output not a string, calls not a list of { name: string, args: object }) → { status: "stopped", at, reason:
-  // TODO: "malformed result: …" } with nothing from it dispatched. Otherwise dispatch every call through the
+  // TODO: "malformed result: …" } with nothing from it dispatched. Read output and calls once and copy the calls list once
+  // TODO: (Array.from): check that copy, then dispatch from it, so the checked list is the one that runs. Dispatch every call through the
   // TODO: gate with turn.approvals[specialist] (Object.hasOwn), record { specialist, output, outcomes }; a refused call →
   // TODO: { status: "stopped", at }, a pending approval → { status: "paused", at }; later stages don't run. Else "done".
   throw new Error("Not implemented: runSequential");
@@ -239,7 +240,8 @@ export async function runConcurrent(
   // TODO: timeoutMs a positive integer (RangeError); check the participants as for runSequential.
   // TODO: start every model at once with previous: [] and its own AbortSignal; race each against the timeout (abort it,
   // TODO: "timed-out", "no answer within <ms> ms"; clear the timer); a throw is "failed" with its message.
-  // TODO: check every result's shape before dispatching any (as in runSequential); a malformed one is "failed", "malformed result: …".
+  // TODO: check every result's shape before dispatching any (as in runSequential, on one copy of its calls list, which is
+  // TODO: also the list that is dispatched); a malformed one is "failed", "malformed result: …".
   // TODO: merge in the participants' order, and only then dispatch each "done" participant's calls through the gate in that order.
   throw new Error("Not implemented: runConcurrent");
 }

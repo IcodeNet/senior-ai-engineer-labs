@@ -34,9 +34,10 @@ export function contentWords(text: string): string[] {
 
 /**
  * A deterministic support check for one claim: it must cite known passages, every number in it must appear in them,
- * and at least `minOverlap` of its content words must appear in them.
+ * and at least `minOverlap` of its content words must appear in them. `minOverlap` outside [0, 1] (or NaN) is a RangeError.
  */
 export function checkClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimStatus {
+  if (!(minOverlap >= 0 && minOverlap <= 1)) throw new RangeError("minOverlap must be between 0 and 1");
   if (claim.citations.length === 0) return "uncited";
   const byId = new Map(passages.map((p) => [p.id, p.text]));
   if (claim.citations.some((id) => !byId.has(id))) return "unknown-citation";
@@ -57,6 +58,7 @@ export interface FidelityResult {
 }
 
 export function citationFidelity(answer: string, passages: Passage[], minOverlap = 0.6): FidelityResult {
+  if (!(minOverlap >= 0 && minOverlap <= 1)) throw new RangeError("minOverlap must be between 0 and 1");
   const claims = splitClaims(answer).map((c) => ({ ...c, status: checkClaim(c, passages, minOverlap) }));
   const supported = claims.filter((c) => c.status === "supported").length;
   return { claims, fidelity: claims.length ? supported / claims.length : 0, grounded: claims.length > 0 && supported === claims.length };

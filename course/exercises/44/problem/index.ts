@@ -32,9 +32,10 @@ export function contentWords(text: string): string[] {
 
 /**
  * A deterministic support check for one claim: it must cite known passages, every number in it must appear in them,
- * and at least `minOverlap` of its content words must appear in them.
+ * and at least `minOverlap` of its content words must appear in them. `minOverlap` outside [0, 1] (or NaN) is a RangeError.
  */
 export function checkClaim(claim: Claim, passages: Passage[], minOverlap = 0.6): ClaimStatus {
+  // TODO: minOverlap outside [0, 1] or NaN → RangeError("minOverlap must be between 0 and 1"), before anything else.
   // TODO: no citations → uncited; an id not in passages → unknown-citation; a number not in the cited text → unsupported;
   // TODO: otherwise supported when at least minOverlap of the claim's content words appear in the cited text (no words: supported).
   throw new Error("Not implemented: checkClaim");
@@ -48,6 +49,7 @@ export interface FidelityResult {
 }
 
 export function citationFidelity(answer: string, passages: Passage[], minOverlap = 0.6): FidelityResult {
+  // TODO: the same RangeError for minOverlap outside [0, 1] or NaN, even for an empty answer.
   // TODO: status for every claim; fidelity = supported / claims (0 with no claims); grounded = at least one claim and all supported.
   throw new Error("Not implemented: citationFidelity");
 }

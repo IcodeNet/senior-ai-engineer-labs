@@ -422,8 +422,32 @@ const p95 = (values: number[]) => {
  * MAX_WINDOWS windows (counted before anything is allocated) are refused. Any refusal, or a baseline smaller than
  * minSamples, returns no windows and alerts that say why. It never throws, and the same input always gives the same output.
  */
-export function monitorSignals(records: SignalRecord[], policy: MonitorPolicy): MonitorResult {
+/**
+ * The policy's own fields, each read once into a plain object. monitorSignals checks this copy and reads only it, so a
+ * getter that returns one value to the check and another to the comparison can't skip a check.
+ */
+function policySnapshot(policy: unknown): unknown {
+  if (!isObj(policy)) return policy;
+  const copy: Record<string, unknown> = {};
+  for (const key of ["windowMs", "minGroundedness", "minSamples", "maxPassRateDropPoints", "maxBlockRateRisePoints", "maxP95RiseMs"]) {
+    const v = own(policy, key);
+    if (v !== undefined) copy[key] = v;
+  }
+  const floors = own(policy, "floors");
+  if (isObj(floors)) {
+    const f: Record<string, unknown> = {};
+    for (const key of ["minPassRatePercent", "maxBlockRatePercent"]) {
+      const v = own(floors, key);
+      if (v !== undefined) f[key] = v;
+    }
+    copy.floors = f;
+  } else if (floors !== undefined) copy.floors = floors;
+  return copy;
+}
+
+export function monitorSignals(records: SignalRecord[], input: MonitorPolicy): MonitorResult {
   try {
+    const policy = policySnapshot(input) as MonitorPolicy;
     const problems = [...policyProblems(policy), ...recordProblems(records)];
     if (problems.length) return { windows: [], alerts: problems.map((reason) => ({ window: null, kind: "invalid-input", reason })) };
     const first = records[0].timeMs;

@@ -256,6 +256,8 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
  */
 export function monitorSignals(records: SignalRecord[], policy: MonitorPolicy): MonitorResult {
   // TODO: never throw: wrap everything in try/catch; an exception → windows [] and one invalid-input alert "input could not be read: <message>".
+  // TODO: read each of the policy's own fields once into a local copy, then check and use only that copy, so a getter
+  // TODO:   can't show the check one value and the comparison another.
   // TODO: validate fail-closed, reading only own properties with typeof checks (no alert means healthy only if the input was valid):
   // TODO:   policy: windowMs positive integer, minSamples integer >= 1, minGroundedness 1..5, maxPassRateDropPoints and
   // TODO:   maxBlockRateRisePoints in (0, 100], maxP95RiseMs (when set) positive, floors (when set) an object whose

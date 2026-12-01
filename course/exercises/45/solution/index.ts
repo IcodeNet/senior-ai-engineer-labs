@@ -358,8 +358,8 @@ const OIDC_LOGIN: StepTemplate = {
 
 /**
  * Every job of the workflow has a template, and a workflow's job must match it key by key: the same keys at job and step
- * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in values (never in run, which is
- * compared byte for byte with one trailing newline allowed), the case of action inputs and of the environment name, an
+ * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in exact values (never in run, which is
+ * compared byte for byte with one trailing newline allowed; values checked against a pattern keep their ${{ }}), the case of action inputs and of the environment name, an
  * environment url, a positive integer timeout-minutes and the action's version pin can differ.
  */
 export const COURSE_GATE_JOB: Readonly<JobTemplate> = Object.freeze({
@@ -412,7 +412,9 @@ export const PROMOTE_JOB: Readonly<JobTemplate> = Object.freeze({
 /** A string as the template compares it: an outer ${{ }} removed, whitespace collapsed. Never used for run. */
 const norm = (v: unknown): unknown => (typeof v === "string" ? v.trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/\s+/g, " ").trim() : v);
 const show = (v: unknown) => (v instanceof RegExp ? `a value matching ${v}` : JSON.stringify(v));
-const matches = (got: unknown, want: Pattern) => typeof got === "string" && (typeof want === "string" ? norm(got) === norm(want) : want.test(String(norm(got))));
+/** Whitespace collapsed only: a pattern sees the value as written, so ${{ github.head_ref }} never passes as github.head_ref. */
+const spaced = (v: string) => v.trim().replace(/\s+/g, " ");
+const matches = (got: unknown, want: Pattern) => typeof got === "string" && (typeof want === "string" ? norm(got) === norm(want) : want.test(spaced(got)));
 /** run is compared byte for byte, after removing at most one trailing newline. */
 const runMatches = (got: unknown, want: Pattern) => typeof got === "string" && (typeof want === "string" ? got.replace(/\n$/, "") === want : want.test(got.replace(/\n$/, "")));
 

@@ -173,3 +173,90 @@ export function exportBatch(records: SpanRecord[], policy: SamplingPolicy, optio
   // TODO: group by traceId (first-seen order), count each keepTrace reason, and map every span of a kept trace with toOtelSpan.
   throw new Error("Not implemented: exportBatch");
 }
+
+// Monitoring over time: the online signals of many traces, in fixed windows, compared with a baseline window.
+
+/** One finished trace, summarised from its answer span: when it started, how long it took, and its online signals. */
+export interface SignalRecord {
+  traceId: string;
+  /** The root span's start, in milliseconds. */
+  timeMs: number;
+  durationMs: number;
+  /** The online groundedness score, 1 to 5. */
+  groundedness: number;
+  citationsResolved: boolean;
+  safetyPassed: boolean;
+}
+export interface MonitorPolicy {
+  /** Window length in milliseconds; windows start at the first record's time. */
+  windowMs: number;
+  /** A trace passes grounding when citations resolved and groundedness is at least this (1 to 5). */
+  minGroundedness: number;
+  /** A window with fewer records is reported but never compared, so tiny windows don't alert. */
+  minSamples: number;
+  /** Alert when a window's grounding pass rate is at least this many percentage points below the baseline's (0 to 100]. */
+  maxPassRateDropPoints: number;
+  /** Alert when a window's safety-block rate is at least this many percentage points above the baseline's (0 to 100]. */
+  maxBlockRateRisePoints: number;
+  /** Optional: alert when a window's p95 latency is at least this many milliseconds above the baseline's. */
+  maxP95RiseMs?: number;
+}
+export interface WindowMetrics {
+  index: number;
+  startMs: number;
+  endMs: number;
+  samples: number;
+  /** Shares in basis points (0 to 10000), so comparisons are exact integers. Null when the window is empty. */
+  passRateBp: number | null;
+  blockRateBp: number | null;
+  /** Nearest-rank 95th percentile of durationMs. */
+  p95Ms: number | null;
+  status: "baseline" | "compared" | "too-small" | "no-data";
+}
+export type AlertKind = "invalid-input" | "baseline-too-small" | "no-data" | "grounding-drop" | "safety-rise" | "latency-rise";
+export interface Alert {
+  window: number | null;
+  kind: AlertKind;
+  reason: string;
+}
+export interface MonitorResult {
+  windows: WindowMetrics[];
+  alerts: Alert[];
+}
+
+const pct = (bp: number) => `${(bp / 100).toFixed(1)}%`;
+const pts = (bp: number) => `${(bp / 100).toFixed(1)} points`;
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+const own = (o: Record<string, unknown>, k: string): unknown => (Object.hasOwn(o, k) ? o[k] : undefined);
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * A windowed monitor over trace signals. Records go into fixed windows of windowMs from the first record's time. Each
+ * window reports its grounding pass rate, safety-block rate and p95 latency. Window 0 is the baseline. A later window
+ * with at least minSamples records alerts when its pass rate is maxPassRateDropPoints or more below the baseline's, its
+ * block rate maxBlockRateRisePoints or more above it, or (when maxP95RiseMs is set) its p95 latency that many
+ * milliseconds or more above it. A window with fewer records is reported as too small and never alerts; an empty window
+ * alerts as no-data, because silence is not health.
+ *
+ * Inputs are validated fail-closed: only own properties are read, every field is type-checked, and non-finite numbers,
+ * out-of-range values, an empty feed, unsorted or repeated timestamps and duplicate trace ids are refused. Any refusal,
+ * or a baseline smaller than minSamples, returns no windows and alerts that say why. It never throws, and the same
+ * input always gives the same output.
+ */
+export function monitorSignals(records: SignalRecord[], policy: MonitorPolicy): MonitorResult {
+  // TODO: never throw: wrap everything in try/catch; an exception → windows [] and one invalid-input alert "input could not be read: <message>".
+  // TODO: validate fail-closed, reading only own properties with typeof checks (no alert means healthy only if the input was valid):
+  // TODO:   policy: windowMs positive integer, minSamples integer >= 1, minGroundedness 1..5, maxPassRateDropPoints and
+  // TODO:   maxBlockRateRisePoints in (0, 100], maxP95RiseMs (when set) positive; records: a non-empty list of objects with a
+  // TODO:   unique non-empty traceId, finite timeMs >= 0 strictly increasing (repeats and earlier times refused), finite
+  // TODO:   durationMs >= 0, finite groundedness 1..5, boolean citationsResolved and safetyPassed. Any problem → windows []
+  // TODO:   and one invalid-input alert per problem, each a plain reason.
+  // TODO: windows of windowMs from the first record's time, up to the last record's window (empty ones included). Per
+  // TODO: window: samples, passRateBp and blockRateBp (round(share * 10000), null when empty), p95Ms (nearest rank: sorted
+  // TODO: durations at index ceil(0.95 n) - 1, null when empty), status baseline (window 0) / no-data / too-small (< minSamples) / compared.
+  // TODO: baseline with fewer than minSamples → windows [] and one baseline-too-small alert. Otherwise, for each later
+  // TODO: window: no-data alert when empty; when compared: grounding-drop when baseline - pass >= round(maxPassRateDropPoints * 100) bp,
+  // TODO: safety-rise when block - baseline >= round(maxBlockRateRisePoints * 100) bp, latency-rise when p95 - baseline p95 >= maxP95RiseMs.
+  // TODO: Reasons as in the tests: "window <i> grounding pass rate <x.x%> is <d.d points> below the baseline's <x.x%> (alert at <d.d points>; <n> records)".
+  throw new Error("Not implemented: monitorSignals");
+}

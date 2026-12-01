@@ -114,27 +114,37 @@ export interface WorkflowOptions {
   deployment: string;
 }
 export interface Step {
+  /** Lets later steps and the job's outputs read this step's outputs. */
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
   with?: Record<string, string>;
+  env?: Record<string, string>;
   "continue-on-error"?: boolean;
 }
 export interface Job {
   name: string;
   "runs-on": string;
   if?: string;
-  needs?: string;
-  environment?: string;
+  needs?: string | string[];
+  /** A GitHub environment, by name or as { name, url }. Its protection rules (required reviewers) live in the repository settings. */
+  environment?: string | { name: string; url?: string };
+  /** Values later jobs read as needs.<job>.outputs.<name>. */
+  outputs?: Record<string, string>;
   /** Job-level permissions replace the workflow's for this job. */
   permissions?: Record<string, string>;
   "continue-on-error"?: boolean;
+  env?: Record<string, string>;
   steps: Step[];
 }
 export interface Workflow {
   name: string;
   on: Record<string, unknown>;
   permissions: Record<string, string>;
+  /** Workflow-level defaults and env apply to every job, the promote job included. */
+  defaults?: Record<string, unknown>;
+  env?: Record<string, string>;
   jobs: Record<string, Job>;
 }
 
@@ -194,10 +204,16 @@ export function qualityGateWorkflow(o: WorkflowOptions): Workflow {
   // TODO: on pull_request (paths api/**, eval/**, prompts/**) and workflow_dispatch; workflow permissions contents read only.
   // TODO: course-gate: checkout, setup-node (node 22), verify step `echo "<sha256>  <dataPath>" | sha256sum -c -`, then
   // TODO: "npm ci" and "npm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json".
+  // TODO: (COURSE_GATE_JOB, FOUNDRY_EVAL_JOB and PROMOTE_JOB describe each job; GATE_COMMAND and FOUNDRY_EVAL_GUARD are provided.)
   // TODO: foundry-eval: needs course-gate, the opt-in and same-repository guard, environment live-evaluation, job permissions
   // TODO: contents read and id-token write; checkout, verify,
   // TODO: azure/login with secrets, then FOUNDRY_EVAL_ACTION with endpoint secret, deployment-name, agent-ids "baseline,candidate",
   // TODO: baseline-agent-id and data-path "${{ github.workspace }}/<dataPath>". Pin every action with o.pins.
+  // TODO: also on push to main. course-gate: a last step with id "evaluated" that writes agent=<candidateAgent> and
+  // TODO: dataset-sha256=<sha256> to "$GITHUB_OUTPUT", and job outputs agent and dataset-sha256 from steps.evaluated.outputs.
+  // TODO: promote: needs course-gate, if "github.event_name == 'push' && github.ref == 'refs/heads/main'", environment
+  // TODO: production, permissions contents read and id-token write; checkout, azure/login (client-id, tenant-id,
+  // TODO: subscription-id from secrets), then PROMOTE_COMMAND: PROMOTE_JOB with the pins added.
   throw new Error("Not implemented: qualityGateWorkflow");
 }
 
@@ -208,7 +224,139 @@ export function workflowProblems(workflow: Workflow, dataset: FoundryDataset): s
   // TODO: to a 40-hex SHA. course-gate: a sha256sum -c step, an eval:gate step, no if, no continue-on-error. foundry-eval: the
   // TODO: Action, data-path = the verified file, endpoint from a secret, deployment-name, name:version agent ids, a baseline
   // TODO: among at least two agents, the fork guard, a vars opt-in, an environment and job-level id-token write. The verified sha256 must be the dataset's.
+  // TODO: id-token write is also allowed on the promote job; add promotionProblems(workflow). A job without a steps array
+  // TODO: (a job-level uses:) is a finding "<id>: has no steps list", and is then treated as having no steps; never throw.
+  // TODO: compare course-gate with COURSE_GATE_JOB and foundry-eval with FOUNDRY_EVAL_JOB the same way promotionProblems
+  // TODO: compares promote with PROMOTE_JOB (RegExp template values match the normalised value, or the run byte for byte);
+  // TODO: course-gate may read no secrets, foundry-eval only the three AZURE_*_ID and AZURE_AI_PROJECT_ENDPOINT.
   throw new Error("Not implemented: workflowProblems");
+}
+
+/** The only guard promote accepts, after removing ${{ }} and normalising whitespace. */
+export const PROMOTE_GUARD = "github.event_name == 'push' && github.ref == 'refs/heads/main'";
+
+/** The only deploy command promote accepts, byte for byte (one trailing newline allowed). */
+export const PROMOTE_COMMAND = './scripts/promote.sh "${{ needs.course-gate.outputs.agent }}" "${{ needs.course-gate.outputs.dataset-sha256 }}"';
+/** The Foundry job's guard: opt-in, same-repository pull requests or a dispatch from the default branch. */
+export const FOUNDRY_EVAL_GUARD =
+  "vars.FOUNDRY_EVAL_GATE == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch))";
+/** The course gate's commands, byte for byte (one trailing newline allowed). */
+export const GATE_COMMAND = "npm ci\nnpm run eval:gate -- --baseline eval/baseline-scores.json --candidate eval/candidate-scores.json";
+
+/** A template value: an exact string, or a pattern for the parts that depend on the options (pins, dataset, agents). */
+type Pattern = string | RegExp;
+export interface StepTemplate {
+  id?: string;
+  name?: string;
+  /** The action, without its version: a workflow's may be pinned to @v<major> or a 40-hex commit SHA. */
+  uses?: string;
+  with?: Record<string, Pattern>;
+  run?: Pattern;
+}
+export interface JobTemplate {
+  name: string;
+  "runs-on": string;
+  needs?: string;
+  if?: string;
+  environment?: string;
+  permissions?: Record<string, string>;
+  outputs?: Record<string, string>;
+  steps: StepTemplate[];
+}
+const VERIFY_RUN = /^echo "[0-9a-f]{64} {2}[^\s"$`\\]+" \| sha256sum -c -$/;
+const OIDC_LOGIN: StepTemplate = {
+  name: "Azure login (OpenID Connect)",
+  uses: "azure/login",
+  with: { "client-id": "${{ secrets.AZURE_CLIENT_ID }}", "tenant-id": "${{ secrets.AZURE_TENANT_ID }}", "subscription-id": "${{ secrets.AZURE_SUBSCRIPTION_ID }}" },
+};
+
+/**
+ * Every job of the workflow has a template, and a workflow's job must match it key by key: the same keys at job and step
+ * level, the same steps, and the same values. Only whitespace and an outer ${{ }} in values (never in run, which is
+ * compared byte for byte with one trailing newline allowed), the case of action inputs and of the environment name, an
+ * environment url, a positive integer timeout-minutes and the action's version pin can differ.
+ */
+export const COURSE_GATE_JOB: Readonly<JobTemplate> = Object.freeze({
+  name: "Course gate (paired bootstrap)",
+  "runs-on": "ubuntu-latest",
+  outputs: { agent: "${{ steps.evaluated.outputs.agent }}", "dataset-sha256": "${{ steps.evaluated.outputs.dataset-sha256 }}" },
+  steps: [
+    { uses: "actions/checkout" },
+    { uses: "actions/setup-node", with: { "node-version": "22" } },
+    { name: "Verify the pinned dataset", run: VERIFY_RUN },
+    { name: "Gate the candidate against the baseline", run: GATE_COMMAND },
+    { id: "evaluated", name: "Record what was evaluated", run: /^echo "agent=[A-Za-z0-9][A-Za-z0-9_-]*:\d+" >> "\$GITHUB_OUTPUT"\necho "dataset-sha256=[0-9a-f]{64}" >> "\$GITHUB_OUTPUT"$/ },
+  ],
+});
+export const FOUNDRY_EVAL_JOB: Readonly<JobTemplate> = Object.freeze({
+  name: "Foundry agent evaluation (preview)",
+  "runs-on": "ubuntu-latest",
+  needs: "course-gate",
+  if: FOUNDRY_EVAL_GUARD,
+  environment: "live-evaluation",
+  permissions: { contents: "read", "id-token": "write" },
+  steps: [
+    { uses: "actions/checkout" },
+    { name: "Verify the pinned dataset", run: VERIFY_RUN },
+    OIDC_LOGIN,
+    {
+      name: "Evaluate candidate against baseline",
+      uses: FOUNDRY_EVAL_ACTION,
+      with: {
+        "azure-ai-project-endpoint": "${{ secrets.AZURE_AI_PROJECT_ENDPOINT }}",
+        "deployment-name": /^[A-Za-z0-9._-]+$/,
+        "agent-ids": /^[A-Za-z0-9][A-Za-z0-9_-]*:\d+(,[A-Za-z0-9][A-Za-z0-9_-]*:\d+)+$/,
+        "baseline-agent-id": /^[A-Za-z0-9][A-Za-z0-9_-]*:\d+$/,
+        "data-path": /^\$\{\{ github\.workspace \}\}\/[A-Za-z0-9._/-]+$/,
+      },
+    },
+  ],
+});
+/** The promote job, exactly: the only job allowed to touch production. */
+export const PROMOTE_JOB: Readonly<JobTemplate> = Object.freeze({
+  name: "Promote the evaluated agent version to production",
+  "runs-on": "ubuntu-latest",
+  needs: "course-gate",
+  if: PROMOTE_GUARD,
+  environment: "production",
+  permissions: { contents: "read", "id-token": "write" },
+  steps: [{ uses: "actions/checkout" }, OIDC_LOGIN, { name: "Promote the evaluated version", run: PROMOTE_COMMAND }],
+});
+
+/**
+ * The promote job's rules. The job must match PROMOTE_JOB exactly; the checks before that comparison explain the
+ * common mistakes in plain words: it needs the gate; its if is exactly PROMOTE_GUARD and the
+ * workflow's push trigger lists only main; it deploys through the production environment; it signs in with OpenID
+ * Connect (id-token: write, azure/login with exactly client-id, tenant-id and subscription-id) and reads no other
+ * secret; its steps are checkout, azure/login and one run step that deploys needs.course-gate.outputs.agent and nothing
+ * else, with no rebuild and no continue-on-error. The environment's required reviewers are a repository setting this
+ * validator can't see: configure them in GitHub.
+ */
+export function promotionProblems(workflow: Workflow): string[] {
+  // TODO: no promote job → one problem. Otherwise each with a plain reason:
+  // TODO:   any job other than course-gate, foundry-eval and promote; on.workflow_call; a promote job without a steps
+  // TODO:   array (a job-level uses:) is a finding, never an exception;
+  // TODO:   needs includes course-gate; always()/failure()/cancelled() in if; if mentions pull_request; if (without an
+  // TODO:   outer ${{ }}, whitespace collapsed) not exactly PROMOTE_GUARD; no push trigger, or push.branches not exactly ["main"];
+  // TODO:   environment (string or { name }) not production, case-insensitive; continue-on-error on the job or a step;
+  // TODO:   no job id-token write; no azure/login step, or its with keys (case-insensitive) not exactly client-id,
+  // TODO:   tenant-id, subscription-id; any secrets.X other than AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID (or
+  // TODO:   AZURE_CREDENTIALS, CLIENT_SECRET) in job env, step run, with or env ("uses a client secret");
+  // TODO:   a uses other than actions/checkout@ or azure/login@; more than one run step; a run step with az login,
+  // TODO:   Connect-AzAccount, --service-principal, -p or --password; a rebuild (npm run build, docker build, az acr build,
+  // TODO:   eval:gate, npm ci, pip install, azd deploy/up/package); github.sha, inputs., github.event. or vars.; a literal
+  // TODO:   name:version outside ${{ }}; no run step with ${{ needs.course-gate.outputs.agent }}; course-gate outputs.agent
+  // TODO:   not ${{ steps.<id>.outputs.agent }} of its own step, or that step not writing agent=... >> $GITHUB_OUTPUT.
+  // TODO:   any secrets reference other than exactly secrets.AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID, in any string of the job
+  // TODO:   (secrets['X'], toJSON(secrets), spacing). Then compare the job with PROMOTE_JOB: every extra key ("promote.<key>
+  // TODO:   isn't in the promote template"), missing key ("is missing: expected …"), and different value, at job and step
+  // TODO:   level, naming the path (timeout-minutes may be a positive integer). The run compares byte for byte with
+  // TODO:   PROMOTE_COMMAND after removing one trailing newline. Other strings compare after removing an outer ${{ }} and
+  // TODO:   collapsing whitespace; with keys
+  // TODO:   case-insensitively; environment "production" or { name: "production", url? } case-insensitively; needs "course-gate"
+  // TODO:   or ["course-gate"]; uses <action>@v<major> or @<40-hex SHA>. Also: any workflow-level defaults, and workflow-level
+  // TODO:   env that mentions secrets, are findings, because GitHub applies them to every job.
+  throw new Error("Not implemented: promotionProblems");
 }
 
 /** The process exit code for a gate result: 1 fails the CI job on a regression; a warning passes with its report. */

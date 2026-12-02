@@ -34,7 +34,7 @@ To update the course, run `git pull && npm start`. The engine is pinned by commi
 
 - **Tools:** Node.js 22 (with Git), the .NET 10 SDK and the Azure CLI.
 - **Setup:** it runs `cd course && npm run setup` when the codespace is created.
-- **Start:** each time a client attaches, `.devcontainer/start-workshop.sh` runs `npm start` here in a terminal of its own, after setup. When the workshop is already running on 5173, it says so and starts nothing. If the workshop doesn't start, run `cd course && npm start` in the terminal.
+- **Start:** each time a client attaches, `.devcontainer/start-workshop.sh` runs `npm start` here in a terminal of its own, after setup. When the workshop is already running on 5173, it says so and starts nothing. If the workshop doesn't start, run `cd course && npm start` in the terminal. Closing that terminal stops the workshop; `cd course && npm start` starts it again.
 - **Ports:**
   - 5173 (**Workshop**) opens in a browser tab. If the tab doesn't open, open port 5173 from the **Ports** panel, or type its forwarded address into the browser's address bar.
   - 4318, the sandbox, is forwarded silently, because the workshop loads lesson apps and diagrams from it in frames.

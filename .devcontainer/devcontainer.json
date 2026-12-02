@@ -6,14 +6,18 @@
     "ghcr.io/devcontainers/features/dotnet:2": { "version": "10.0" },
     "ghcr.io/devcontainers/features/azure-cli:1": {}
   },
+  // Once, when the codespace is created: the pinned engine and the course dependencies.
   "postCreateCommand": "cd course && npm run setup",
+  // Each time a client attaches, after setup: `npm start` in a terminal of its own, unless the workshop is already
+  // running (start-workshop.sh checks port 5173 first).
+  "postAttachCommand": "bash .devcontainer/start-workshop.sh",
   // The workshop UI opens in the browser. The sandbox (4318) is loaded by the UI in frames, so it must be forwarded;
   // keep it private, the default: the engine accepts only these exact forwarded origins (packages/web/origins.mjs).
-  // The API (4317) stays behind the UI's proxy and accepts only loopback Host headers, so it needs no forwarding.
+  // The API (4317) stays behind the UI's proxy and accepts only loopback Host headers, so it is never forwarded.
   "forwardPorts": [5173, 4318],
   "portsAttributes": {
     "5173": { "label": "Workshop", "onAutoForward": "openBrowser" },
-    "4317": { "label": "Workshop API (internal)", "onAutoForward": "silent" },
+    "4317": { "label": "Workshop API (internal)", "onAutoForward": "ignore" },
     "4318": { "label": "Workshop sandbox", "onAutoForward": "silent" }
   }
 }

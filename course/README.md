@@ -33,11 +33,12 @@ To update the course, run `git pull && npm start`. The engine is pinned by commi
 `.devcontainer/devcontainer.json` at the repository root sets up a codespace with the following:
 
 - **Tools:** Node.js 22 (with Git), the .NET 10 SDK and the Azure CLI.
-- **Setup:** it runs `cd course && npm run setup` when the codespace is created. Then run `npm start` here.
+- **Setup:** it runs `cd course && npm run setup` when the codespace is created.
+- **Start:** each time a client attaches, `.devcontainer/start-workshop.sh` runs `npm start` here in a terminal of its own, after setup. When the workshop is already running on 5173, it says so and starts nothing. If the workshop doesn't start, run `cd course && npm start` in the terminal.
 - **Ports:**
-  - 5173 (**Workshop**) opens in a browser tab.
+  - 5173 (**Workshop**) opens in a browser tab. If the tab doesn't open, open port 5173 from the **Ports** panel, or type its forwarded address into the browser's address bar.
   - 4318, the sandbox, is forwarded silently, because the workshop loads lesson apps and diagrams from it in frames.
-  - 4317, the API, needs no forwarding. It stays behind the UI's proxy and accepts only loopback `Host` headers.
+  - 4317, the API, is never forwarded (`"onAutoForward": "ignore"`). It stays behind the UI's proxy and accepts only loopback `Host` headers.
 - **Origins:** the engine reads `CODESPACES`, `CODESPACE_NAME` and `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`, and accepts exactly the two forwarded origins it derives from them. It still binds every server to 127.0.0.1. Keep the ports **private**, the default.
 - **A blank frame:** if a lesson app, diagram or image stays blank, open the **Workshop sandbox** port (4318) once from the **Ports** panel, then reload the workshop. The tab it opens may show "Same-site request denied" (403). That is expected, because the sandbox refuses navigation from the workshop's own site, and the visit still signs you in to the port. In our testing, a private port asks you to sign in on its first visit, and that can't happen inside a frame. Never make it public, because anyone with its URL could then read your code from it.
 

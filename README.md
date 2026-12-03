@@ -2,6 +2,8 @@
 
 A course for **senior AI engineers** on **Azure AI Search for apps and agents**, taught entirely through an interactive [Icode Workshop](https://github.com/IcodeNet/Icode-workshop) course. One project runs through it, **Northbank Support**, a governed FAQ knowledge base: you design the index, load it, make retrieval good and safe, measure it, then put it behind an API, a React FAQ app and an agent. Every foundation step teaches the concept and theory, checks understanding with explained questions, then proves it hands-on: a failing starter, tests and a reference solution.
 
+Watch the 2-minute course overview and read the article on LinkedIn: [Azure AI Search for Apps and Agents](https://lnkd.in/p/eSq5Q6DH).
+
 The repository contains two things:
 
 | Folder | What it is |

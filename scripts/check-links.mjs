@@ -4,7 +4,7 @@
 // - learn.microsoft.com: the page must exist, checked through Microsoft's public Learn MCP server
 //   (https://learn.microsoft.com/api/mcp, tool microsoft_docs_fetch). A redirect to another page is reported with
 //   its canonical URL, and #anchors must match a heading of the fetched page.
-// - aka.ms and other hosts: HEAD (GET when HEAD is refused), following redirects.
+// - aka.ms, lnkd.in and other hosts: HEAD (GET when HEAD is refused), following redirects.
 // - Hosts in scripts/link-allowlist.json (sign-in-only or known-flaky) are skipped.
 // - Every network call is retried with exponential backoff, so a transient error doesn't fail a build.
 //
@@ -369,6 +369,12 @@ export function isSignIn(href) {
   return /(^|\/)(login|log-in|signin|sign-in|sign_in|oauth2(\/v2\.0)?\/authorize)(\/|$)/i.test(u.pathname);
 }
 
+/**
+ * Short-link services, whose redirect is the link's purpose: --fix never rewrites them to their target.
+ * lnkd.in: the course's LinkedIn post, whose target URL carries share-tracking parameters.
+ */
+export const REDIRECT_SERVICES = new Set(["aka.ms", "lnkd.in"]);
+
 /** Any other host: HEAD, then GET when HEAD is refused, following redirects. */
 export async function checkHttp(link, { fetchImpl = fetch, retry = withRetry } = {}) {
   const attempt = async () => {
@@ -379,8 +385,8 @@ export async function checkHttp(link, { fetchImpl = fetch, retry = withRetry } =
   try {
     const r = await retry(attempt);
     if (r.status >= 400) return { ...link, status: "dead", detail: "HTTP " + r.status };
-    // aka.ms is a redirect service: following it is its purpose, not a moved page.
-    const moved = r.url && !samePage(r.url, link.url) && new URL(link.url).host !== "aka.ms";
+    // A short-link service: following the redirect is its purpose, not a moved page.
+    const moved = r.url && !samePage(r.url, link.url) && !REDIRECT_SERVICES.has(new URL(link.url).host);
     // A redirect to a sign-in page: the link works for signed-in readers and is never rewritten to the sign-in URL.
     if (moved && isSignIn(r.url) && !isSignIn(link.url))
       return { ...link, status: "sign-in", canonical: null, detail: "redirects to a sign-in page (" + new URL(r.url).host + new URL(r.url).pathname + "); it opens for signed-in readers, so it is not rewritten: check by hand that it should not be public" };

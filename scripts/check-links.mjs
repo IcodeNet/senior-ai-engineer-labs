@@ -467,10 +467,10 @@ export function rewriteLink(path, from, to) {
 export const ISSUE_STATUSES = new Set(["dead", "moved", "anchor-missing", "sign-in"]);
 
 /**
- * The URLs that legitimately redirect to a sign-in page, such as the README's "Report a problem" link to GitHub's
- * Issues chooser. A sign-in redirect for one of these is expected: it shows in the run log but not on the nightly issue.
- * Each entry is one exact, normalised URL, matched in full: no prefixes, patterns or wildcards. A sign-in redirect for
- * any other URL counts as broken and goes on the nightly issue for a person to check.
+ * The URLs that are expected to redirect to a sign-in page, such as the README's "Report a problem" link to GitHub's
+ * Issues chooser. A sign-in redirect for one of these shows in the run log but not on the nightly issue. Each entry is
+ * one exact, normalised URL, matched in full: no prefixes, patterns or wildcards. A sign-in redirect for any other URL
+ * goes on the nightly issue for a person to check. Neither fails the run.
  */
 export const KNOWN_SIGN_IN = new Set([
   // README.md: "Report a problem" opens GitHub's new-issue chooser, which needs a GitHub account.

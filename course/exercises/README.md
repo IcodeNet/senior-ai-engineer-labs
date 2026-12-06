@@ -2,6 +2,8 @@
 
 This course teaches one service properly: **Azure AI Search** (documented by Microsoft as *Foundry IQ (Azure AI Search)*), and how an API, a React FAQ app and an agent use it. One project runs through every module: **Northbank Support**, a governed FAQ knowledge base where only approved, in-date content may ever reach a model. Step 0.1 (What you'll build and how this course works) explains how the steps work.
 
+Watch the 2-minute course overview and read the article on LinkedIn: [Azure AI Search for Apps and Agents](https://lnkd.in/p/eSq5Q6DH).
+
 ## Your Microsoft Learn path
 
 Microsoft Learn has training, labs and credentials for the skills this course teaches. Steps link to them in a **Learn alongside** box, and module recaps list more under Further reading. This page puts them in order. Times are estimates.

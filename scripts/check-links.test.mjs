@@ -125,7 +125,7 @@ test("Retry-After is read as seconds or an HTTP date, capped at one minute", () 
   assert.equal(retryAfterMs("soon"), null);
 });
 
-test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead, aka.ms redirects are expected", async () => {
+test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead, aka.ms and lnkd.in redirects are expected", async () => {
   const seen = [];
   const fetchImpl = async (url, { method }) => {
     seen.push(method + " " + url);
@@ -133,6 +133,7 @@ test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead
     if (url.includes("missing")) return response(404, { url });
     if (url.includes("moved")) return response(200, { url: "https://example.com/new-home" });
     if (url.startsWith("https://aka.ms")) return response(200, { url: "https://learn.microsoft.com/en-us/somewhere" });
+    if (url.startsWith("https://lnkd.in")) return response(200, { url: "https://www.linkedin.com/posts/somewhere?utm_source=share" });
     return response(200, { url });
   };
   assert.equal((await checkHttp({ url: "https://example.com/refuses-head" }, { fetchImpl, retry: noWait })).status, "ok");
@@ -141,6 +142,7 @@ test("other hosts: HEAD follows redirects, GET when HEAD is refused, 404 is dead
   const moved = await checkHttp({ url: "https://example.com/moved" }, { fetchImpl, retry: noWait });
   assert.deepEqual([moved.status, moved.canonical], ["redirect", "https://example.com/new-home"]);
   assert.equal((await checkHttp({ url: "https://aka.ms/link" }, { fetchImpl, retry: noWait })).status, "ok");
+  assert.equal((await checkHttp({ url: "https://lnkd.in/p/x" }, { fetchImpl, retry: noWait })).status, "ok");
 });
 
 test("transient errors are retried with backoff; a 503 that persists is an error, not dead", async () => {

@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Link checker unit tests (mocked MCP and HTTP)
         run: node --test scripts/check-links.test.mjs
       - name: Canary - a missing Learn page and a missing anchor are reported
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
           printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' '- [Create an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/)' > "$RUNNER_TEMP/canary.md"
